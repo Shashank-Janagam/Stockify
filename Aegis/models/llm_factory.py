@@ -1,44 +1,53 @@
 import os
+import logging
 from langchain_groq import ChatGroq
 from langchain_google_genai import ChatGoogleGenerativeAI
 from dotenv import load_dotenv
 
+log = logging.getLogger(__name__)
+
 # Load env from the Aegis directory
 load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"))
 
-def get_llm(temperature=0.1):
+
+def get_llm(temperature=0.1, model: str = None):
     """
-    Factory function to return the correct LLM based on .env provider setting.
-    Gracefully falls back between Gemini and Groq if one key is missing.
+    Factory function to return the exact LLM requested by the user.
+    Strictly uses the specified model with ZERO rerouting or substitution.
     """
     gemini_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
     groq_key = os.getenv("GROQ_API_KEY") or os.getenv("GROK_API_KEY")
-    
-    provider = os.getenv("AEGIS_LLM_PROVIDER", "").strip().lower()
-    
-    # Auto-select provider if not specified, or fallback if configured provider has no key
-    if provider == "groq" and not groq_key and gemini_key:
-        provider = "gemini"
-    elif provider == "gemini" and not gemini_key and groq_key:
-        provider = "groq"
-    elif not provider:
-        provider = "gemini" if gemini_key else ("groq" if groq_key else "gemini")
 
-    if provider == "groq":
-        if not groq_key:
-            raise ValueError("GROQ_API_KEY (or GROK_API_KEY) is required but not configured.")
-        model_name = os.getenv("AEGIS_MODEL") or "meta-llama/llama-prompt-guard-2-22m"
-        return ChatGroq(
-            model=model_name,
-            temperature=temperature,
-            api_key=groq_key
-        )
-    else:
+    # 1. Determine requested model
+    req_model = (model or os.getenv("AEGIS_MODEL") or "").strip()
+
+    # 2. Determine provider (auto-detect from model name or .env)
+    provider = os.getenv("AEGIS_LLM_PROVIDER", "").strip().lower()
+    if req_model:
+        if "gemini" in req_model.lower():
+            provider = "gemini"
+        elif any(k in req_model.lower() for k in ["llama", "groq", "mixtral", "openai", "gpt-oss", "qwen"]):
+            provider = "groq"
+
+    if not provider:
+        provider = "gemini" if gemini_key else "groq"
+
+    # 3. Instantiate LLM directly with the exact model name
+    if provider == "gemini":
         if not gemini_key:
-            raise ValueError("GEMINI_API_KEY (or GOOGLE_API_KEY) is required but not configured.")
-        model_name = os.getenv("AEGIS_MODEL") or "gemini-2.5-flash"
+            raise ValueError("GEMINI_API_KEY is required for Gemini models.")
+        model_name = req_model or "gemini-2.5-flash"
         return ChatGoogleGenerativeAI(
             model=model_name,
             temperature=temperature,
-            api_key=gemini_key
+            api_key=gemini_key,
+        )
+    else:
+        if not groq_key:
+            raise ValueError("GROQ_API_KEY is required for Groq models.")
+        model_name = req_model or "openai/gpt-oss-120b"
+        return ChatGroq(
+            model=model_name,
+            temperature=temperature,
+            api_key=groq_key,
         )

@@ -78,12 +78,15 @@ export async function downloadAndSaveSubscriptions() {
     });
   }
 
-  // Always append BSE Sensex index
-  subscriptions.push({
-    symbol: "^BSESN",
-    name: "SENSEX",
-    instrument_key: "BSE_INDEX|SENSEX",
-  });
+  // Always append all 5 major NSE/BSE indices with canonical symbols (NO duplicates)
+  const mandatoryIndices = [
+    { symbol: "^NSEI",             name: "NIFTY 50",         instrument_key: "NSE_INDEX|Nifty 50" },
+    { symbol: "^BSESN",            name: "SENSEX",           instrument_key: "BSE_INDEX|SENSEX" },
+    { symbol: "^NSEBANK",          name: "BANKNIFTY",        instrument_key: "NSE_INDEX|Nifty Bank" },
+    { symbol: "NIFTY_FIN_SERVICE", name: "FINNIFTY",         instrument_key: "NSE_INDEX|Nifty Fin Service" },
+    { symbol: "NIFTY_MIDCAP_100",  name: "MIDCPNIFTY",       instrument_key: "NSE_INDEX|Nifty Midcap 100" },
+  ];
+  subscriptions.push(...mandatoryIndices);
 
   console.log(`✨ Extracted ${subscriptions.length} active equities and market indices.`);
 

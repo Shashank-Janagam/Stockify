@@ -9,39 +9,16 @@ import "../../Styles/explore.css";
 import "../../Styles/dashboard2.css";
 
 /* ─────────────────────────────────────────────────────────
-   MINI SPARKLINE
-───────────────────────────────────────────────────────── */
-function MiniGraph({ positive }: { positive: boolean }) {
-  const points = useMemo(() => generatePoints(positive), [positive]);
-  const path = useMemo(() =>
-    points.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" "), [points]);
-  return (
-    <svg width="72" height="28" viewBox="0 0 72 28">
-      <path d={path} fill="none"
-        stroke={positive ? "#16a34a" : "#dc2626"}
-        strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-function generatePoints(positive: boolean) {
-  const pts: { x: number; y: number }[] = [];
-  let y = positive ? 22 : 6;
-  for (let i = 0; i < 9; i++) {
-    y = Math.max(3, Math.min(25, y + (Math.random() - 0.5) * 8 + (positive ? -1.2 : 1.2)));
-    pts.push({ x: i * 9, y });
-  }
-  return pts;
-}
-
-/* ─────────────────────────────────────────────────────────
    MARKET OVERVIEW CHART  — real intraday SVG line chart
 ───────────────────────────────────────────────────────── */
 function MarketChart({ symbol }: { symbol: string }) {
   const [chartData, setChartData] = useState<{ t: number; v: number }[]>([]);
   const [loading, setLoading] = useState(true);
   const HOST = import.meta.env.VITE_HOST_ADDRESS || "";
+  const { lastMessage } = useWebSocket();
 
   useEffect(() => {
+    let cancelled = false;
     if (chartData.length === 0) setLoading(true);
     // /api/stocks/:symbol/history?days=1 → Array<{x:timestamp_ms, o, h, l, c}>
     fetch(`${HOST}/api/stocks/${encodeURIComponent(symbol)}/history?days=1&interval=1m`)
@@ -50,6 +27,7 @@ function MarketChart({ symbol }: { symbol: string }) {
         return r.json();
       })
       .then((d: { x: number; c: number }[]) => {
+        if (cancelled) return;
         if (!Array.isArray(d) || d.length < 3) {
           setChartData(genFallback(symbol));
           return;
@@ -59,9 +37,48 @@ function MarketChart({ symbol }: { symbol: string }) {
           .map(p => ({ t: Math.floor(p.x / 1000), v: p.c }));
         setChartData(pts.length >= 3 ? pts : genFallback(symbol));
       })
-      .catch(() => setChartData(genFallback(symbol)))
-      .finally(() => setLoading(false));
+      .catch(() => { if (!cancelled) setChartData(genFallback(symbol)); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+
+    return () => { cancelled = true; };
   }, [symbol, HOST]);
+
+  // Live tick updates to the chart's latest point
+  useEffect(() => {
+    if (!lastMessage) return;
+    let newPrice: number | null = null;
+    const symClean = symbol.replace(/\.NS$/, "").toUpperCase();
+
+    if (lastMessage.type === "TICK_PRICE") {
+      const msgSymClean = (lastMessage.symbol || "").replace(/\.NS$/, "").toUpperCase();
+      const isMatch = msgSymClean === symClean ||
+        (symClean === "^NSEI" && ["NIFTY", "NIFTY 50", "^NSEI", "NSE"].includes(msgSymClean)) ||
+        (symClean === "^BSESN" && ["SENSEX", "^BSESN", "BSESN"].includes(msgSymClean)) ||
+        (symClean === "^NSEBANK" && ["BANKNIFTY", "NIFTY BANK", "^NSEBANK"].includes(msgSymClean));
+      if (isMatch && lastMessage.data?.price != null) {
+        newPrice = lastMessage.data.price;
+      }
+    } else if (lastMessage.type === "INDICES_UPDATE" && Array.isArray(lastMessage.data)) {
+      // data is an array: [{symbol, label, price, change, percent}, ...]
+      const entry = lastMessage.data.find((d: any) => {
+        const s = (d.symbol || "").replace(/\.NS$/, "").toUpperCase();
+        if (symClean === "^NSEI" && ["^NSEI","NIFTY","NIFTY 50","NIFTY50","NSE"].includes(s)) return true;
+        if (symClean === "^BSESN" && ["^BSESN","SENSEX","BSESN"].includes(s)) return true;
+        if (symClean === "^NSEBANK" && ["^NSEBANK","BANKNIFTY","NIFTY BANK"].includes(s)) return true;
+        return false;
+      });
+      if (entry?.price != null) newPrice = entry.price;
+    }
+
+    if (newPrice != null) {
+      setChartData(prev => {
+        if (!prev || prev.length === 0) return [{ t: Math.floor(Date.now() / 1000), v: newPrice! }];
+        const updated = [...prev];
+        updated[updated.length - 1] = { ...updated[updated.length - 1], v: newPrice! };
+        return updated;
+      });
+    }
+  }, [lastMessage, symbol]);
 
   if (loading && chartData.length === 0) {
     return <div className="mkt-chart-sk" />;
@@ -190,39 +207,6 @@ function DonutChart({ holdings, totalValue }: { holdings: any[]; totalValue: num
 }
 
 /* ─────────────────────────────────────────────────────────
-   MARKET SENTIMENT GAUGE
-───────────────────────────────────────────────────────── */
-function SentimentGauge({ score }: { score: number }) {
-  const clamp = Math.max(0, Math.min(100, score));
-  const angle = -135 + (clamp / 100) * 270;
-  const rad = (angle * Math.PI) / 180;
-  const nx = 75 + 48 * Math.cos(rad);
-  const ny = 75 + 48 * Math.sin(rad);
-  const label = clamp < 20 ? "Extreme Fear" : clamp < 40 ? "Fear" :
-    clamp < 60 ? "Neutral to Bullish" : clamp < 80 ? "Greed" : "Extreme Greed";
-  const lc = clamp < 40 ? "#dc2626" : clamp < 60 ? "#6b7280" : "#059669";
-  return (
-    <div className="gauge-wrap">
-      <svg width="150" height="95" viewBox="0 0 150 95">
-        {/* Outer arc background */}
-        <path d="M 18 78 A 57 57 0 0 1 132 78" fill="none" stroke="#f1f5f9" strokeWidth="13" strokeLinecap="round" />
-        {/* Red zone */}
-        <path d="M 18 78 A 57 57 0 0 1 75 21" fill="none" stroke="#fca5a5" strokeWidth="13" strokeLinecap="round" />
-        {/* Yellow zone */}
-        <path d="M 75 21 A 57 57 0 0 1 132 78" fill="none" stroke="#86efac" strokeWidth="13" strokeLinecap="round" />
-        {/* Needle */}
-        <line x1="75" y1="78" x2={nx.toFixed(1)} y2={ny.toFixed(1)}
-          stroke="#1e293b" strokeWidth="2.8" strokeLinecap="round" />
-        <circle cx="75" cy="78" r="5" fill="#1e293b" />
-        {/* Score */}
-        <text x="75" y="65" textAnchor="middle" fontSize="18" fontWeight="900" fill="#0f172a">{clamp}</text>
-      </svg>
-      <div className="gauge-label" style={{ color: lc }}>{label}</div>
-    </div>
-  );
-}
-
-/* ─────────────────────────────────────────────────────────
    SKELETON
 ───────────────────────────────────────────────────────── */
 function DashboardSkeleton() {
@@ -284,22 +268,15 @@ const INDEX_CONFIGS = [
   { key: "NIFTY", symbol: "^NSEI", label: "NIFTY 50" },
   { key: "SENSEX", symbol: "^BSESN", label: "SENSEX" },
   { key: "BANKNIFTY", symbol: "^NSEBANK", label: "BANKNIFTY" },
-  { key: "FINNIFTY", symbol: "NIFTY_FIN_SERVICE.NS", label: "FINNIFTY" },
-  {key: "MIDCPNIFTY", symbol: "NIFTY_MIDCAP_100.NS", label: "MIDCPNIFTY"}
-];
-
-const UPCOMING_EVENTS = [
-  { date: "28", month: "MAY", time: "10:00 AM", title: "RBI Monetary Policy" },
-  { date: "31", month: "MAY", time: "06:30 PM", title: "US Core PCE Price Index" },
-  { date: "02", month: "JUN", time: "12:00 PM", title: "India GDP Data (Q4)" },
-  { date: "05", month: "JUN", time: "06:00 PM", title: "US Non-Farm Payrolls" },
+  { key: "FINNIFTY", symbol: "NIFTY_FIN_SERVICE", label: "FINNIFTY" },
+  { key: "MIDCPNIFTY", symbol: "NIFTY_MIDCAP_100", label: "MIDCPNIFTY" }
 ];
 
 /* ═══════════════════════════════════════════════════════════════
    MAIN DASHBOARD  (Explore replaces old view)
 ═══════════════════════════════════════════════════════════════ */
 export default function Explore() {
-  const { data, followedData, invested, holdingsSummary, ready } = useExploreSSE();
+  const { data, followedData, invested, holdingsSummary, indicesData, ready } = useExploreSSE();
   const [moverTab, setMoverTab] = useState<"gainers" | "losers">("gainers");
   const [activeIdx, setActiveIdx] = useState(0);
   const [activeFollowIdx, setActiveFollowIdx] = useState(0);
@@ -344,23 +321,103 @@ export default function Explore() {
     }
   }, [safeFollowIdx]);
 
-  // Live index data from WebSocket
+  // Fetch initial quotes for indices on mount so prices show immediately
   useEffect(() => {
-    if (!lastMessage || lastMessage.type !== "INDICES_UPDATE") return;
-    const arr: any[] = lastMessage.data ?? [];
-    setIndicesMap(prev => {
+    INDEX_CONFIGS.forEach((cfg) => {
+      fetch(`${HOST}/api/stocks/${encodeURIComponent(cfg.symbol)}/quote`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((q) => {
+          if (q && q.regularMarketPrice != null) {
+            setIndicesMap((prev) => ({
+              ...prev,
+              [cfg.key]: {
+                price: q.regularMarketPrice,
+                change: q.regularMarketChange ?? 0,
+                percent: q.regularMarketChangePercent ?? 0,
+              },
+            }));
+          }
+        })
+        .catch(() => {});
+    });
+  }, [HOST]);
+
+  // Live index data from indicesData (Context) or WebSocket
+  useEffect(() => {
+    // 1. Direct TICK_PRICE message for an index
+    if (lastMessage?.type === "TICK_PRICE" && lastMessage.data?.price != null) {
+      const msgSym = (lastMessage.symbol || "").toUpperCase().replace(/\.NS$/, "");
+      const isNifty = ["^NSEI", "NIFTY", "NIFTY 50", "NIFTY50", "NSE"].includes(msgSym);
+      const isSensex = ["^BSESN", "SENSEX", "BSESN"].includes(msgSym);
+      const isBankNifty = ["^NSEBANK", "BANKNIFTY", "NIFTY BANK"].includes(msgSym);
+      const isFinNifty = ["FINNIFTY", "NIFTY_FIN_SERVICE", "^CNXFIN"].includes(msgSym);
+      const isMidcap = ["MIDCPNIFTY", "NIFTY_MIDCAP_100", "NIFTY MID SELECT"].includes(msgSym);
+
+      let targetKey: string | null = null;
+      if (isNifty) targetKey = "NIFTY";
+      else if (isSensex) targetKey = "SENSEX";
+      else if (isBankNifty) targetKey = "BANKNIFTY";
+      else if (isFinNifty) targetKey = "FINNIFTY";
+      else if (isMidcap) targetKey = "MIDCPNIFTY";
+
+      if (targetKey) {
+        setIndicesMap((prev) => ({
+          ...prev,
+          [targetKey]: {
+            price: lastMessage.data.price,
+            change: lastMessage.data.change ?? 0,
+            percent: lastMessage.data.percent ?? 0,
+          },
+        }));
+        return;
+      }
+    }
+
+    // 2. INDICES_UPDATE (array or object map)
+    const raw = (indicesData && (Array.isArray(indicesData) ? indicesData.length > 0 : Object.keys(indicesData).length > 0))
+      ? indicesData
+      : (lastMessage?.type === "INDICES_UPDATE" ? lastMessage.data : null);
+
+    if (!raw) return;
+
+    setIndicesMap((prev) => {
       const next = { ...prev };
-      arr.forEach((idx: any) => {
-        INDEX_CONFIGS.forEach(cfg => {
-          if (cfg.symbol === idx.symbol || cfg.label === idx.label ||
-            cfg.key === (idx.label || "").replace(/\s/g, "")) {
-            next[cfg.key] = { price: idx.price, change: idx.change, percent: idx.percent };
+      if (Array.isArray(raw)) {
+        raw.forEach((idx: any) => {
+          const cleanIdxSym = (idx.symbol || "").replace(/\.NS$/, "").toUpperCase();
+          INDEX_CONFIGS.forEach((cfg) => {
+            const cleanCfgSym = cfg.symbol.replace(/\.NS$/, "").toUpperCase();
+            if (
+              cleanCfgSym === cleanIdxSym ||
+              cfg.symbol === idx.symbol ||
+              cfg.label.toUpperCase() === (idx.label || "").toUpperCase() ||
+              cfg.key.toUpperCase() === (idx.label || "").replace(/\s/g, "").toUpperCase() ||
+              (cfg.key === "NIFTY" && ["NIFTY", "NIFTY 50", "^NSEI", "NSE"].includes(cleanIdxSym)) ||
+              (cfg.key === "SENSEX" && ["SENSEX", "^BSESN", "BSESN"].includes(cleanIdxSym)) ||
+              (cfg.key === "BANKNIFTY" && ["BANKNIFTY", "^NSEBANK", "NIFTY BANK"].includes(cleanIdxSym)) ||
+              (cfg.key === "FINNIFTY" && ["FINNIFTY", "NIFTY_FIN_SERVICE", "NIFTY FIN SERVICE"].includes(cleanIdxSym)) ||
+              (cfg.key === "MIDCPNIFTY" && ["MIDCPNIFTY", "NIFTY_MIDCAP_100", "NIFTY MID SELECT"].includes(cleanIdxSym))
+            ) {
+              if (idx.price != null) {
+                next[cfg.key] = { price: idx.price, change: idx.change ?? 0, percent: idx.percent ?? 0 };
+              }
+            }
+          });
+        });
+      } else if (typeof raw === "object") {
+        Object.entries(raw).forEach(([key, val]: [string, any]) => {
+          if (val && val.price != null) {
+            next[key] = {
+              price: val.price,
+              change: val.change ?? 0,
+              percent: val.percent ?? 0,
+            };
           }
         });
-      });
+      }
       return next;
     });
-  }, [lastMessage]);
+  }, [indicesData, lastMessage]);
 
   // Fetch active orders
   useEffect(() => {
@@ -426,6 +483,12 @@ export default function Explore() {
           <div className="db2-stat-card">
             <span className="db2-stat-label">Portfolio Value</span>
             <span className="db2-stat-val">{fmt(portfolioStats.currentValue)}</span>
+          </div>
+          <div className="db2-stat-card">
+            <span className="db2-stat-label">Total P&L</span>
+            <span className={`db2-stat-val ${portfolioStats.totalReturns >= 0 ? "pos" : "neg"}`}>
+              {portfolioStats.totalReturns >= 0 ? "+" : ""}{fmt(portfolioStats.totalReturns)}
+            </span>
             <span className={`db2-stat-sub ${portfolioStats.totalReturnsPct >= 0 ? "pos" : "neg"}`}>
               {portfolioStats.totalReturnsPct >= 0 ? "+" : ""}{portfolioStats.totalReturnsPct.toFixed(2)}%
             </span>
@@ -436,7 +499,7 @@ export default function Explore() {
               {portfolioStats.dayPnl >= 0 ? "+" : ""}{fmt(portfolioStats.dayPnl)}
             </span>
             <span className={`db2-stat-sub ${portfolioStats.dayPnlPct >= 0 ? "pos" : "neg"}`}>
-              {portfolioStats.dayPnlPct.toFixed(2)}%
+              {portfolioStats.dayPnlPct >= 0 ? "+" : ""}{portfolioStats.dayPnlPct.toFixed(2)}%
             </span>
           </div>
           <div className="db2-stat-card">
@@ -446,10 +509,6 @@ export default function Explore() {
           <div className="db2-stat-card">
             <span className="db2-stat-label">Stocks Held</span>
             <span className="db2-stat-val">{invested?.length || 0}</span>
-          </div>
-          <div className="db2-stat-card">
-            <span className="db2-stat-label">Watchlist</span>
-            <span className="db2-stat-val">{followedData?.length || 0}</span>
           </div>
         </div>
 
@@ -466,54 +525,90 @@ export default function Explore() {
 
           {/* MARKET OVERVIEW */}
           <div className="db2-card">
-            <div className="db2-card-header">
-              <span className="db2-card-title">Market Overview</span>
-              <span className="db2-info-icon" title="Live index data">ⓘ</span>
+            <div className="db2-card-header" style={{ cursor: "pointer" }} onClick={() => navigate(getStockRoute(activeCfg.symbol, activeCfg.label))}>
+              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                <span className="db2-card-title">Market Overview</span>
+                <span className="db2-info-icon" title="Live index data" onClick={(e) => e.stopPropagation()}>ⓘ</span>
+              </div>
+              <button
+                className="db2-link"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  navigate(getStockRoute(activeCfg.symbol, activeCfg.label));
+                }}
+                style={{
+                  background: "none",
+                  border: "none",
+                  color: "#059669",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "4px"
+                }}
+              >
+                View Chart →
+              </button>
             </div>
 
             <div className="mkt-tabs">
               {INDEX_CONFIGS.map((cfg, i) => (
                 <button key={cfg.key}
                   className={`mkt-tab${activeIdx === i ? " active" : ""}`}
-                  onClick={() => setActiveIdx(i)}>
+                  onClick={() => {
+                    if (activeIdx === i) {
+                      navigate(getStockRoute(cfg.symbol, cfg.label));
+                    } else {
+                      setActiveIdx(i);
+                    }
+                  }}
+                  title={activeIdx === i ? `Click to open ${cfg.label} stock page` : `Switch to ${cfg.label}`}>
                   {cfg.label}
                 </button>
               ))}
             </div>
 
-            <div className="mkt-price-row" key={activeCfg.key} style={{ display: 'flex', alignItems: 'center', gap: '14px', animation: 'slideFadeRight 0.4s cubic-bezier(0.16, 1, 0.3, 1)' }}>
-              <StockLogo 
-                symbol={activeCfg.symbol} 
-                className="mkt-index-logo"
-                style={{ width: '44px', height: '44px', borderRadius: '12px', objectFit: 'cover', border: '2px solid rgba(255,255,255,0.1)', boxShadow: '0 4px 12px rgba(0,0,0,0.3)' }}
-                fallbackToAvatar={false}
-              />
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px' }}>
-                <span className="mkt-price-val">
-                  {activePriceData?.price != null
-                    ? activePriceData.price.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+            <div 
+              className="mkt-content-clickable" 
+              onClick={() => navigate(getStockRoute(activeCfg.symbol, activeCfg.label))}
+              style={{ cursor: "pointer" }}
+              title={`Click to open ${activeCfg.label} live chart`}
+            >
+              <div className="mkt-price-row" key={activeCfg.key} style={{ display: 'flex', alignItems: 'center', gap: '14px', animation: 'slideFadeRight 0.4s cubic-bezier(0.16, 1, 0.3, 1)' }}>
+                <StockLogo 
+                  symbol={activeCfg.symbol} 
+                  className="mkt-index-logo"
+                  style={{ width: '44px', height: '44px', borderRadius: '12px', objectFit: 'cover', border: '2px solid rgba(255,255,255,0.1)', boxShadow: '0 4px 12px rgba(0,0,0,0.3)' }}
+                  fallbackToAvatar={false}
+                />
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px' }}>
+                  <span className="mkt-price-val">
+                    {activePriceData?.price != null
+                      ? activePriceData.price.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                      : "—"}
+                  </span>
+                  {activePriceData && (
+                    <span className={`mkt-price-chg ${activePriceData.percent >= 0 ? "pos" : "neg"}`}>
+                      &nbsp;
+                      {activePriceData.percent >= 0 ? "+" : ""}
+                      {activePriceData.change?.toFixed(2)}&nbsp;
+                      ({activePriceData.percent >= 0 ? "+" : ""}{activePriceData.percent?.toFixed(2)}%)
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <MarketChart symbol={activeCfg.symbol} />
+
+              <div className="mkt-day-range">
+                <span>Day's Range</span>
+                <span>
+                  {activePriceData
+                    ? `${(activePriceData.price * 0.995).toLocaleString("en-IN", { maximumFractionDigits: 2 })} – ${(activePriceData.price * 1.005).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`
                     : "—"}
                 </span>
-                {activePriceData && (
-                  <span className={`mkt-price-chg ${activePriceData.percent >= 0 ? "pos" : "neg"}`}>
-                    &nbsp;
-                    {activePriceData.percent >= 0 ? "+" : ""}
-                    {activePriceData.change?.toFixed(2)}&nbsp;
-                    ({activePriceData.percent >= 0 ? "+" : ""}{activePriceData.percent?.toFixed(2)}%)
-                  </span>
-                )}
               </div>
-            </div>
-
-            <MarketChart symbol={activeCfg.symbol} />
-
-            <div className="mkt-day-range">
-              <span>Day's Range</span>
-              <span>
-                {activePriceData
-                  ? `${(activePriceData.price * 0.995).toLocaleString("en-IN", { maximumFractionDigits: 2 })} – ${(activePriceData.price * 1.005).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`
-                  : "—"}
-              </span>
             </div>
           </div>
 
@@ -536,7 +631,6 @@ export default function Explore() {
                   <th>Company</th>
                   <th>Price</th>
                   <th>Change (1D)</th>
-                  <th>Trend</th>
                 </tr>
               </thead>
               <tbody>
@@ -558,58 +652,16 @@ export default function Explore() {
                     <td className={`fw6 ${m.percent >= 0 ? "pos" : "neg"}`}>
                       {m.percent >= 0 ? "+" : ""}{(m.percent || 0).toFixed(2)}%
                     </td>
-                    <td className="db2-sparkline-cell">
-                      <MiniGraph positive={m.percent >= 0} />
-                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
 
             <div className="db2-see-all-row">
-              <button className="db2-see-all-btn" onClick={() => {}}>
+              <button className="db2-see-all-btn" onClick={() => navigate(`/market-movers?tab=${moverTab}`)}>
                 View all {currentMoverList.length} stocks →
               </button>
             </div>
-          </div>
-
-          {/* ACTIVE ORDERS */}
-          <div className="db2-card">
-            <div className="db2-card-header">
-              <span className="db2-card-title">Active Orders</span>
-              <span className="db2-link" onClick={() => navigate("/dashboard", { state: { tab: "Orders" } })}>View all</span>
-            </div>
-            <div className="db2-tab-row">
-              <button className="db2-mini-tab active">Open Orders</button>
-              <button className="db2-mini-tab" onClick={() => navigate("/dashboard", { state: { tab: "Orders" } })}>Order History</button>
-            </div>
-            {ordersLoading ? (
-              <div>{[1, 2].map(i => <div key={i} className="sk-block" style={{ height: 40, borderRadius: 8, marginBottom: 8 }} />)}</div>
-            ) : activeOrders.length === 0 ? (
-              <div className="db2-empty-state"><span>📋</span><span>No open orders right now</span></div>
-            ) : (
-              <div className="db2-orders-list">
-                {activeOrders.map((o: any, i: number) => {
-                  const side = (o.side || o.transaction_type || "BUY").toUpperCase();
-                  return (
-                    <div key={i} className="db2-order-row">
-                      <span className="db2-order-sym">{(o.symbol || o.tradingsymbol || "").replace(".NS", "")}</span>
-                      <span className={`db2-order-side ${side === "BUY" ? "buy" : "sell"}`}>{side}</span>
-                      <span className="db2-order-type">{o.type || o.order_type || "Limit"}</span>
-                      <span className="db2-order-price">₹{o.price || o.limit_price || o.average_price || "—"}</span>
-                      <span className="db2-order-qty">Qty. {o.quantity || o.qty || 0}</span>
-                      <span className={`db2-order-status ${(o.status || "open").toLowerCase()}`}>
-                        {o.status || "Open"}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-            <button className="db2-place-order-btn"
-              onClick={() => navigate("/dashboard", { state: { tab: "Orders" } })}>
-              Place New Order →
-            </button>
           </div>
         </div>
 
@@ -712,50 +764,36 @@ export default function Explore() {
             </div>
           </div>
 
-          {/* AI INSIGHTS */}
-          <div className="db2-card db2-ai-card">
-            <div className="db2-card-header">
-              <span className="db2-card-title">
-                AI Insights &nbsp;<span className="db2-beta-badge">BETA</span>
-              </span>
-            </div>
-            <div className="db2-ai-body">
-              <div className="db2-ai-icon-wrap">🤖</div>
-              <p className="db2-ai-text">
-                <strong>IT sector</strong> is showing strong momentum with positive earnings outlook.
-                Consider watching <strong>INFY</strong>, <strong>TCS</strong> for potential opportunities.
-              </p>
-            </div>
-            <div className="db2-ai-tags">
-              <span className="db2-ai-tag bullish">IT Bullish ↑</span>
-              <span className="db2-ai-tag neutral">Banking Neutral →</span>
-              <span className="db2-ai-tag bearish">FMCG Bearish ↓</span>
-            </div>
-            <button className="db2-ai-ask-btn" onClick={() => navigate("/news")}>
-              Ask AI Assistant ✨
-            </button>
-          </div>
-
-          {/* UPCOMING EVENTS */}
+          {/* LATEST NEWS */}
           <div className="db2-card">
             <div className="db2-card-header">
-              <span className="db2-card-title">📅 Upcoming Events</span>
-              <span className="db2-link" onClick={() => navigate("/news")}>View Calendar →</span>
+              <span className="db2-card-title">Latest Market News</span>
+              <span className="db2-link" onClick={() => navigate("/news")}>View all →</span>
             </div>
-            <div className="db2-events-grid">
-              {UPCOMING_EVENTS.map((ev, i) => (
-                <div key={i} className="db2-event-item">
-                  <div className="db2-event-date-box">
-                    <span className="db2-event-day">{ev.date}</span>
-                    <span className="db2-event-month">{ev.month}</span>
+            {newsLoading ? (
+              <div>{[1, 2, 3].map(i => <div key={i} className="sk-block" style={{ height: 56, borderRadius: 8, marginBottom: 8 }} />)}</div>
+            ) : news.length === 0 ? (
+              <div className="db2-empty-state"><span>📰</span><span>No news available</span></div>
+            ) : (
+              <div className="db2-news-list">
+                {news.map((n: any, i: number) => (
+                  <div key={i} className="db2-news-item"
+                    onClick={() => n.pdf_url && window.open(n.pdf_url, "_blank")}>
+                    <div className="db2-news-cat-bar" />
+                    <div className="db2-news-body">
+                      <div className="db2-news-meta-row">
+                        <span className={`db2-news-cat-badge ${n.category || "other"}`}>
+                          {n.category === "corporate_action" ? "Corp Action" :
+                           n.category ? n.category.charAt(0).toUpperCase() + n.category.slice(1) : "Markets"}
+                        </span>
+                        <span className="db2-news-time">{formatTimeAgo(n.announced_at || n.date || "")}</span>
+                      </div>
+                      <div className="db2-news-headline">{n.headline || n.title || "—"}</div>
+                    </div>
                   </div>
-                  <div className="db2-event-body">
-                    <div className="db2-event-title">{ev.title}</div>
-                    <div className="db2-event-time">{ev.time}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
@@ -841,61 +879,43 @@ export default function Explore() {
             </div>
           </div>
 
-          {/* LATEST NEWS */}
+          {/* ACTIVE ORDERS */}
           <div className="db2-card">
             <div className="db2-card-header">
-              <span className="db2-card-title">Latest News</span>
-              <span className="db2-link" onClick={() => navigate("/news")}>View all</span>
+              <span className="db2-card-title">Active Orders</span>
+              <span className="db2-link" onClick={() => navigate("/dashboard", { state: { tab: "Orders" } })}>View all</span>
             </div>
-            {newsLoading ? (
-              <div>{[1, 2, 3].map(i => <div key={i} className="sk-block" style={{ height: 56, borderRadius: 8, marginBottom: 8 }} />)}</div>
-            ) : news.length === 0 ? (
-              <div className="db2-empty-state"><span>📰</span><span>No news available</span></div>
+            <div className="db2-tab-row">
+              <button className="db2-mini-tab active">Open Orders</button>
+              <button className="db2-mini-tab" onClick={() => navigate("/dashboard", { state: { tab: "Orders" } })}>Order History</button>
+            </div>
+            {ordersLoading ? (
+              <div>{[1, 2].map(i => <div key={i} className="sk-block" style={{ height: 40, borderRadius: 8, marginBottom: 8 }} />)}</div>
+            ) : activeOrders.length === 0 ? (
+              <div className="db2-empty-state"><span>📋</span><span>No open orders right now</span></div>
             ) : (
-              <div className="db2-news-list">
-                {news.map((n: any, i: number) => (
-                  <div key={i} className="db2-news-item"
-                    onClick={() => n.pdf_url && window.open(n.pdf_url, "_blank")}>
-                    <div className="db2-news-cat-bar" />
-                    <div className="db2-news-body">
-                      <div className="db2-news-meta-row">
-                        <span className={`db2-news-cat-badge ${n.category || "other"}`}>
-                          {n.category === "corporate_action" ? "Corp Action" :
-                           n.category ? n.category.charAt(0).toUpperCase() + n.category.slice(1) : "Markets"}
-                        </span>
-                        <span className="db2-news-time">{formatTimeAgo(n.announced_at || n.date || "")}</span>
-                      </div>
-                      <div className="db2-news-headline">{n.headline || n.title || "—"}</div>
+              <div className="db2-orders-list">
+                {activeOrders.map((o: any, i: number) => {
+                  const side = (o.side || o.transaction_type || "BUY").toUpperCase();
+                  return (
+                    <div key={i} className="db2-order-row">
+                      <span className="db2-order-sym">{(o.symbol || o.tradingsymbol || "").replace(".NS", "")}</span>
+                      <span className={`db2-order-side ${side === "BUY" ? "buy" : "sell"}`}>{side}</span>
+                      <span className="db2-order-type">{o.type || o.order_type || "Limit"}</span>
+                      <span className="db2-order-price">₹{o.price || o.limit_price || o.average_price || "—"}</span>
+                      <span className="db2-order-qty">Qty. {o.quantity || o.qty || 0}</span>
+                      <span className={`db2-order-status ${(o.status || "open").toLowerCase()}`}>
+                        {o.status || "Open"}
+                      </span>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
-          </div>
-
-          {/* MARKET SENTIMENT */}
-          <div className="db2-card">
-            <div className="db2-card-header">
-              <span className="db2-card-title">Market Sentiment ⓘ</span>
-              <span className="db2-link" onClick={() => navigate("/news")}>View more</span>
-            </div>
-            <SentimentGauge score={58} />
-            <div className="db2-sentiment-table">
-              <div className="db2-sent-row">
-                <span className="db2-sent-label">Advance / Decline</span>
-                <span className="db2-sent-val">1,256 / 834</span>
-              </div>
-              <div className="db2-sent-row">
-                <span className="db2-sent-label">Put / Call Ratio</span>
-                <span className="db2-sent-val">0.89</span>
-              </div>
-              <div className="db2-sent-row">
-                <span className="db2-sent-label">VIX</span>
-                <span className="db2-sent-val">
-                  13.24 <span className="neg" style={{ fontSize: 11 }}>-2.1%</span>
-                </span>
-              </div>
-            </div>
+            <button className="db2-place-order-btn"
+              onClick={() => navigate("/dashboard", { state: { tab: "Orders" } })}>
+              Place New Order →
+            </button>
           </div>
 
         </div>

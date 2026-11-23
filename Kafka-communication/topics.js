@@ -7,6 +7,7 @@ export const TOPICS = {
   ORDERS_INCOMING: "orders.incoming",
   ORDERS_EXECUTED: "orders.executed",
   ORDERS_FAILED: "orders.failed",
+  NOTIFICATIONS_INCOMING: "notifications.incoming",
 };
 
 export const PARTITION_COUNT = 1;

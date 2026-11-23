@@ -1,6 +1,6 @@
 import os
 import sys
-from typing import List
+from typing import List, Optional
 
 # Ensure the Aegis root is in path so we can import models.*
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -8,9 +8,9 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from langchain_core.messages import BaseMessage, SystemMessage, HumanMessage
 from models.llm_factory import get_llm
 from models.schemas import Intent
+import logging
 
-llm = get_llm(temperature=0.0)
-structured_llm = llm.with_structured_output(Intent)
+log = logging.getLogger(__name__)
 
 INTENT_PARSER_PROMPT = """You are the Intent Parser for Aegis, an advanced AI trading assistant and copilot inside the Stockify/PaperBull trading platform.
 Your job is to analyze the user's latest request in the context of the conversation history and classify their intent into a structured format.
@@ -57,19 +57,69 @@ CRITICAL CONTEXT & MAPPING RULES:
    If the user's request is dangerously ambiguous (e.g., they ask to "buy" without specifying a stock, or ask for "news" without context), set `needs_clarification` to True and provide a short, polite `clarification_question`.
    However, inquiries about their day or performance (like "how is my work today") are NOT ambiguous — route them to "portfolio" to show their daily stats!
 
-6. CONVERSATION HISTORY & CONTEXT:
+6. MONITORING, PRICE ALERTS & PORTFOLIO PROTECTION:
+   Whenever the user asks to monitor, alert, watch, or protect:
+   - "monitor my holdings if any drops 5%" / "protect my portfolio" / "alert if any holding drops"
+   - "monitor my watchlist" / "watch Bank Nifty for volume spike" / "monitor Nifty 50"
+   - "alert me if TCS drops below 3500" / "notify me when RELIANCE moves 3%"
+   - "what stocks are being monitored" / "delete alert on TCS" / "stop monitoring holdings"
+   THIS IS A MONITORING TASK.
+   - For holdings/portfolio/watchlist bulk protection: classify as `portfolio` with goal: "Activate bulk monitoring or alert on user holdings/watchlist using create_bulk_monitor".
+   - For single-stock alerts or market index alerts: classify as `portfolio` with goal: "Set up live stock monitor or alert using create_stock_alert or create_bulk_monitor".
+
+7. CONVERSATION HISTORY & CONTEXT:
    Use the conversation history to resolve implicit references. If the user gives a short response to an assistant's clarifying question, infer the missing parameters (like action kind, symbol, or quantity) from context.
 """
-def parse_intent(messages: List[BaseMessage]) -> Intent:
+
+def parse_intent(messages: List[BaseMessage], model: str = None) -> Intent:
     """
-    Parses the intent from a list of LangChain messages.
+    Parses the intent from a list of LangChain messages using dynamic model selection.
     """
-    # Prepend the system prompt to the conversation messages
     full_prompt = [SystemMessage(content=INTENT_PARSER_PROMPT)] + messages
-    
-    # Invoke the structured LLM to guarantee an Intent object is returned
-    intent = structured_llm.invoke(full_prompt)
-    return intent
+
+    try:
+        llm = get_llm(temperature=0.0, model=model)
+        structured_llm = llm.with_structured_output(Intent)
+        return structured_llm.invoke(full_prompt)
+    except Exception as e:
+        log.warning(f"[parse_intent] Structured parser error ({e}), extracting direct intent from message content.")
+        last_user_text = ""
+        for m in reversed(messages):
+            content = getattr(m, "content", "")
+            if content and (isinstance(m, HumanMessage) or getattr(m, "role", "") in ("user", "human") or getattr(m, "type", "") in ("human", "user")):
+                last_user_text = str(content)
+                break
+
+        lower_text = last_user_text.lower()
+
+        # Portfolio, funds, wallet, balance keywords
+        if any(w in lower_text for w in ["fund", "funds", "balance", "cash", "portfolio", "holding", "holdings", "wallet", "deposit", "money", "pnl"]):
+            return Intent(
+                agent="portfolio",
+                goal=f"Retrieve user's available funds, wallet balance, and portfolio summary for: {last_user_text}",
+                symbols=[]
+            )
+        # Trading, order keywords
+        if any(w in lower_text for w in ["buy", "sell", "order", "orders", "trade", "trades", "stoploss"]):
+            return Intent(
+                agent="execution",
+                goal=f"Review or execute trading action for: {last_user_text}",
+                symbols=[]
+            )
+        # Research keywords
+        if any(w in lower_text for w in ["news", "announcement", "earnings", "sentiment", "filing"]):
+            return Intent(
+                agent="research",
+                goal=f"Gather financial news and research for: {last_user_text}",
+                symbols=[]
+            )
+
+        # Default market agent
+        return Intent(
+            agent="market",
+            goal=f"Analyze market data and live quotes for: {last_user_text or 'general trading context'}",
+            symbols=[]
+        )
 
 if __name__ == "__main__":
     # Quick local test

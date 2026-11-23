@@ -32,6 +32,7 @@ import algoRoutes from "./modules/algo/algo.routes.js";
 import autotradingRoutes from "./modules/algo/autotrading.routes.js";
 import { createAutoTradingWsProxy } from "./modules/websocket/autoTradingWsProxy.js";
 import paperbullRoutes from "./modules/paperbull/paperbull.routes.js";
+import notificationRoutes from "./modules/notifications/notification.routes.js";
 import { spawn } from "child_process";
 import path from "path";
 import { initTelegramBot } from "./modules/telegram/bot.js";
@@ -115,6 +116,7 @@ app.use("/api/sectorAlerts", sectorAlertsRoutes);
 app.use("/api/algo", algoRoutes);
 app.use("/api/autotrading", autotradingRoutes);
 app.use("/api/paperbull", paperbullRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 // --- ALGO TRADING & BACKTEST APIS ---
 app.get("/api/algo/capabilities", async (req, res) => {

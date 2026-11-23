@@ -23,6 +23,8 @@ import Disclaimer from "./pages/Disclaimer.tsx";
 import CustomerSupport from "./pages/CustomerSupport.tsx";
 import NewsPage from "./pages/NewsPage.tsx";
 import AegisPage from "./pages/AegisPage.tsx";
+import MonitorPage from "./pages/MonitorPage.tsx";
+import MarketMoversPage from "./pages/MarketMoversPage.tsx";
 import { PortfolioThemeProvider } from "./context/PortfolioThemeContext";
 
 import { AuthContext } from "./auth/AuthProvider.tsx";
@@ -51,6 +53,7 @@ const RouteTitleManager = () => {
       "/algo-backtest/studio": "PaperBull | Strategy Studio",
       "/aegis": "PaperBull | AEGIS — AI Insights",
       "/live-trading": "PaperBull | Live Trading Room",
+      "/monitor": "PaperBull | Live Monitor",
       "/support": "PaperBull | Customer Support",
     };
 
@@ -107,6 +110,11 @@ const App = () => {
                 <Route
                   path="/"
                   element={<HomePage onLoginClick={() => setShowLogin(true)} />}
+                />
+
+                <Route
+                  path="/stocks/:symbol"
+                  element={<StockPageSSE onLoginClick={() => setShowLogin(true)} />}
                 />
 
                 <Route
@@ -188,6 +196,24 @@ const App = () => {
                   element={
                     <ProtectedRoute>
                       <AegisPage />
+                    </ProtectedRoute>
+                  }
+                />
+
+                <Route
+                  path="/monitor"
+                  element={
+                    <ProtectedRoute>
+                      <MonitorPage />
+                    </ProtectedRoute>
+                  }
+                />
+
+                <Route
+                  path="/market-movers"
+                  element={
+                    <ProtectedRoute>
+                      <MarketMoversPage onLoginClick={() => setShowLogin(true)} />
                     </ProtectedRoute>
                   }
                 />

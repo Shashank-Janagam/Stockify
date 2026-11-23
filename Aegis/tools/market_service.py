@@ -125,8 +125,40 @@ def _get_yf_symbol(symbol: str) -> str:
 # ==============================================================================
 
 def get_live_stock_quote(symbol: str) -> Dict[str, Any]:
-    """Fetch live stock price quote directly via Yahoo Finance."""
+    """Fetch live stock price quote, checking local live Feed/Simulator first, then Yahoo Finance."""
     clean_sym = _normalize_symbol(symbol)
+    
+    # ── Tier 0: Direct Simulator / Upstox feed snapshot ───────────────────────
+    try:
+        req = urllib.request.Request(f"http://localhost:4141/api/snapshot/{clean_sym}")
+        with urllib.request.urlopen(req, timeout=1.0) as resp:
+            if resp.status == 200:
+                sdata = json.loads(resp.read().decode())
+                if sdata and sdata.get("ltp"):
+                    ltp = round(float(sdata["ltp"]), 2)
+                    prev_c = round(float(sdata.get("prev_close") or ltp), 2)
+                    chg = round(ltp - prev_c, 2)
+                    chg_pct = round((chg / prev_c) * 100, 2) if prev_c > 0 else 0.0
+                    return {
+                        "symbol": clean_sym,
+                        "yf_symbol": f"{clean_sym}.NS",
+                        "current_price": ltp,
+                        "regularMarketPrice": ltp,
+                        "regularMarketPreviousClose": prev_c,
+                        "change": chg,
+                        "change_percent": chg_pct,
+                        "regularMarketChange": chg,
+                        "regularMarketChangePercent": chg_pct,
+                        "regularMarketDayHigh": float(sdata.get("high") or ltp),
+                        "regularMarketDayLow": float(sdata.get("low") or ltp),
+                        "regularMarketOpen": float(sdata.get("open") or ltp),
+                        "regularMarketVolume": int(sdata.get("volume") or 0),
+                        "currency": "INR",
+                        "source": "simulator_feed",
+                    }
+    except Exception:
+        pass
+
     yf_sym = _get_yf_symbol(clean_sym)
     
     t_start = time.time()

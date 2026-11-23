@@ -88,6 +88,28 @@ function loadSubscriptions(filePath) {
 
 // ─── Symbol resolver ──────────────────────────────────────────────────────────
 
+const KNOWN_INDICES = {
+  "^NSEI": "NSE_INDEX|Nifty 50",
+  "NIFTY": "NSE_INDEX|Nifty 50",
+  "NIFTY 50": "NSE_INDEX|Nifty 50",
+  "NIFTY50": "NSE_INDEX|Nifty 50",
+  "NSE": "NSE_INDEX|Nifty 50",
+  "^BSESN": "BSE_INDEX|SENSEX",
+  "SENSEX": "BSE_INDEX|SENSEX",
+  "BSESN": "BSE_INDEX|SENSEX",
+  "^NSEBANK": "NSE_INDEX|Nifty Bank",
+  "BANKNIFTY": "NSE_INDEX|Nifty Bank",
+  "NIFTY BANK": "NSE_INDEX|Nifty Bank",
+  "FINNIFTY": "NSE_INDEX|Nifty Fin Service",
+  "NIFTY_FIN_SERVICE": "NSE_INDEX|Nifty Fin Service",
+  "NIFTY FIN SERVICE": "NSE_INDEX|Nifty Fin Service",
+  "MIDCPNIFTY": "NSE_INDEX|NIFTY MID SELECT",
+  "NIFTY_MIDCAP_100": "NSE_INDEX|Nifty Midcap 100",
+  "NIFTY MIDCAP 100": "NSE_INDEX|Nifty Midcap 100",
+  "NIFTY IT": "NSE_INDEX|Nifty IT",
+  "^CNXIT": "NSE_INDEX|Nifty IT",
+};
+
 function resolveInstrumentKey(query) {
   if (!query) return null;
   const raw = Array.isArray(query) ? query.join("/") : String(query);
@@ -98,6 +120,15 @@ function resolveInstrumentKey(query) {
   if (stockMap.has(q)) return q;
 
   const clean = q.replace(/\.NS$/i, "").replace(/\.BO$/i, "").toUpperCase();
+
+  // Known Index fast path
+  const knownKey = KNOWN_INDICES[q] || KNOWN_INDICES[clean] || KNOWN_INDICES[q.toUpperCase()];
+  if (knownKey) {
+    if (!stockMap.has(knownKey)) {
+      stockMap.set(knownKey, { symbol: q, name: clean, instrument_key: knownKey });
+    }
+    return knownKey;
+  }
 
   for (const [key, info] of stockMap.entries()) {
     const sym = (info.symbol || "").toUpperCase();
@@ -250,22 +281,33 @@ mongoose
 
     // ── 1. Auto-Login Check & Execution before Feed Starts ─────────
     const existingDoc = await Token.findOne({ name: "upstox_access" });
-    const forceLogin = process.env.FORCE_LOGIN === "true" || process.argv.includes("--force-login");
-    const skipLogin = process.env.SKIP_AUTOLOGIN === "true" || process.argv.includes("--skip-login");
+    const forceLogin  = process.env.FORCE_LOGIN   === "true" || process.argv.includes("--force-login");
+    const skipLogin   = process.env.SKIP_AUTOLOGIN === "true" || process.argv.includes("--skip-login");
 
-    const tokenAgeMs = existingDoc?.updatedAt
-      ? Date.now() - new Date(existingDoc.updatedAt).getTime()
-      : Infinity;
-    const isRecentLogin = tokenAgeMs < 5 * 60 * 1000; // Refreshed less than 5 minutes ago
+    // Check whether the stored token was obtained today (IST calendar day).
+    // Upstox tokens are valid for one trading day, so today == still valid.
+    const isTokenValidToday = (() => {
+      if (!existingDoc?.access_token || !existingDoc?.updatedAt) return false;
+      const tokenDate = new Date(existingDoc.updatedAt);
+      const now       = new Date();
+      // Convert both to IST (UTC+5:30) date strings and compare
+      const toISTDateStr = (d) =>
+        new Date(d.getTime() + 5.5 * 60 * 60 * 1000)
+          .toISOString().slice(0, 10); // "YYYY-MM-DD"
+      return toISTDateStr(tokenDate) === toISTDateStr(now);
+    })();
 
     if (skipLogin) {
-      console.log("⏭️ [index] SKIP_AUTOLOGIN is set, skipping automated login.");
-    } else if (isRecentLogin && !forceLogin) {
-      console.log(
-        `ℹ️ [index] Upstox token was refreshed ${Math.round(tokenAgeMs / 1000)}s ago. Skipping duplicate login.`
-      );
+      console.log("⏭️ [index] SKIP_AUTOLOGIN is set — skipping auto-login.");
+    } else if (isTokenValidToday && !forceLogin) {
+      const updatedAt = new Date(existingDoc.updatedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+      console.log(`✅ [index] Valid token already exists for today (last refreshed ${updatedAt} IST). Skipping auto-login.`);
     } else {
-      console.log("🔐 [index] Running Upstox auto-login before starting feed...");
+      if (!isTokenValidToday) {
+        console.log("🔐 [index] No valid token for today — running Upstox auto-login...");
+      } else {
+        console.log("🔐 [index] FORCE_LOGIN set — re-running Upstox auto-login...");
+      }
       try {
         const loginSuccess = await runAutoLogin();
         if (loginSuccess) {

@@ -12,7 +12,7 @@ const AEGIS_PYTHON_URL = process.env.AEGIS_PYTHON_URL || 'http://127.0.0.1:5050'
 
 /* POST /api/ai/aegis/chat */
 router.post('/aegis/chat', requireAuth, async (req, res) => {
-  const { messages, thread_id, mode, displayName, preferences } = req.body;
+  const { messages, thread_id, mode, displayName, preferences, model } = req.body;
   const firebaseUid = req.user?.uid || req.user?.id || null; 
 
   if (!messages || !Array.isArray(messages) || messages.length === 0) {
@@ -45,6 +45,7 @@ router.post('/aegis/chat', requireAuth, async (req, res) => {
         displayName: displayName,
         preferences: preferences,
         mode: mode || "deep",
+        model: model || undefined,
       }),
     });
 
@@ -90,6 +91,7 @@ router.post('/aegis/chat', requireAuth, async (req, res) => {
              id: Date.now().toString(), 
              role: 'assistant', 
              content: aiFullContent,
+             model: model || undefined,
              time: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) 
           }];
           

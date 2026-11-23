@@ -24,6 +24,33 @@ import { evictSnapshot } from "./redisPublisher.js";
 const CONTROL_CHANNEL = "upstox:control";
 const HEARTBEAT_TTL = 30; // seconds
 
+// Fast-path: map well-known display symbols → instrument_key (no stockMap scan needed)
+const KNOWN_INDEX_KEYS = {
+  "^NSEI":             "NSE_INDEX|Nifty 50",
+  "NIFTY":             "NSE_INDEX|Nifty 50",
+  "NIFTY 50":          "NSE_INDEX|Nifty 50",
+  "NIFTY50":           "NSE_INDEX|Nifty 50",
+  "NSE":               "NSE_INDEX|Nifty 50",
+  "^BSESN":            "BSE_INDEX|SENSEX",
+  "SENSEX":            "BSE_INDEX|SENSEX",
+  "BSESN":             "BSE_INDEX|SENSEX",
+  "^NSEBANK":          "NSE_INDEX|Nifty Bank",
+  "BANKNIFTY":         "NSE_INDEX|Nifty Bank",
+  "NIFTY BANK":        "NSE_INDEX|Nifty Bank",
+  "NIFTYBANK":         "NSE_INDEX|Nifty Bank",
+  "FINNIFTY":          "NSE_INDEX|Nifty Fin Service",
+  "NIFTY_FIN_SERVICE": "NSE_INDEX|Nifty Fin Service",
+  "NIFTY FIN SERVICE": "NSE_INDEX|Nifty Fin Service",
+  "^CNXFIN":           "NSE_INDEX|Nifty Fin Service",
+  "MIDCPNIFTY":        "NSE_INDEX|Nifty Midcap 100",
+  "NIFTY_MIDCAP_100":  "NSE_INDEX|Nifty Midcap 100",
+  "NIFTY MIDCAP 100":  "NSE_INDEX|Nifty Midcap 100",
+  "^CNXMIDCAP":        "NSE_INDEX|Nifty Midcap 100",
+  "^CRSMID":           "NSE_INDEX|Nifty Midcap 100",
+  "NIFTY IT":          "NSE_INDEX|Nifty IT",
+  "^CNXIT":            "NSE_INDEX|Nifty IT",
+};
+
 let _stockMap = new Map(); // set from index.js
 
 export function setStockMap(map) {
@@ -41,7 +68,7 @@ function resolveKeys(rawList) {
     const q = raw.trim();
     if (!q) continue;
 
-    // Direct instrument_key match (contains "|")
+    // 1. Direct instrument_key match (contains "|")
     if (_stockMap.has(q)) {
       resolved.push(q);
       continue;
@@ -50,7 +77,13 @@ function resolveKeys(rawList) {
     // Clean .NS and .BO suffix
     const clean = q.replace(/\.NS$/i, "").replace(/\.BO$/i, "").toUpperCase();
 
-    // Exact match by symbol or name
+    // 2. Known index fast-path (bypasses stockMap entirely)
+    if (KNOWN_INDEX_KEYS[q] || KNOWN_INDEX_KEYS[clean]) {
+      resolved.push(KNOWN_INDEX_KEYS[q] || KNOWN_INDEX_KEYS[clean]);
+      continue;
+    }
+
+    // 3. Exact match by symbol or name in stockMap
     let found = null;
     for (const [key, info] of _stockMap.entries()) {
       const sym = (info.symbol || "").toUpperCase();
@@ -61,7 +94,7 @@ function resolveKeys(rawList) {
       }
     }
 
-    // Partial match fallback
+    // 4. Partial match fallback
     if (!found) {
       for (const [key, info] of _stockMap.entries()) {
         const sym = (info.symbol || "").toUpperCase();

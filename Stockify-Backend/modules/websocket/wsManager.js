@@ -3,10 +3,9 @@ import { WebSocketServer } from "ws";
 import admin from "../../Middleware/admin.js";
 import { getYahooIndiaHistory } from "../stocks/yahooIndiaHistory.service.js";
 import { getYahooIndiaQuote } from "../stocks/yahooIndiaQuote.service.js";
-import { MultiStockYahoo } from "../stocks/multiStockIndia.js";
 import { getDb } from "../../db/mongo.js";
 import { db } from "../../db/sql.js";
-import { getNSETopGainers, getNSETopLosers } from "../stocks/multiCurrentMovers.js";
+import { getNSETopGainers, getNSETopLosers, NIFTY_100_SYMBOLS } from "../stocks/multiCurrentMovers.js";
 import { upstoxFeedService } from "./upstoxFeed.service.js";
 import Redis from "ioredis";
 
@@ -24,26 +23,32 @@ export  class WebSocketManager {
     this.wss = new WebSocketServer({ noServer: true });
     this.clients = new Map();
     this.exploreSubscribers = new Set();
-    this.exploreInterval = null;
     this.lastExploreData = null;
     // Tracks currently-subscribed Upstox symbols for the Explore feed
     this.exploreSymbolsActive = new Set();
+    // Shared tick listener for Explore (registered once, removed when last subscriber leaves)
+    this._exploreTickUnsubscribe = null;
+    // Cached mover lists (refreshed every 5 min by _refreshMoverLists)
+    this._moverListsCache = { mostTraded: [], movers: [], losers: [] };
+    this._moverRefreshTimer = null;
 
     // Indices shared broadcast
     this.indicesSubscribers = new Set();
-    this.indicesInterval = null;
+    this._indicesTickUnsubscribe = null;
     this.lastIndicesData = null;
     this.INDICES = [
-      { symbol: "^NSEI",                   label: "NIFTY 50" },
-      { symbol: "^BSESN",                  label: "SENSEX" },
-      { symbol: "^NSEBANK",                label: "BANKNIFTY" },
-      { symbol: "NIFTY_FIN_SERVICE.NS",    label: "FINNIFTY" },
-      { symbol: "NIFTY_MIDCAP_100.NS",     label: "MIDCPNIFTY" },
+      { symbol: "^NSEI",             label: "NIFTY 50" },
+      { symbol: "^BSESN",            label: "SENSEX" },
+      { symbol: "^NSEBANK",          label: "BANKNIFTY" },
+      { symbol: "NIFTY_FIN_SERVICE", label: "FINNIFTY" },
+      { symbol: "NIFTY_MIDCAP_100",  label: "MIDCPNIFTY" },
     ];
 
     try {
       this.redisSub = new Redis(process.env.REDIS_URL);
       this.redisSub.subscribe("ORDER_EXECUTED");
+      this.redisSub.subscribe("IN_APP_ALERT");
+      this.redisSub.subscribe("ALERT_TRIGGERED");
       this.redisSub.on("message", (channel, message) => {
         if (channel === "ORDER_EXECUTED") {
           try {
@@ -72,6 +77,37 @@ export  class WebSocketManager {
               }
             });
           } catch (err) {}
+        } else if (channel === "IN_APP_ALERT" || channel === "ALERT_TRIGGERED") {
+          try {
+            const data = JSON.parse(message);
+            const { userId, symbol, stockName, price, reason, strategyName, strategy_name, indicators, timestamp } = data;
+            const alertPayload = {
+              type: "ALERT_TRIGGERED",
+              category: "ALERT",
+              symbol: symbol,
+              stockName: stockName || data.name || symbol,
+              price: price != null ? Number(price) : null,
+              reason: reason || "Condition met",
+              strategyName: strategyName || strategy_name || "Smart Watcher Alert",
+              indicators: indicators || {},
+              timestamp: timestamp || new Date().toISOString(),
+            };
+
+            this.clients.forEach((client, ws) => {
+              if (ws.readyState === ws.OPEN) {
+                if (userId) {
+                  if (String(client.sqlUserId) === String(userId) || String(client.userId) === String(userId)) {
+                    ws.send(JSON.stringify(alertPayload));
+                  }
+                } else {
+                  // Broadcast to all active sessions if no specific user targeted
+                  ws.send(JSON.stringify(alertPayload));
+                }
+              }
+            });
+          } catch (err) {
+            console.error("WS In-App Alert dispatch error:", err);
+          }
         }
       });
     } catch (err) {
@@ -183,7 +219,19 @@ export  class WebSocketManager {
 
     const symbolKey = typeof params?.symbol === 'string' ? params.symbol : "";
     const subKey = `${topic}:${symbolKey}`;
-    if (client.subscriptions.has(subKey)) return;
+
+    if (topic === "STOCK_LIVE") {
+      // Always re-subscribe fresh: clean up any existing STOCK_LIVE subscription on this connection
+      for (const [key, handle] of client.subscriptions.entries()) {
+        if (key.startsWith("STOCK_LIVE:")) {
+          if (typeof handle === "function") handle();
+          else clearInterval(handle);
+          client.subscriptions.delete(key);
+        }
+      }
+    } else {
+      if (client.subscriptions.has(subKey)) return;
+    }
 
     console.log(`📡 Subscribing to ${topic} ${params.symbol || ""}`);
 
@@ -233,17 +281,17 @@ export  class WebSocketManager {
         console.log(`[WS DEBUG] exploreSubscribers size is now: ${this.exploreSubscribers.size}`);
         
         if (this.exploreSubscribers.size === 0) {
-          console.log(`[WS DEBUG] No more explore subscribers. Clearing intervals and unsubscribing from Upstox API.`);
-          if (this.exploreInterval) { clearInterval(this.exploreInterval); this.exploreInterval = null; }
-          // Unsubscribe all explore symbols from Upstox when nobody is watching
+          console.log(`[WS DEBUG] No more explore subscribers. Clearing tick listener and unsubscribing from Upstox.`);
+          if (this._exploreTickUnsubscribe) { this._exploreTickUnsubscribe(); this._exploreTickUnsubscribe = null; }
+          if (this._moverRefreshTimer) { clearInterval(this._moverRefreshTimer); this._moverRefreshTimer = null; }
           upstoxFeedService.unsubscribe([...this.exploreSymbolsActive]);
           this.exploreSymbolsActive.clear();
         }
       } else if (topic === "INDICES_LIVE") {
         this.indicesSubscribers.delete(ws);
         if (this.indicesSubscribers.size === 0) {
-          if (this.indicesInterval) { clearInterval(this.indicesInterval); this.indicesInterval = null; }
-          // Unsubscribe index symbols from Upstox when nobody is watching
+          if (this._indicesTickUnsubscribe) { this._indicesTickUnsubscribe(); this._indicesTickUnsubscribe = null; }
+          if (this._indicesBroadcastTimer) { clearInterval(this._indicesBroadcastTimer); this._indicesBroadcastTimer = null; }
           upstoxFeedService.unsubscribe(this.INDICES.map(i => i.symbol));
         }
       } else {
@@ -271,12 +319,14 @@ export  class WebSocketManager {
       });
 
       if (this.exploreSubscribers.size === 0) {
-        if (this.exploreInterval) { clearInterval(this.exploreInterval); this.exploreInterval = null; }
+        if (this._exploreTickUnsubscribe) { this._exploreTickUnsubscribe(); this._exploreTickUnsubscribe = null; }
+        if (this._moverRefreshTimer) { clearInterval(this._moverRefreshTimer); this._moverRefreshTimer = null; }
         upstoxFeedService.unsubscribe([...this.exploreSymbolsActive]);
         this.exploreSymbolsActive.clear();
       }
       if (this.indicesSubscribers.size === 0) {
-        if (this.indicesInterval) { clearInterval(this.indicesInterval); this.indicesInterval = null; }
+        if (this._indicesTickUnsubscribe) { this._indicesTickUnsubscribe(); this._indicesTickUnsubscribe = null; }
+        if (this._indicesBroadcastTimer) { clearInterval(this._indicesBroadcastTimer); this._indicesBroadcastTimer = null; }
         upstoxFeedService.unsubscribe(this.INDICES.map(i => i.symbol));
       }
     }
@@ -288,6 +338,10 @@ export  class WebSocketManager {
   startStockLive(ws, symbol, customInterval = null) {
     upstoxFeedService.subscribe([symbol]);
 
+    // Index symbols (^NSEI, ^BSESN, etc.) — Upstox ticks preferred, reliable quote backup.
+    // The frontend fetches its own candle history via HTTP. We just push live TICK_PRICE events.
+    const isIndex = symbol.startsWith("^") || symbol === "NSE" || symbol === "NIFTY" || symbol.includes("NIFTY") || symbol.includes("SENSEX");
+
     // ── Cached state ──────────────────────────────────────────────────────────
     let cachedYahooQuote = null;
     let cachedCandles    = null;
@@ -298,7 +352,9 @@ export  class WebSocketManager {
     const CANDLE_TTL_MS  = 60_000;  // 1 minute — candles don't change per-tick
 
     // ── Heavy fetch: Yahoo quote + candles (rate-limited, NOT per-tick) ───────
+    // Skipped entirely for index symbols — they use Upstox ticks only.
     const fetchHeavy = async () => {
+      if (isIndex) { heavyReady = true; return; }
       const now = Date.now();
       const promises = [];
 
@@ -377,16 +433,112 @@ export  class WebSocketManager {
       }
     };
 
-    // Initial full load
-    sendFullUpdate();
+    // Initial full load:
+    // 1. Immediately send cached tick from RAM if available (both regular stocks and indices!)
+    sendTickUpdate();
 
-    // Candle/quote refresh every 60 s (not per tick)
-    const refreshInterval = setInterval(sendFullUpdate, 60_000);
+    if (isIndex) {
+      // If RAM tick is not yet available, immediately fetch quote as reliable initial tick
+      if (!upstoxFeedService.getTick(symbol)) {
+        getYahooIndiaQuote(symbol).then(q => {
+          if (q && q.regularMarketPrice != null && ws.readyState === 1) {
+            ws.send(JSON.stringify({
+              type: "TICK_PRICE",
+              symbol,
+              data: {
+                price:      q.regularMarketPrice,
+                change:     q.regularMarketChange ?? 0,
+                percent:    q.regularMarketChangePercent ?? 0,
+                high:       q.regularMarketDayHigh ?? q.regularMarketPrice,
+                low:        q.regularMarketDayLow ?? q.regularMarketPrice,
+                open:       q.regularMarketOpen ?? q.regularMarketPrice,
+                prev_close: q.regularMarketPreviousClose,
+              },
+            }));
+          }
+        }).catch(() => {});
+      }
+    } else {
+      // If RAM tick is not yet available for regular stock, also push quick quote so UI never waits
+      if (!upstoxFeedService.getTick(symbol)) {
+        getYahooIndiaQuote(symbol).then(q => {
+          if (q && q.regularMarketPrice != null && ws.readyState === 1) {
+            ws.send(JSON.stringify({
+              type: "TICK_PRICE",
+              symbol,
+              data: {
+                price:      q.regularMarketPrice,
+                change:     q.regularMarketChange ?? 0,
+                percent:    q.regularMarketChangePercent ?? 0,
+                high:       q.regularMarketDayHigh ?? q.regularMarketPrice,
+                low:        q.regularMarketDayLow ?? q.regularMarketPrice,
+                open:       q.regularMarketOpen ?? q.regularMarketPrice,
+                prev_close: q.regularMarketPreviousClose,
+              },
+            }));
+          }
+        }).catch(() => {});
+      }
+      sendFullUpdate(); // regular stocks: asynchronously load full Yahoo candles + quote
+    }
+
+    // Refresh interval:
+    // For indices: reassurance check every 3s so index never freezes
+    // For regular stocks: 60s full candle/quote sync
+    const refreshInterval = setInterval(async () => {
+      if (isIndex) {
+        const tick = upstoxFeedService.getTick(symbol);
+        if (tick && tick.price != null) {
+          sendTickUpdate();
+        } else {
+          try {
+            const q = await getYahooIndiaQuote(symbol);
+            if (q && q.regularMarketPrice != null && ws.readyState === 1) {
+              ws.send(JSON.stringify({
+                type: "TICK_PRICE",
+                symbol,
+                data: {
+                  price:      q.regularMarketPrice,
+                  change:     q.regularMarketChange ?? 0,
+                  percent:    q.regularMarketChangePercent ?? 0,
+                  high:       q.regularMarketDayHigh ?? q.regularMarketPrice,
+                  low:        q.regularMarketDayLow ?? q.regularMarketPrice,
+                  open:       q.regularMarketOpen ?? q.regularMarketPrice,
+                  prev_close: q.regularMarketPreviousClose,
+                },
+              }));
+            }
+          } catch (_) {}
+        }
+      } else {
+        sendFullUpdate();
+      }
+    }, isIndex ? 3000 : 60_000);
 
     // ── Event-driven: on every live tick just push the price — no remote fetch ─
     const cleanSym = symbol.replace(/\.NS$/, "").toUpperCase();
+    const isNifty50 = (s) => ["^NSEI", "NIFTY", "NIFTY 50", "NIFTY50", "NSE"].includes(s);
+    const isSensex = (s) => ["^BSESN", "SENSEX", "BSESN"].includes(s);
+    const isBankNifty = (s) => ["^NSEBANK", "BANKNIFTY", "NIFTY BANK", "NSEBANK"].includes(s);
+    const isFinNifty = (s) => ["FINNIFTY", "NIFTY_FIN_SERVICE", "^CNXFIN"].includes(s);
+    const isMidcap = (s) => ["MIDCPNIFTY", "NIFTY_MIDCAP_100", "^CRSMID", "^CNXMIDCAP"].includes(s);
+
+    const matchesSymbol = (tickSym) => {
+      if (!tickSym) return false;
+      const cleanTickSym = tickSym.replace(/\.NS$/, "").toUpperCase();
+      if (cleanTickSym === cleanSym) return true;
+      if (isIndex) {
+        if (isNifty50(cleanSym) && isNifty50(cleanTickSym)) return true;
+        if (isSensex(cleanSym) && isSensex(cleanTickSym)) return true;
+        if (isBankNifty(cleanSym) && isBankNifty(cleanTickSym)) return true;
+        if (isFinNifty(cleanSym) && isFinNifty(cleanTickSym)) return true;
+        if (isMidcap(cleanSym) && isMidcap(cleanTickSym)) return true;
+      }
+      return false;
+    };
+
     const removeListener = upstoxFeedService.onTick((tick) => {
-      if (tick.symbol === cleanSym) sendTickUpdate();
+      if (matchesSymbol(tick.symbol)) sendTickUpdate();
     });
 
     // Fallback polling if Upstox is offline
@@ -397,7 +549,7 @@ export  class WebSocketManager {
 
     return () => {
       removeListener();
-      clearInterval(refreshInterval);
+      if (refreshInterval) clearInterval(refreshInterval);
       if (fallbackInterval) clearInterval(fallbackInterval);
       upstoxFeedService.unsubscribe([symbol]);
     };
@@ -408,78 +560,94 @@ export  class WebSocketManager {
     if (!client) return;
 
     this.exploreSubscribers.add(ws);
-    client.subscriptions.set("EXPLORE_LIVE:", true); // Mark as subscribed
+    client.subscriptions.set("EXPLORE_LIVE:", true);
 
     // Send cached data immediately if available
     if (this.lastExploreData) {
-        ws.send(JSON.stringify({
-            type: "EXPLORE_UPDATE",
-            data: this.lastExploreData
-        }));
+      ws.send(JSON.stringify({ type: "EXPLORE_UPDATE", data: this.lastExploreData }));
     }
 
-    if (this.exploreInterval) return;
+    // If the shared tick listener is already running, nothing else to do
+    if (this._exploreTickUnsubscribe) return;
 
     const mostTradedList = ["HDFCBANK.NS", "TCS.NS", "INFY.NS", "ITC.NS"];
 
-    const sendUpdate = async () => {
-      try {
-        if (this.exploreSubscribers.size === 0) {
-          clearInterval(this.exploreInterval);
-          this.exploreInterval = null;
-          return;
-        }
+    // Subscribe NIFTY 100 universe + most traded list so ticks flow for all constituents
+    const universe = new Set([
+      ...mostTradedList.map(s => s.replace(/\.NS$/, "").toUpperCase()),
+      ...NIFTY_100_SYMBOLS
+    ]);
+    this.exploreSymbolsActive = universe;
+    upstoxFeedService.subscribe([...universe]);
 
-        const moversList = await getNSETopGainers();
-        const losersList = await getNSETopLosers();
-
-        // If the last client unsubscribed while we were waiting for the API, abort immediately!
-        if (this.exploreSubscribers.size === 0) return;
-
-        // Diff subscribe: subscribe only newly-needed symbols, unsubscribe stale ones
-        const neededNow = new Set([...mostTradedList, ...moversList, ...losersList]
-          .map(s => s.replace(/\.NS$/, "").toUpperCase()));
-        const toAdd = [...neededNow].filter(s => !this.exploreSymbolsActive.has(s));
-        const toRemove = [...this.exploreSymbolsActive].filter(s => !neededNow.has(s));
-        if (toAdd.length > 0) upstoxFeedService.subscribe(toAdd);
-        if (toRemove.length > 0) upstoxFeedService.unsubscribe(toRemove);
-        this.exploreSymbolsActive = neededNow;
-
-        const fetchListWithUpstox = (symList) => {
-          return symList.map(sym => {
-            const clean = sym.replace(/\.NS$/, "").toUpperCase();
-            const tick = upstoxFeedService.getTick(clean);
-            const formattedSymbol = (sym.endsWith(".NS") || sym.endsWith(".BO") || sym.startsWith("^"))
-              ? sym
-              : `${sym}.NS`;
-            return {
-              symbol: formattedSymbol,
-              name: tick?.name || clean,
-              price: tick?.price ?? null,
-              change: tick?.change ?? 0,
-              percent: tick?.percent ?? 0,
-              marketState: "REGULAR",
-              volume: null
-            };
-          });
+    // ── Helper: build payload from current Upstox ticks ──────────────────────
+    const buildExplorePayload = () => {
+      const { mostTradedList: mt, moversList: mv, losersList: ls } = this._moverListsCache;
+      const mapList = (symList) => (symList || []).map(sym => {
+        const clean = sym.replace(/\.NS$/, "").toUpperCase();
+        const tick  = upstoxFeedService.getTick(clean);
+        const formatted = (sym.endsWith(".NS") || sym.endsWith(".BO") || sym.startsWith("^"))
+          ? sym : `${sym}.NS`;
+        return {
+          symbol:      formatted,
+          name:        tick?.name || clean,
+          price:       tick?.price ?? null,
+          change:      tick?.change ?? 0,
+          percent:     tick?.percent ?? 0,
+          marketState: "REGULAR",
         };
+      });
+      return { mostTraded: mapList(mt), movers: mapList(mv), losers: mapList(ls) };
+    };
 
-        const mostTraded = fetchListWithUpstox(mostTradedList);
-        const movers = fetchListWithUpstox(moversList);
-        const losers = fetchListWithUpstox(losersList);
+    // ── Broadcast current snapshot to all explore subscribers ────────────────
+    const broadcast = () => {
+      if (this.exploreSubscribers.size === 0) return;
+      const data = buildExplorePayload();
+      this.lastExploreData = data;
+      const payload = JSON.stringify({ type: "EXPLORE_UPDATE", data });
+      this.exploreSubscribers.forEach(sub => {
+        if (sub.readyState === sub.OPEN) sub.send(payload);
+      });
+    };
 
-        this.lastExploreData = { mostTraded, movers, losers };
-        const payload = JSON.stringify({ type: "EXPLORE_UPDATE", data: this.lastExploreData });
-        this.exploreSubscribers.forEach(sub => {
-          if (sub.readyState === sub.OPEN) sub.send(payload);
-        });
+    // ── Refresh the mover symbol lists from Redis ZSET leaderboard ──────────
+    const refreshMovers = async () => {
+      try {
+        const [moversList, losersList] = await Promise.all([
+          getNSETopGainers(10),
+          getNSETopLosers(10),
+        ]);
+
+        this._moverListsCache = { mostTradedList, moversList, losersList };
+        broadcast();
       } catch (err) {
-        console.error("WS Explore Shared Update Error:", err);
+        console.error("WS Explore Mover Refresh Error:", err);
       }
     };
 
-    this.exploreInterval = setInterval(sendUpdate, 1000);
-    sendUpdate();
+    // Initial fetch of movers from Redis ZSET
+    await refreshMovers();
+
+    // Re-evaluate top gainers/losers every 2.5 seconds dynamically
+    this._moverRefreshTimer = setInterval(refreshMovers, 2500);
+
+    // ── Event-driven: broadcast on Upstox tick for explore symbols (throttled) ──
+    let broadcastScheduled = false;
+    this._exploreTickUnsubscribe = upstoxFeedService.onTick((tick) => {
+      if (this.exploreSymbolsActive.has(tick.symbol)) {
+        if (!broadcastScheduled) {
+          broadcastScheduled = true;
+          setTimeout(() => {
+            broadcastScheduled = false;
+            broadcast();
+          }, 250);
+        }
+      }
+    });
+
+    // Send initial snapshot immediately (ticks may already be in RAM)
+    broadcast();
   }
 
   async startIndicesLive(ws) {
@@ -494,74 +662,44 @@ export  class WebSocketManager {
       ws.send(JSON.stringify({ type: "INDICES_UPDATE", data: this.lastIndicesData }));
     }
 
-    if (this.indicesInterval) return;
+    // If the shared tick listener is already running, nothing else to do
+    if (this._indicesTickUnsubscribe) return;
 
     // Subscribe once to all index symbols — released when last subscriber leaves
     upstoxFeedService.subscribe(this.INDICES.map(i => i.symbol));
 
-    const sendUpdate = async () => {
-      try {
-        if (this.indicesSubscribers.size === 0) {
-          if (this.indicesInterval) { clearInterval(this.indicesInterval); this.indicesInterval = null; }
-          return;
-        }
-        
-        const missing = [];
-        let mapped = [];
-        
-        this.INDICES.forEach(idx => {
-          const tick = upstoxFeedService.getTick(idx.symbol);
-          if (tick) {
-            mapped.push({
-              symbol: idx.symbol,
-              label: idx.label,
-              price: tick.price,
-              change: tick.change,
-              percent: tick.percent,
-            });
-          } else {
-            missing.push(idx);
-          }
-        });
-        
-        if (missing.length > 0) {
-            const missingSymbols = missing.map(i => i.symbol);
-            const yahooQuotes = await MultiStockYahoo(missingSymbols);
-            
-            missing.forEach(idx => {
-                const yQuote = yahooQuotes.find(q => q.symbol === idx.symbol || q.symbol === idx.symbol + ".NS");
-                if (yQuote) {
-                    mapped.push({
-                        symbol: idx.symbol,
-                        label: idx.label,
-                        price: yQuote.price,
-                        change: yQuote.change,
-                        percent: yQuote.percent,
-                    });
-                } else {
-                    mapped.push({
-                        symbol: idx.symbol,
-                        label: idx.label,
-                        price: null,
-                        change: 0,
-                        percent: 0,
-                    });
-                }
-            });
-        }
-        
-        this.lastIndicesData = mapped;
-        const payload = JSON.stringify({ type: "INDICES_UPDATE", data: mapped });
-        this.indicesSubscribers.forEach(sub => {
-          if (sub.readyState === sub.OPEN) sub.send(payload);
-        });
-      } catch (err) {
-        console.error("WS Indices Update Error:", err);
-      }
+    // ── Build and broadcast current index snapshot from RAM ticks ────────────
+    const broadcast = () => {
+      if (this.indicesSubscribers.size === 0) return;
+      const mapped = this.INDICES.map(idx => {
+        const tick = upstoxFeedService.getTick(idx.symbol);
+        return {
+          symbol:  idx.symbol,
+          label:   idx.label,
+          price:   tick?.price  ?? null,
+          change:  tick?.change ?? 0,
+          percent: tick?.percent ?? 0,
+        };
+      });
+      this.lastIndicesData = mapped;
+      const payload = JSON.stringify({ type: "INDICES_UPDATE", data: mapped });
+      this.indicesSubscribers.forEach(sub => {
+        if (sub.readyState === sub.OPEN) sub.send(payload);
+      });
     };
 
-    this.indicesInterval = setInterval(sendUpdate, 1000);
-    sendUpdate();
+    // ── Event-driven: broadcast on every tick for any index symbol ───────────
+    const indexCleanSymbols = new Set(this.INDICES.map(i => i.symbol.replace(/\.NS$/, "").toUpperCase()));
+    this._indicesTickUnsubscribe = upstoxFeedService.onTick((tick) => {
+      if (indexCleanSymbols.has(tick.symbol)) broadcast();
+    });
+
+    if (!this._indicesBroadcastTimer) {
+      this._indicesBroadcastTimer = setInterval(broadcast, 3000);
+    }
+
+    // Send initial snapshot (may already have ticks in RAM from snapshot fetch)
+    broadcast();
   }
 
   startFollowedLive(ws, client) {
@@ -569,16 +707,21 @@ export  class WebSocketManager {
 
     // Track which symbols this client has subscribed to Upstox
     client.recentUpstoxSymbols = new Set();
-    let timerId = null;
+    let followedSymbols  = [];
+    let investedSymbols  = [];
+    let allSymbols       = [];
+    let removeTickListener = null;
+    // Refresh DB lists every 30 s (not every tick)
+    let dbRefreshTimer   = null;
 
-    const sendUpdate = async () => {
+    // ── Fetch followed + invested symbol lists from DB ────────────────────────
+    const refreshSymbolLists = async () => {
       try {
         const dbMongo = getDb();
         const users = dbMongo.collection("users");
         const user = await users.findOne({ _id: client.userId }, { projection: { followedStocks: 1 } });
-        const followedStocks = user?.followedStocks || [];
+        followedSymbols = (user?.followedStocks || []).map(r => r.symbol);
 
-        let investedSymbols = [];
         if (client.sqlUserId) {
           const { rows: investedRows } = await db.query(
             `SELECT symbol FROM positions p JOIN stocks s ON p.stock_id = s.id WHERE p.user_id = $1 AND p.status = 'OPEN' GROUP BY s.symbol HAVING SUM(p.remaining_quantity) > 0`,
@@ -587,69 +730,72 @@ export  class WebSocketManager {
           investedSymbols = investedRows.map(r => r.symbol);
         }
 
-        const followedSymbols = followedStocks.map(r => r.symbol);
-        const allSymbols = [...new Set([...followedSymbols, ...investedSymbols])];
+        const newAll = [...new Set([...followedSymbols, ...investedSymbols])];
 
-        if (allSymbols.length === 0) {
-          if (ws.readyState === ws.OPEN) {
-            ws.send(JSON.stringify({ type: "FOLLOWED_UPDATE", data: { followedData: [], invested: [] } }));
-          }
-          return;
-        }
-
-        // Diff: subscribe new symbols only, unsubscribe stale ones
-        const neededNow = new Set(allSymbols.map(s => s.replace(/\.NS$/, "").toUpperCase()));
-        const toAdd = [...neededNow].filter(s => !client.recentUpstoxSymbols.has(s));
+        // Diff-subscribe Upstox only for changed symbols
+        const neededNow = new Set(newAll.map(s => s.replace(/\.NS$/, "").toUpperCase()));
+        const toAdd    = [...neededNow].filter(s => !client.recentUpstoxSymbols.has(s));
         const toRemove = [...client.recentUpstoxSymbols].filter(s => !neededNow.has(s));
-        if (toAdd.length > 0) upstoxFeedService.subscribe(toAdd);
+        if (toAdd.length > 0)    upstoxFeedService.subscribe(toAdd);
         if (toRemove.length > 0) upstoxFeedService.unsubscribe(toRemove);
         client.recentUpstoxSymbols = neededNow;
 
-        const quotes = await (async () => {
-          const upstoxQuotes = [];
-          const missing = [];
-          allSymbols.forEach(sym => {
-            const tick = upstoxFeedService.getTick(sym);
-            if (tick) {
-              upstoxQuotes.push({
-                symbol: sym,
-                name: tick.name,
-                price: tick.price,
-                change: tick.change,
-                percent: tick.percent,
-                marketState: "REGULAR"
-              });
-            } else {
-              missing.push(sym);
-            }
-          });
-          if (missing.length > 0) {
-            const yahooQuotes = await MultiStockYahoo(missing);
-            return [...upstoxQuotes, ...yahooQuotes];
-          }
-          return upstoxQuotes;
-        })();
-
-        const followedQuotes = quotes.filter(q => followedSymbols.includes(q.symbol));
-        const investedQuotes = quotes.filter(q => investedSymbols.includes(q.symbol));
-
-        if (ws.readyState === ws.OPEN) {
-          ws.send(JSON.stringify({
-            type: "FOLLOWED_UPDATE",
-            data: { followedData: followedQuotes, invested: investedQuotes }
-          }));
-        }
+        allSymbols = newAll;
       } catch (err) {
-        console.error("WS Followed Update Error:", err);
+        console.error("WS Followed DB Refresh Error:", err);
       }
     };
 
-    timerId = setInterval(sendUpdate, 1000);
-    sendUpdate();
+    // ── Build and send current followed/invested prices from RAM ticks ────────
+    const broadcast = () => {
+      if (ws.readyState !== ws.OPEN) return;
+      if (allSymbols.length === 0) {
+        ws.send(JSON.stringify({ type: "FOLLOWED_UPDATE", data: { followedData: [], invested: [] } }));
+        return;
+      }
+      const quotes = allSymbols.map(sym => {
+        const tick = upstoxFeedService.getTick(sym);
+        return tick ? {
+          symbol:      sym,
+          name:        tick.name,
+          price:       tick.price,
+          change:      tick.change,
+          percent:     tick.percent,
+          marketState: "REGULAR",
+        } : {
+          symbol:      sym,
+          name:        sym.replace(/\.NS$/, ""),
+          price:       null,
+          change:      0,
+          percent:     0,
+          marketState: "REGULAR",
+        };
+      });
+      const followedData   = quotes.filter(q => followedSymbols.includes(q.symbol));
+      const investedData   = quotes.filter(q => investedSymbols.includes(q.symbol));
+      ws.send(JSON.stringify({ type: "FOLLOWED_UPDATE", data: { followedData, invested: investedData } }));
+    };
+
+    // ── Boot: load symbol lists, then hook tick listener ─────────────────────
+    const boot = async () => {
+      await refreshSymbolLists();
+      broadcast(); // immediate snapshot
+
+      // Fire broadcast on every Upstox tick for any symbol this user cares about
+      removeTickListener = upstoxFeedService.onTick((tick) => {
+        if (client.recentUpstoxSymbols.has(tick.symbol)) broadcast();
+      });
+
+      // Refresh DB lists (followed/invested may change) every 30 s
+      dbRefreshTimer = setInterval(refreshSymbolLists, 30_000);
+    };
+
+    boot();
 
     // Cleanup function: release Upstox subscriptions when this client disconnects
     return () => {
-      clearInterval(timerId);
+      if (removeTickListener) removeTickListener();
+      if (dbRefreshTimer) clearInterval(dbRefreshTimer);
       if (client.recentUpstoxSymbols?.size > 0) {
         upstoxFeedService.unsubscribe([...client.recentUpstoxSymbols]);
         client.recentUpstoxSymbols.clear();
@@ -687,7 +833,7 @@ export  class WebSocketManager {
       }
     };
 
-    timerId = setInterval(sendUpdate, 1500);
+    timerId = setInterval(sendUpdate, 5_000);
     sendUpdate();
     return timerId;
   }
@@ -722,7 +868,7 @@ export  class WebSocketManager {
       }
     };
 
-    timerId = setInterval(sendUpdate, 1500);
+    timerId = setInterval(sendUpdate, 5_000);
     sendUpdate();
     return timerId;
   }

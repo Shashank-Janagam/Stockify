@@ -7,6 +7,7 @@ type ExploreContextType = {
   followedData: any[];
   invested: any[];
   holdingsSummary: any | null;
+  indicesData: any;
   ready: boolean;
 };
 
@@ -19,6 +20,7 @@ export function ExploreSSEProvider({ children }: { children: React.ReactNode }) 
   const [followedData, setFollowedData] = useState<any[]>([]);
   const [invested, setInvested] = useState<any[]>([]);
   const [holdingsSummary, setHoldingsSummary] = useState<any | null>(null);
+  const [indicesData, setIndicesData] = useState<any>(null);
   const [ready, setReady] = useState(false);
   
   const { subscribe, unsubscribe, lastMessage } = useWebSocket();
@@ -32,15 +34,18 @@ export function ExploreSSEProvider({ children }: { children: React.ReactNode }) 
       setFollowedData([]);
       setInvested([]);
       setHoldingsSummary(null);
+      setIndicesData([]);
       return;
     }
 
     subscribe("EXPLORE_LIVE");
+    subscribe("INDICES_LIVE");
     subscribe("FOLLOWED_LIVE");
     subscribe("HOLDINGS_LIVE");
 
     return () => {
       unsubscribe("EXPLORE_LIVE");
+      unsubscribe("INDICES_LIVE");
       unsubscribe("FOLLOWED_LIVE");
       unsubscribe("HOLDINGS_LIVE");
     };
@@ -48,6 +53,10 @@ export function ExploreSSEProvider({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     if (!lastMessage) return;
+
+    if (lastMessage.type === "INDICES_UPDATE") {
+      setIndicesData(lastMessage.data ?? []);
+    }
 
     if (lastMessage.type === "EXPLORE_UPDATE") {
       setData(lastMessage.data);
@@ -72,7 +81,7 @@ export function ExploreSSEProvider({ children }: { children: React.ReactNode }) 
 
   return (
     <ExploreSSEContext.Provider
-      value={{ data, followedData, invested, holdingsSummary, ready }}
+      value={{ data, followedData, invested, holdingsSummary, indicesData, ready }}
     >
       {children}
     </ExploreSSEContext.Provider>

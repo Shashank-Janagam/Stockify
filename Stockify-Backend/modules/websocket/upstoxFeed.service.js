@@ -28,6 +28,7 @@
 import Redis from "ioredis";
 import YahooFinance from "yahoo-finance2";
 import axios from "axios";
+import { updateMoverScore } from "../stocks/multiCurrentMovers.js";
 
 const yahooFinance = new YahooFinance({ suppressNotices: ["yahooSurvey"] });
 
@@ -63,6 +64,9 @@ class UpstoxFeedService {
 
     // Tick listeners registered by wsManager
     this.listeners    = new Set();
+
+    // Debounced unsubscription timers (cleanSymbol -> timerId) to avoid thrashing during page transitions
+    this._pendingUnsubTimers = new Map();
 
     // Yahoo fallback
     this.offlinePricesFetched = new Set();
@@ -159,6 +163,32 @@ class UpstoxFeedService {
       this.latestTicks.set(cleanSymbol, tickData);
       this.latestTicks.set(`${cleanSymbol}.NS`, tickData);
 
+      // Alias index symbols so any lookup finds them
+      const aliases = {
+        "^NSEI": ["NIFTY", "NIFTY 50", "NIFTY50", "NSE"],
+        "NIFTY": ["^NSEI", "NIFTY 50"],
+        "NIFTY 50": ["^NSEI", "NIFTY"],
+        "^BSESN": ["SENSEX", "BSESN"],
+        "SENSEX": ["^BSESN", "BSESN"],
+        "^NSEBANK": ["BANKNIFTY", "NIFTY BANK"],
+        "BANKNIFTY": ["^NSEBANK", "NIFTY BANK"],
+        "FINNIFTY": ["NIFTY_FIN_SERVICE", "NIFTY FIN SERVICE"],
+        "NIFTY_FIN_SERVICE": ["FINNIFTY", "NIFTY FIN SERVICE"],
+        "MIDCPNIFTY": ["NIFTY_MIDCAP_100", "NIFTY MID SELECT"],
+        "NIFTY_MIDCAP_100": ["MIDCPNIFTY", "NIFTY MID SELECT"]
+      };
+      if (aliases[cleanSymbol]) {
+        aliases[cleanSymbol].forEach(alias => {
+          this.latestTicks.set(alias, tickData);
+          this.latestTicks.set(`${alias}.NS`, tickData);
+        });
+      }
+
+      // Update real-time movers leaderboard for equities
+      if (tickData.percent != null && !cleanSymbol.startsWith("^")) {
+        updateMoverScore(cleanSymbol, tickData.percent);
+      }
+
       this.listeners.forEach((cb) => { try { cb(tickData); } catch {} });
     } catch {}
   }
@@ -168,43 +198,67 @@ class UpstoxFeedService {
   subscribe(symbols = []) {
     if (!Array.isArray(symbols) || symbols.length === 0) return;
 
-    const newlyNeeded = [];
+    const toSubscribe = [];
     symbols.forEach((sym) => {
       if (!sym) return;
       const clean = sym.replace(/\.NS$/, "").toUpperCase();
+
+      // If this symbol was queued for release during a page transition, cancel the unsubscription!
+      if (this._pendingUnsubTimers.has(clean)) {
+        clearTimeout(this._pendingUnsubTimers.get(clean));
+        this._pendingUnsubTimers.delete(clean);
+      }
+
       const prev = this.symbolRefCounts.get(clean) || 0;
       this.symbolRefCounts.set(clean, prev + 1);
-      if (prev === 0) newlyNeeded.push(clean);
+
+      // Always re-subscribe and fetch fresh snapshot for zero latency
+      toSubscribe.push(clean);
     });
 
-    if (newlyNeeded.length > 0) {
-      console.log(`📡 [UpstoxFeedService] Subscribing via Redis: ${newlyNeeded.join(", ")}`);
-      this._redisSubscribe(newlyNeeded).catch(() => {});
+    if (toSubscribe.length > 0) {
+      console.log(`📡 [UpstoxFeedService] Subscribing via Redis: ${toSubscribe.join(", ")}`);
+      this._redisSubscribe(toSubscribe).catch(() => {});
     }
   }
 
   unsubscribe(symbols = []) {
     if (!Array.isArray(symbols) || symbols.length === 0) return;
 
-    const toRelease = [];
     symbols.forEach((sym) => {
       if (!sym) return;
       const clean = sym.replace(/\.NS$/, "").toUpperCase();
       const prev = this.symbolRefCounts.get(clean) || 0;
+
       if (prev <= 1) {
         this.symbolRefCounts.delete(clean);
-        this.latestTicks.delete(clean);
-        this.latestTicks.delete(`${clean}.NS`);
-        toRelease.push(clean);
+
+        // NOTE: We deliberately DO NOT delete this.latestTicks!
+        // Keeping latestTicks in RAM ensures instant 0ms price rendering
+        // whenever the user navigates back or opens the stock page.
+
+        // Cancel any existing timer for this symbol
+        if (this._pendingUnsubTimers.has(clean)) {
+          clearTimeout(this._pendingUnsubTimers.get(clean));
+        }
+
+        // Grace period (5 seconds): don't immediately drop Upstox / Redis feed.
+        // If the user navigates from Explore directly to this stock page,
+        // the stock page will re-subscribe within ~50ms and cancel this timer seamlessly.
+        const timer = setTimeout(() => {
+          this._pendingUnsubTimers.delete(clean);
+          const currentCount = this.symbolRefCounts.get(clean) || 0;
+          if (currentCount <= 0) {
+            console.log(`📴 [UpstoxFeedService] Grace period ended. Releasing via Redis: ${clean}`);
+            this._redisUnsubscribe([clean]).catch(() => {});
+          }
+        }, 5000);
+
+        this._pendingUnsubTimers.set(clean, timer);
       } else {
         this.symbolRefCounts.set(clean, prev - 1);
       }
     });
-
-    if (toRelease.length > 0) {
-      console.log(`📴 [UpstoxFeedService] Unsubscribing via Redis: ${toRelease.join(", ")}`);
-      this._redisUnsubscribe(toRelease).catch(() => {});
-    }
   }
 
   // ── Redis pub/sub helpers ─────────────────────────────────────────────────
@@ -311,7 +365,30 @@ class UpstoxFeedService {
   getTick(symbol) {
     if (!symbol) return null;
     const clean = symbol.replace(/\.NS$/, "").toUpperCase();
-    return this.latestTicks.get(clean) || this.latestTicks.get(`${clean}.NS`) || null;
+    if (this.latestTicks.has(clean)) return this.latestTicks.get(clean);
+    if (this.latestTicks.has(`${clean}.NS`)) return this.latestTicks.get(`${clean}.NS`);
+
+    // Check index alias map
+    const aliasMap = {
+      "^NSEI": ["NIFTY 50", "NIFTY", "NSE"],
+      "NIFTY": ["^NSEI", "NIFTY 50"],
+      "NIFTY 50": ["^NSEI", "NIFTY"],
+      "^BSESN": ["SENSEX", "BSESN"],
+      "SENSEX": ["^BSESN", "BSESN"],
+      "^NSEBANK": ["BANKNIFTY", "NIFTY BANK"],
+      "BANKNIFTY": ["^NSEBANK", "NIFTY BANK"],
+      "FINNIFTY": ["NIFTY_FIN_SERVICE", "NIFTY FIN SERVICE"],
+      "NIFTY_FIN_SERVICE": ["FINNIFTY", "NIFTY FIN SERVICE"],
+      "MIDCPNIFTY": ["NIFTY_MIDCAP_100", "NIFTY MID SELECT"],
+      "NIFTY_MIDCAP_100": ["MIDCPNIFTY", "NIFTY MID SELECT"]
+    };
+    if (aliasMap[clean]) {
+      for (const a of aliasMap[clean]) {
+        if (this.latestTicks.has(a)) return this.latestTicks.get(a);
+        if (this.latestTicks.has(`${a}.NS`)) return this.latestTicks.get(`${a}.NS`);
+      }
+    }
+    return null;
   }
 
   getTicks(symbols = []) {
@@ -335,7 +412,7 @@ class UpstoxFeedService {
     return mins >= 9 * 60 + 15 && mins <= 15 * 60 + 30;
   }
 
-  // ── Yahoo fallback (unchanged — used when market is offline or Redis unavailable) ──
+  // ── Yahoo fallback (used when market is offline or Redis has missing ticks) ──
 
   async fallbackPolling() {
     if (this.isPolling) return;
@@ -356,6 +433,14 @@ class UpstoxFeedService {
         }
       } else {
         this.offlinePricesFetched.clear();
+        // Check for any active symbols that have no live tick in RAM yet (e.g. indices or newly subscribed)
+        const missingTicks = activeSymbols.filter((s) => {
+          const tick = this.getTick(s);
+          return !tick || tick.price == null;
+        });
+        if (missingTicks.length > 0) {
+          await this.fetchYahooPrices(missingTicks);
+        }
         // Only poll Yahoo if Redis/feed is not delivering ticks
         if (!this.isConnected) {
           await this.fetchYahooPrices(activeSymbols);
@@ -369,6 +454,12 @@ class UpstoxFeedService {
   async fetchYahooPrices(symbols) {
     try {
       const queries = symbols.map((s) => {
+        const up = s.toUpperCase().replace(/\.NS$/, "").replace(/\.BO$/, "");
+        if (up === "NIFTY 50" || up === "NIFTY" || up === "^NSEI" || up === "NSE") return "^NSEI";
+        if (up === "SENSEX" || up === "^BSESN" || up === "BSESN") return "^BSESN";
+        if (up === "BANKNIFTY" || up === "NIFTY BANK" || up === "^NSEBANK") return "^NSEBANK";
+        if (up === "FINNIFTY" || up === "NIFTY_FIN_SERVICE") return "^CNXFIN";
+        if (up === "MIDCPNIFTY" || up === "NIFTY_MIDCAP_100") return "NIFTY_MIDCAP_100.NS";
         if (s.startsWith("^")) return s;
         return s.endsWith(".NS") || s.endsWith(".BO") ? s : `${s}.NS`;
       });
@@ -405,6 +496,22 @@ class UpstoxFeedService {
         };
         this.latestTicks.set(cleanSymbol, tickData);
         this.latestTicks.set(`${cleanSymbol}.NS`, tickData);
+
+        // Alias index symbols
+        const aliases = {
+          "^NSEI": ["NIFTY", "NIFTY 50", "NIFTY50", "NSE"],
+          "^BSESN": ["SENSEX", "BSESN"],
+          "^NSEBANK": ["BANKNIFTY", "NIFTY BANK"],
+          "^CNXFIN": ["FINNIFTY", "NIFTY_FIN_SERVICE", "NIFTY FIN SERVICE"],
+          "NIFTY_MIDCAP_100": ["MIDCPNIFTY", "NIFTY MID SELECT"]
+        };
+        if (aliases[cleanSymbol]) {
+          aliases[cleanSymbol].forEach(alias => {
+            this.latestTicks.set(alias, tickData);
+            this.latestTicks.set(`${alias}.NS`, tickData);
+          });
+        }
+
         this.listeners.forEach((cb) => { try { cb(tickData); } catch {} });
       });
     } catch (err) {

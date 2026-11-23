@@ -233,6 +233,16 @@
   color: #334155;
 }
 
+.mkt-content-clickable {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  border-radius: 12px;
+  padding: 6px;
+  margin: -6px;
+}
+.mkt-content-clickable:hover {
+  background: rgba(241, 245, 249, 0.6);
+}
+
 .mkt-price-row {
   display: flex;
   align-items: baseline;

@@ -1,0 +1,488 @@
+/* ═══════════════════════════════════════════════════════════
+   GROWW-STYLE MARKET MOVERS UI — PIXEL PERFECT MATCH
+   ═══════════════════════════════════════════════════════════ */
+
+:root {
+  --stock-bg: #ffffff;
+  --stock-surface: #ffffff;
+  --stock-surface-solid: #ffffff;
+  --stock-surface-hover: #f8fafc;
+  --stock-border: #eef2f6;
+  --stock-border-hover: #cbd5e1;
+  --stock-glow: rgba(0, 208, 156, 0.1);
+  --stock-green: #00d09c;
+  --stock-green-light: #10b981;
+  --stock-red: #eb5b59;
+  --stock-red-light: #ef4444;
+  --stock-blue: #2563eb;
+  --stock-text: #1e293b;
+  --stock-text-secondary: #475569;
+  --stock-text-muted: #7c8798;
+  --stock-radius: 12px;
+  --stock-radius-sm: 8px;
+  --stock-radius-pill: 9999px;
+  --stock-transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  --stock-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+/* ── Page wrapper ── */
+.mm-page {
+  min-height: 100vh;
+  background: #ffffff;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  color: #1e293b;
+  -webkit-font-smoothing: antialiased;
+  padding: 24px 32px 80px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+/* ── Page Title ── */
+.mm-page-title {
+  font-size: 26px;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 20px 0;
+  letter-spacing: -0.02em;
+}
+
+/* ── Filter Pills Bar ── */
+.mm-tab-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.mm-tab-group {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mm-tab {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 9999px;
+  padding: 7px 18px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  outline: none;
+}
+
+.mm-tab:hover {
+  border-color: #94a3b8;
+  color: #1e293b;
+}
+
+.mm-tab--active {
+  background: #ffffff !important;
+  border: 1.5px solid #0f172a !important;
+  color: #0f172a !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+
+.mm-universe-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 9999px;
+  padding: 7px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #1e293b;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.15s ease;
+}
+
+.mm-universe-pill:hover {
+  border-color: #94a3b8;
+}
+
+.mm-pill-chevron {
+  font-size: 11px;
+  color: #64748b;
+  margin-left: 2px;
+}
+
+/* ── Split Layout ── */
+.mm-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+  align-items: start;
+  transition: all 0.3s ease;
+}
+
+.mm-split--with-panel {
+  grid-template-columns: 1fr 350px;
+}
+
+/* ── Left: Stock List Panel (Groww Card) ── */
+.mm-list-panel {
+  background: #ffffff;
+  border: 1px solid #ebeef2;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+}
+
+/* ── Table ── */
+.mm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.mm-table thead tr {
+  background: #ffffff;
+  border-bottom: 1px dashed #e2e8f0;
+}
+
+.mm-table thead th {
+  padding: 14px 24px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #7c8798;
+  letter-spacing: 0.01em;
+}
+
+.mm-th-company { text-align: left; }
+.mm-th-trend { width: 100px; }
+.mm-th-price { text-align: right; }
+.mm-th-vol { text-align: right; }
+
+.mm-row {
+  border-bottom: 1px solid #f8fafc;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.mm-row:last-child {
+  border-bottom: none;
+}
+
+.mm-row:hover {
+  background: #fafbfc;
+}
+
+.mm-row--selected {
+  background: #f0fdf9 !important;
+}
+
+.mm-row td {
+  padding: 16px 24px;
+  vertical-align: middle;
+}
+
+/* ── Company Cell ── */
+.mm-td-company {
+  text-align: left;
+}
+
+.mm-co-cell {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.mm-co-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  object-fit: contain;
+  background: #ffffff;
+  border: 1px solid #f1f5f9;
+  flex-shrink: 0;
+}
+
+.mm-co-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: #1e293b;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.mm-co-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: #1e293b;
+  line-height: 1.3;
+}
+
+/* ── Trend Cell with Dotted Baseline ── */
+.mm-td-trend {
+  width: 100px;
+}
+
+.mm-sparkline-container {
+  display: flex;
+  flex-direction: column;
+  width: 75px;
+}
+
+.mm-sparkline-svg {
+  display: block;
+}
+
+.mm-sparkline-baseline {
+  width: 100%;
+  border-bottom: 1px dashed #cbd5e1;
+  margin-top: 1px;
+}
+
+/* ── Price Cell ── */
+.mm-td-price {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.mm-price {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1e293b;
+  font-variant-numeric: tabular-nums;
+}
+
+.mm-change {
+  font-size: 12px;
+  font-weight: 500;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mm-pos {
+  color: #00d09c;
+}
+
+.mm-neg {
+  color: #eb5b59;
+}
+
+/* ── Volume Cell ── */
+.mm-td-vol {
+  text-align: right;
+  color: #1e293b;
+  font-size: 13.5px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ── Right: Order Panel Wrapper ── */
+.mm-order-panel-wrap {
+  position: sticky;
+  top: 20px;
+  align-self: flex-start;
+  animation: fadeInRight 0.25s ease-out;
+}
+
+@keyframes fadeInRight {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.mm-order-container {
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1px solid #eef2f6;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+}
+
+/* Compact quick bar above OrderPanel */
+.mm-panel-quick-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: #fafbfc;
+  border-bottom: 1px solid #eef2f6;
+}
+
+.mm-panel-stock-identity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mm-panel-logo {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  object-fit: contain;
+  background: #fff;
+  border: 1px solid #f1f5f9;
+}
+
+.mm-panel-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: #1e293b;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.mm-panel-sym {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.mm-panel-exch {
+  font-size: 10px;
+  font-weight: 600;
+  color: #64748b;
+  background: #f1f5f9;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+.mm-panel-close-btn {
+  background: transparent;
+  border: none;
+  font-size: 16px;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: all 0.15s ease;
+}
+
+.mm-panel-close-btn:hover {
+  background: #f1f5f9;
+  color: #1e293b;
+}
+
+.mm-panel-chart-btn {
+  background: #f0fdf9;
+  border: 1px solid #99f6e4;
+  border-radius: 5px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #00d09c;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.mm-panel-chart-btn:hover {
+  background: #ccfbf1;
+}
+
+/* Seamless OrderPanel override */
+.mm-order-container .order-panel {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  animation: none !important;
+}
+
+.mm-order-container .order-panel:hover {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.mm-order-container .op-header {
+  padding: 12px 16px 6px 16px !important;
+}
+
+.mm-order-container .op-header h2 {
+  font-size: 15px !important;
+}
+
+.mm-order-container .op-header p {
+  font-size: 12px !important;
+}
+
+.mm-order-container .op-tabs button {
+  padding: 10px !important;
+  font-size: 12px !important;
+}
+
+.mm-order-container .op-field {
+  padding: 6px 16px 0 16px !important;
+}
+
+.mm-order-container .op-options {
+  padding: 8px 16px !important;
+}
+
+.mm-panel-watch-btn {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #047857;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mm-panel-watch-btn:hover {
+  background: #dcfce7;
+  border-color: #86efac;
+}
+
+/* ── Responsive Stack (< 1024px) ── */
+@media (max-width: 1024px) {
+  .mm-page {
+    padding: 16px;
+  }
+  .mm-split--with-panel {
+    display: flex;
+    flex-direction: column;
+  }
+  .mm-order-panel-wrap {
+    order: -1;
+    position: sticky;
+    top: 12px;
+    z-index: 20;
+    margin-bottom: 16px;
+    width: 100%;
+  }
+  .mm-list-panel {
+    order: 1;
+    width: 100%;
+  }
+}
+}

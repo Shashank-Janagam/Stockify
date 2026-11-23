@@ -17,6 +17,7 @@ interface Message {
   symbol?: string | null;    // detected stock symbol
   isStreaming?: boolean;
   statuses?: string[];       // background reasoning trace
+  model?: string;            // model that served this response
 }
 
 interface LinePoint { x: number; y: number; }
@@ -894,6 +895,162 @@ function FinancialSnapshotCard({ payload }: { payload: any }) {
   );
 }
 
+/* ─── Live Monitor Active Card ─── */
+function MonitorActiveCard({ payload }: { payload: any }) {
+  const navigate = useNavigate();
+  const isBulk = payload.type === "bulk";
+
+  return (
+    <div
+      style={{
+        width: "100%",
+        maxWidth: "500px",
+        margin: "16px 0",
+        background: "linear-gradient(145deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.85))",
+        border: "1px solid rgba(34, 197, 94, 0.3)",
+        borderRadius: "16px",
+        overflow: "hidden",
+        boxShadow: "0 16px 36px -8px rgba(0,0,0,0.4), 0 0 20px rgba(34, 197, 94, 0.1)",
+        fontFamily: "Inter, sans-serif",
+      }}
+    >
+      {/* Header */}
+      <div
+        style={{
+          padding: "16px 20px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          borderBottom: "1px solid rgba(255,255,255,0.06)",
+          background: "rgba(34, 197, 94, 0.08)",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <div
+            style={{
+              background: "rgba(34, 197, 94, 0.2)",
+              color: "#22c55e",
+              padding: "7px",
+              borderRadius: "10px",
+              display: "flex",
+            }}
+          >
+            <I.Shield2 size={20} color="#22c55e" />
+          </div>
+          <div>
+            <h4 style={{ margin: 0, fontSize: "15px", fontWeight: 700, color: "#f8fafc" }}>
+              {isBulk ? "Bulk Market Protection Active" : "Live Stock Alert Active"}
+            </h4>
+            <span style={{ fontSize: "11px", color: "#94a3b8" }}>
+              Managed by Aegis Sentinel Engine
+            </span>
+          </div>
+        </div>
+        <div
+          style={{
+            background: "rgba(34, 197, 94, 0.15)",
+            color: "#4ade80",
+            padding: "4px 10px",
+            borderRadius: "100px",
+            fontSize: "11px",
+            fontWeight: 800,
+            display: "flex",
+            alignItems: "center",
+            gap: "5px",
+          }}
+        >
+          <span style={{ width: "6px", height: "6px", borderRadius: "50%", background: "#22c55e" }} />
+          LIVE
+        </div>
+      </div>
+
+      {/* Details Grid */}
+      <div style={{ padding: "16px 20px", display: "flex", flexDirection: "column", gap: "10px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px" }}>
+          <span style={{ color: "#94a3b8" }}>Target / Scope</span>
+          <span style={{ color: "#f1f5f9", fontWeight: 700 }}>
+            {isBulk ? `${(payload.basket_id || "BASKET").toUpperCase()} (${payload.symbols_count || payload.count || 0} stocks)` : payload.symbol}
+          </span>
+        </div>
+
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px" }}>
+          <span style={{ color: "#94a3b8" }}>Condition Trigger</span>
+          <span style={{ color: "#38bdf8", fontWeight: 600 }}>
+            {payload.summary || payload.preset || payload.rule_type || "Safety Rule"}
+            {payload.threshold_pct ? ` (±${payload.threshold_pct}%)` : ""}
+            {payload.target_price ? ` (₹${payload.target_price})` : ""}
+          </span>
+        </div>
+
+        {payload.symbols && Array.isArray(payload.symbols) && payload.symbols.length > 0 && (
+          <div style={{ marginTop: "4px" }}>
+            <span style={{ fontSize: "11px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>
+              Covered Stocks
+            </span>
+            <div style={{ display: "flex", gap: "5px", flexWrap: "wrap", marginTop: "6px" }}>
+              {payload.symbols.slice(0, 8).map((s: string) => (
+                <span
+                  key={s}
+                  style={{
+                    background: "rgba(255,255,255,0.06)",
+                    color: "#e2e8f0",
+                    padding: "2px 7px",
+                    borderRadius: "6px",
+                    fontSize: "11px",
+                    fontWeight: 600,
+                  }}
+                >
+                  {s}
+                </span>
+              ))}
+              {payload.symbols.length > 8 && (
+                <span style={{ color: "#64748b", fontSize: "11px", alignSelf: "center" }}>
+                  +{payload.symbols.length - 8} more
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Footer */}
+      <div
+        style={{
+          padding: "12px 20px",
+          background: "rgba(0,0,0,0.25)",
+          borderTop: "1px solid rgba(255,255,255,0.05)",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+        }}
+      >
+        <span style={{ fontSize: "12px", color: "#94a3b8" }}>
+          Auto-clears alerts when triggers normalize
+        </span>
+        <button
+          type="button"
+          onClick={() => navigate("/monitor")}
+          style={{
+            border: "none",
+            background: "linear-gradient(135deg, #16a34a, #15803d)",
+            color: "#ffffff",
+            padding: "6px 14px",
+            borderRadius: "8px",
+            fontSize: "12px",
+            fontWeight: 700,
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+            gap: "6px",
+          }}
+        >
+          View on Monitor →
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /* ─── News Carousel Card ─── */
 function NewsCarouselCard({ payload, onAction }: { payload: any, onAction: (msg: string) => void }) {
   const news = payload.news || [];
@@ -928,7 +1085,7 @@ function SmartMessage({ content, onAction }: { content: string; onAction: (msg: 
   let cleanContent = content;
   const parsedPayloads: any[] = [];
   
-  const statusRegex = /"status"\s*:\s*"(pending_confirmation|trade_executed|portfolio_allocation|risk_profile|financial_snapshot|news_sentiment|historical_chart|strategy_backtest)"/;
+  const statusRegex = /"status"\s*:\s*"(pending_confirmation|trade_executed|portfolio_allocation|risk_profile|financial_snapshot|news_sentiment|historical_chart|strategy_backtest|monitor_created)"/;
 
   // ── Step 1: Extract JSON from ```json ... ``` fenced blocks (LLM default output) ──
   {
@@ -1066,6 +1223,7 @@ function SmartMessage({ content, onAction }: { content: string; onAction: (msg: 
           {payload.status === 'historical_chart' && <HistoricalChartCard payload={payload} />}
           {payload.status === 'financial_snapshot' && <FinancialSnapshotCard payload={payload} />}
           {payload.status === 'news_sentiment' && <NewsCarouselCard payload={payload} onAction={onAction} />}
+          {payload.status === 'monitor_created' && <MonitorActiveCard payload={payload} />}
         </div>
       ))}
     </>
@@ -1229,7 +1387,23 @@ export default function AegisPage() {
   const [isDark, setIsDark] = useState<boolean>(() => localStorage.getItem('aegis-theme') !== 'light');
   const [isLoadingConv, setIsLoadingConv] = useState(false);
   const [isLoadingSidebar, setIsLoadingSidebar] = useState(true);
-  const [agentMode, setAgentMode] = useState<"fast" | "deep">("deep");
+  const [agentMode] = useState<"fast" | "deep">("deep");
+  const [selectedModel, setSelectedModel] = useState<string>(() => {
+    return localStorage.getItem("aegis-selected-model") || "gemini-2.5-flash";
+  });
+  const [isModelDropdownOpen, setIsModelDropdownOpen] = useState(false);
+  const modelDropdownRef = useRef<HTMLDivElement>(null);
+
+  /* Close model dropdown on click outside */
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (modelDropdownRef.current && !modelDropdownRef.current.contains(e.target as Node)) {
+        setIsModelDropdownOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -1261,6 +1435,10 @@ export default function AegisPage() {
   useEffect(() => {
     if (activeConvId && messages.length === 0) {
       loadConversation(activeConvId);
+    }
+    const promptParam = searchParams.get('prompt');
+    if (promptParam) {
+      setInput(promptParam);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -1394,7 +1572,7 @@ export default function AegisPage() {
     const now = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
 
     const userMsg: Message = { id: crypto.randomUUID(), role: "user", content: text, time: now };
-    const aiMsg: Message = { id: crypto.randomUUID(), role: "ai", content: "", time: now, isStreaming: true };
+    const aiMsg: Message = { id: crypto.randomUUID(), role: "ai", content: "", time: now, isStreaming: true, model: selectedModel };
 
     setMessages(prev => [...prev, userMsg, aiMsg]);
     setInput("");
@@ -1414,7 +1592,8 @@ export default function AegisPage() {
           thread_id: activeConvId,
           uid: user?.uid, // Pass UID for portfolio/trading tools
           displayName: user?.displayName, // Pass display name for personalization
-          mode: agentMode
+          mode: agentMode,
+          model: selectedModel,
         }),
         signal: abortRef.current.signal,
       });
@@ -1469,6 +1648,8 @@ export default function AegisPage() {
                 return m;
               }));
               firstDataReceived = true;
+            } else if (evt.type === "model") {
+              updateAI(p => p, { model: evt.model });
             } else if (evt.type === "symbol") {
               updateAI(p => p, { symbol: evt.symbol });
             } else if (evt.type === "done") {
@@ -1488,7 +1669,7 @@ export default function AegisPage() {
     } finally {
       setStreaming(false);
     }
-  }, [input, streaming, messages, activeConvId]);
+  }, [input, streaming, messages, activeConvId, selectedModel, agentMode]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); }
@@ -1690,13 +1871,31 @@ export default function AegisPage() {
                     )}
 
                     {!msg.isStreaming && msg.content && (
-                      <div className="aegis-msg-ai-actions">
+                      <div className="aegis-msg-ai-actions" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <button className="aegis-msg-ai-action-btn" title="Copy"
                           onClick={() => navigator.clipboard.writeText(msg.content)}>
                           <I.Copy />
                         </button>
                         <button className="aegis-msg-ai-action-btn" title="Helpful"><I.ThumbUp /></button>
                         <button className="aegis-msg-ai-action-btn" title="Not helpful"><I.ThumbDown /></button>
+                        {msg.model && (
+                          <span style={{
+                            fontSize: '10.5px',
+                            fontWeight: 600,
+                            padding: '2px 8px',
+                            borderRadius: '999px',
+                            background: 'var(--bg-hover, rgba(148, 163, 184, 0.1))',
+                            color: 'var(--text-secondary, #94a3b8)',
+                            border: '1px solid var(--border-light, rgba(148, 163, 184, 0.2))',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            marginLeft: '6px',
+                            userSelect: 'none'
+                          }}>
+                            ⚡ {msg.model.replace("gemini-", "Gemini ").replace("meta-llama/", "").replace("openai/", "").replace("qwen/", "")}
+                          </span>
+                        )}
                       </div>
                     )}
                   </div>
@@ -1722,12 +1921,83 @@ export default function AegisPage() {
               disabled={streaming}
             />
 
-            <div className="aegis-mode-toggle" title="Select Agent Architecture" onClick={() => !streaming && setAgentMode(prev => prev === "deep" ? "fast" : "deep")}>
-              <span className={`aegis-toggle-label ${agentMode === "deep" ? "active" : ""}`}>Deep</span>
-              <div className={`aegis-toggle-track ${agentMode === "fast" ? "fast" : ""}`}>
-                <div className="aegis-toggle-thumb" />
-              </div>
-              <span className={`aegis-toggle-label ${agentMode === "fast" ? "active" : ""}`}>Fast</span>
+            {/* ── Custom Styled Model Selector Dropdown ── */}
+            <div className="aegis-custom-select-container" ref={modelDropdownRef}>
+              <button
+                type="button"
+                className={`aegis-custom-select-trigger ${isModelDropdownOpen ? "open" : ""}`}
+                onClick={() => !streaming && setIsModelDropdownOpen(prev => !prev)}
+                title="Switch AI Model"
+              >
+                <span className="aegis-model-dot" />
+                <span className="aegis-model-label">
+                  {selectedModel.replace("gemini-", "Gemini ").replace("meta-llama/", "").replace("openai/", "").replace("qwen/", "")}
+                </span>
+                <span className={`aegis-select-arrow ${isModelDropdownOpen ? "open" : ""}`}>
+                  <I.ChevDown />
+                </span>
+              </button>
+
+              {isModelDropdownOpen && (
+                <div className="aegis-custom-dropdown-menu">
+                  <div className="aegis-dropdown-group-header">
+                    <span className="aegis-group-tag gemini">Google Gemini</span>
+                  </div>
+                  {[
+                    { id: "gemini-4-hydrogen", name: "Gemini 4 hydrogen", tag: "Flagship" },
+                    { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash", tag: "Fast" },
+                    { id: "gemini-3.6-flash", name: "Gemini 3.6 Flash", tag: "Fast" },
+                    { id: "gemini-3-flash", name: "Gemini 3 Flash", tag: "Fast" },
+                    { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash", tag: "Recommended" },
+                    { id: "gemini-3.1-flash-lite", name: "Gemini 3.1 Flash Lite", tag: "Lite" },
+                    { id: "gemini-3.5-flash-lite", name: "Gemini 3.5 Flash Lite", tag: "Lite" },
+                    { id: "gemini-2.5-flash-lite", name: "Gemini 2.5 Flash Lite", tag: "Lite" },
+                  ].map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      className={`aegis-dropdown-item ${selectedModel === m.id ? "active" : ""}`}
+                      onClick={() => {
+                        setSelectedModel(m.id);
+                        localStorage.setItem("aegis-selected-model", m.id);
+                        setIsModelDropdownOpen(false);
+                      }}
+                    >
+                      <div className="aegis-item-info">
+                        <span className="aegis-item-name">{m.name}</span>
+                        <span className="aegis-item-tag">{m.tag}</span>
+                      </div>
+                      {selectedModel === m.id && <span className="aegis-item-check"><I.CheckCircle2 size={13} color="#10b981" /></span>}
+                    </button>
+                  ))}
+
+                  <div className="aegis-dropdown-group-header groq">
+                    <span className="aegis-group-tag groq">Groq</span>
+                  </div>
+                  {[
+                    { id: "openai/gpt-oss-120b", name: "gpt-oss-120b", tag: "120B" },
+                    { id: "openai/gpt-oss-20b", name: "gpt-oss-20b", tag: "20B" },
+                    { id: "qwen/qwen3.8-27b", name: "qwen3.8-27b", tag: "27B" },
+                  ].map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      className={`aegis-dropdown-item ${selectedModel === m.id ? "active" : ""}`}
+                      onClick={() => {
+                        setSelectedModel(m.id);
+                        localStorage.setItem("aegis-selected-model", m.id);
+                        setIsModelDropdownOpen(false);
+                      }}
+                    >
+                      <div className="aegis-item-info">
+                        <span className="aegis-item-name">{m.name}</span>
+                        <span className="aegis-item-tag groq">{m.tag}</span>
+                      </div>
+                      {selectedModel === m.id && <span className="aegis-item-check"><I.CheckCircle2 size={13} color="#10b981" /></span>}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             <button className="aegis-send-btn" onClick={streaming ? () => abortRef.current?.abort() : () => handleSend()}
@@ -1744,14 +2014,169 @@ export default function AegisPage() {
 
 
       <style>{`
-        /* ── Mode Toggle ── */
-        .aegis-mode-toggle { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; margin-right: 12px; background: transparent; border: none; padding: 0; }
-        .aegis-toggle-label { font-size: 11px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; transition: color 0.2s ease; }
-        .aegis-toggle-label.active { color: var(--text-primary); }
-        .aegis-toggle-track { width: 36px; height: 20px; border-radius: 20px; background: #2f3640; position: relative; transition: background 0.3s ease; box-shadow: inset 0 1px 3px rgba(0,0,0,0.2); }
-        .aegis-toggle-track.fast { background: #10b981; }
-        .aegis-toggle-thumb { width: 16px; height: 16px; border-radius: 50%; background: white; position: absolute; top: 2px; left: 2px; transition: transform 0.3s cubic-bezier(0.4, 0.0, 0.2, 1); box-shadow: 0 1px 2px rgba(0,0,0,0.3); }
-        .aegis-toggle-track.fast .aegis-toggle-thumb { transform: translateX(16px); }
+        /* ── Custom Styled Model Selector Dropdown ── */
+        .aegis-custom-select-container {
+          position: relative;
+          display: inline-flex;
+          align-items: center;
+          margin-right: 8px;
+          flex-shrink: 0;
+          user-select: none;
+        }
+        .aegis-custom-select-trigger {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          height: 30px;
+          padding: 4px 10px;
+          background: var(--bg-card, #121822);
+          border: 1px solid var(--border-light, rgba(255, 255, 255, 0.12));
+          border-radius: 15px;
+          color: var(--text-primary, #ffffff);
+          cursor: pointer;
+          font-family: inherit;
+          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+        .aegis-custom-select-trigger:hover,
+        .aegis-custom-select-trigger.open {
+          border-color: #6366f1;
+          box-shadow: 0 0 10px rgba(99, 102, 241, 0.22);
+          background: var(--bg-hover, #1E293B);
+        }
+        .aegis-model-dot {
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background: #10b981;
+          box-shadow: 0 0 6px #10b981;
+          flex-shrink: 0;
+        }
+        .aegis-model-label {
+          font-size: 11.5px;
+          font-weight: 600;
+          letter-spacing: 0.01em;
+          white-space: nowrap;
+          max-width: 140px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .aegis-select-arrow {
+          display: flex;
+          align-items: center;
+          color: var(--text-secondary, #94a3b8);
+          transition: transform 0.2s ease;
+        }
+        .aegis-select-arrow.open {
+          transform: rotate(180deg);
+        }
+
+        /* ── Dropdown Popup Menu ── */
+        .aegis-custom-dropdown-menu {
+          position: absolute;
+          bottom: calc(100% + 8px);
+          right: 0;
+          width: 250px;
+          max-height: 360px;
+          overflow-y: auto;
+          background: var(--bg-card, #121822);
+          border: 1px solid var(--border-light, rgba(255, 255, 255, 0.15));
+          border-radius: 12px;
+          box-shadow: 0 12px 30px -4px rgba(0, 0, 0, 0.45), 0 4px 12px -2px rgba(0, 0, 0, 0.25);
+          padding: 6px;
+          z-index: 1000;
+          backdrop-filter: blur(12px);
+          animation: aegis-dropdown-pop 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes aegis-dropdown-pop {
+          from {
+            opacity: 0;
+            transform: translateY(6px) scale(0.97);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+          }
+        }
+
+        .aegis-dropdown-group-header {
+          padding: 6px 8px 4px;
+        }
+        .aegis-dropdown-group-header.groq {
+          margin-top: 6px;
+          border-top: 1px solid var(--border-light, rgba(255, 255, 255, 0.08));
+          padding-top: 8px;
+        }
+        .aegis-group-tag {
+          font-size: 10px;
+          font-weight: 800;
+          text-transform: uppercase;
+          letter-spacing: 0.06em;
+          padding: 2px 6px;
+          border-radius: 4px;
+        }
+        .aegis-group-tag.gemini {
+          color: #818cf8;
+          background: rgba(99, 102, 241, 0.12);
+        }
+        .aegis-group-tag.groq {
+          color: #f97316;
+          background: rgba(249, 115, 22, 0.12);
+        }
+
+        .aegis-dropdown-item {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          width: 100%;
+          padding: 7px 9px;
+          background: transparent;
+          border: none;
+          border-radius: 7px;
+          cursor: pointer;
+          color: var(--text-primary, #ffffff);
+          font-family: inherit;
+          text-align: left;
+          transition: background 0.15s ease;
+        }
+        .aegis-dropdown-item:hover {
+          background: var(--bg-hover, rgba(255, 255, 255, 0.07));
+        }
+        .aegis-dropdown-item.active {
+          background: rgba(99, 102, 241, 0.14);
+          font-weight: 600;
+        }
+        .aegis-item-info {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          overflow: hidden;
+        }
+        .aegis-item-name {
+          font-size: 11.5px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .aegis-item-tag {
+          font-size: 9.5px;
+          font-weight: 700;
+          padding: 1px 5px;
+          border-radius: 3px;
+          background: rgba(99, 102, 241, 0.15);
+          color: #818cf8;
+        }
+        .aegis-item-tag.groq {
+          background: rgba(249, 115, 22, 0.15);
+          color: #fb923c;
+        }
+        .aegis-item-check {
+          display: flex;
+          align-items: center;
+          margin-left: 6px;
+          flex-shrink: 0;
+        }
 
         @keyframes aegis-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
         .aegis-spin { animation: aegis-spin 1s linear infinite; }

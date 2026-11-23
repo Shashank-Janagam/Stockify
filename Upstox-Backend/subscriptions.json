@@ -14510,8 +14510,28 @@
     "instrument_key": "NSE_EQ|INE818A01017"
   },
   {
+    "symbol": "^NSEI",
+    "name": "NIFTY 50",
+    "instrument_key": "NSE_INDEX|Nifty 50"
+  },
+  {
     "symbol": "^BSESN",
     "name": "SENSEX",
     "instrument_key": "BSE_INDEX|SENSEX"
+  },
+  {
+    "symbol": "^NSEBANK",
+    "name": "BANKNIFTY",
+    "instrument_key": "NSE_INDEX|Nifty Bank"
+  },
+  {
+    "symbol": "NIFTY_FIN_SERVICE",
+    "name": "FINNIFTY",
+    "instrument_key": "NSE_INDEX|Nifty Fin Service"
+  },
+  {
+    "symbol": "NIFTY_MIDCAP_100",
+    "name": "MIDCPNIFTY",
+    "instrument_key": "NSE_INDEX|Nifty Midcap 100"
   }
 ]

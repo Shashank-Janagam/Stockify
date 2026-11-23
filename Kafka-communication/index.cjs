@@ -21,6 +21,7 @@ const TOPICS = {
   ORDERS_INCOMING: "orders.incoming",
   ORDERS_EXECUTED: "orders.executed",
   ORDERS_FAILED: "orders.failed",
+  NOTIFICATIONS_INCOMING: "notifications.incoming",
 };
 
 const PARTITION_COUNT = 1;
@@ -155,6 +156,19 @@ async function createKafkaConsumer({
   return consumer;
 }
 
+async function sendNotification(notificationPayload) {
+  const p = await getKafkaProducer();
+  const key = String(notificationPayload.userId || notificationPayload.userUid || notificationPayload.symbol || "default");
+  const value = JSON.stringify({
+    ...notificationPayload,
+    timestamp: notificationPayload.timestamp || new Date().toISOString(),
+  });
+  return await p.send({
+    topic: TOPICS.NOTIFICATIONS_INCOMING,
+    messages: [{ key, value }],
+  });
+}
+
 module.exports = {
   TOPICS,
   PARTITION_COUNT,
@@ -164,6 +178,7 @@ module.exports = {
   sendOrder,
   sendOrderExecuted,
   sendOrderFailed,
+  sendNotification,
   disconnectProducer,
   createKafkaConsumer,
 };

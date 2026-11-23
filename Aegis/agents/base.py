@@ -71,8 +71,10 @@ def make_specialist_node(agent_name, tools, system_prompt, llm, use_history=Fals
         system = SystemMessage(text)
 
         bound = [bind_user(t, state["user_id"]) for t in tools]
+        from models.llm_factory import get_llm
+        active_llm = get_llm(temperature=0.1, model=state.get("model")) if state.get("model") else llm
         agent = create_react_agent(
-            model=llm, tools=bound, prompt=lambda s: [system, *s["messages"]]
+            model=active_llm, tools=bound, prompt=lambda s: [system, *s["messages"]]
         )
         history = state["messages"][-HISTORY_WINDOW:] if use_history else [HumanMessage(goal)]
 
@@ -96,7 +98,44 @@ def make_specialist_node(agent_name, tools, system_prompt, llm, use_history=Fals
         except GraphRecursionError:
             errors.append(f"{agent_name} agent hit the step limit")
         except Exception as e:
+            print(f"[Specialist Agent '{agent_name}' Note] ReAct invocation: {e}")
             errors.append(str(e))
+
+        # ── Deterministic Specialist Tool Execution Fallback ──
+        # If the model does not support tool calling (e.g. Qwen on Groq) or produced no tool data
+        if not data:
+            try:
+                if agent_name == "portfolio":
+                    from tools.portfolio_tools import check_portfolio, get_user_balance
+                    port_raw = check_portfolio.invoke({}, config=config)
+                    data["check_portfolio"] = _parse(port_raw)
+                    bal_raw = get_user_balance.invoke({}, config=config)
+                    data["get_user_balance"] = _parse(bal_raw)
+                    sources.append("portfolio_direct_fetch")
+                elif agent_name == "market":
+                    from tools.market_tools import get_stock_quote, get_indices
+                    symbols = state.get("intent", {}).get("symbols", [])
+                    if symbols:
+                        for sym in symbols[:3]:
+                            q_raw = get_stock_quote.invoke({"symbol": sym})
+                            data[f"get_stock_quote_{sym}"] = _parse(q_raw)
+                    indices_raw = get_indices.invoke({})
+                    data["get_indices"] = _parse(indices_raw)
+                    sources.append("market_direct_fetch")
+                elif agent_name == "research":
+                    from tools.research_tools import get_financial_news
+                    symbols = state.get("intent", {}).get("symbols", [])
+                    sym = symbols[0] if symbols else "MARKET"
+                    news_raw = get_financial_news.invoke({"symbol": sym})
+                    data["get_financial_news"] = _parse(news_raw)
+                    sources.append("research_direct_fetch")
+                elif agent_name == "trading":
+                    from tools.trading_tools import get_order_history
+                    hist_raw = get_order_history.invoke({}, config=config)
+                    data["get_order_history"] = _parse(hist_raw)
+                    sources.append("trading_direct_fetch")
+            except Exception as direct_e:
+                print(f"[Direct Specialist Fallback Error] {direct_e}")
 
         if reply:
             data["agent_reply"] = reply

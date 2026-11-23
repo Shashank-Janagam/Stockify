@@ -23,9 +23,29 @@ if (process.env.TWILIO_ACCOUNT_SID && process.env.TWILIO_AUTH_TOKEN) {
   twilioClient = twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN);
 }
 
+function formatTwilioWhatsAppNumber(mobile) {
+  if (!mobile) return null;
+  let digits = String(mobile).replace(/\D/g, '');
+  if (digits.startsWith('0') && digits.length === 11) {
+    digits = digits.slice(1);
+  }
+  if (digits.length === 10) {
+    digits = '91' + digits; // Default India
+  }
+  return `whatsapp:+${digits}`;
+}
+
 // ─── Core processor ─────────────────────────────────────
 async function processNotification(job) {
   const body = job.data;
+
+  // Enrich with system defaults if alert was emitted without contact info
+  if (!body.mobile && (body.whatsapp_number || process.env.DEFAULT_WHATSAPP_NUMBER || '+919573986621')) {
+    body.mobile = body.whatsapp_number || process.env.DEFAULT_WHATSAPP_NUMBER || '+919573986621';
+  }
+  if (!body.email && process.env.DEFAULT_ALERT_EMAIL) {
+    body.email = process.env.DEFAULT_ALERT_EMAIL;
+  }
 
   if (!body || (!body.mobile && !body.email && !body.telegram_chat_id && !process.env.TELEGRAM_CHAT_ID)) {
     console.warn(`[Job ${job.id}] Skipping — no contact destinations (mobile, email, or telegram) in payload.`);
@@ -88,9 +108,15 @@ async function processNotification(job) {
   if (body.notify_whatsapp !== false && twilioClient) {
     promises.push((async () => {
       try {
+        const toWhatsApp = formatTwilioWhatsAppNumber(body.mobile);
+        if (!toWhatsApp) {
+          console.warn(`[Job ${job.id}] ⚠️ Skipping WhatsApp: Missing or invalid mobile number (${body.mobile})`);
+          return;
+        }
+
         let waTemplate = fs.readFileSync(path.join(__dirname, 'templates', 'whatsapp.txt'), 'utf8');
 
-        waTemplate = waTemplate
+        let waText = waTemplate
           .replace(/{{NAME}}/g, body.name || 'User')
           .replace(/{{STATUS}}/g, body.status || 'EXECUTED')
           .replace(/{{SIDE}}/g, body.side || 'BUY')
@@ -102,18 +128,37 @@ async function processNotification(job) {
           .replace(/{{WALLET}}/g, Number(body.walletBalance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 }))
           .replace(/{{AI_MESSAGE}}/g, aiMessage);
 
-        console.log(`[Job ${job.id}] Sending WhatsApp...`);
+        if (body.category === 'ALERT' || body.reason) {
+          waText = `🚨 *PaperBull Alert: ${symbolClean}*\n` +
+            `Hello ${body.name || 'Trader'} 👋\n\n` +
+            `*Condition Triggered:*\n` +
+            `• ${body.reason || body.message || 'Price condition satisfied'}\n` +
+            `• Current Price: *₹${body.PricePerShare || '0.00'}*\n\n` +
+            `_Sent via PaperBull Monitor_`;
+        }
+
+        const fromNumber = `whatsapp:${process.env.TWILIO_WHATSAPP_FROM.replace(/^whatsapp:/, '')}`;
+        console.log(`[Job ${job.id}] Sending WhatsApp to ${toWhatsApp} from ${fromNumber}...`);
+
+        // Send text-only directly to eliminate Twilio Error 63019 (Media failed to download)
         await twilioClient.messages.create({
-          from: `whatsapp:${process.env.TWILIO_WHATSAPP_FROM}`,
-          to: `whatsapp:+91${body.mobile}`,
-          body: waTemplate,
-          mediaUrl: [logoUrl]
+          from: fromNumber,
+          to: toWhatsApp,
+          body: waText
         });
-        console.log(`[Job ${job.id}] ✅ WhatsApp sent!`);
+        console.log(`[Job ${job.id}] ✅ WhatsApp sent successfully!`);
       } catch (err) {
-        console.error(`[Job ${job.id}] WhatsApp Error:`, err.message);
-        // Re-throw so BullMQ records this channel's failure in the job log,
-        // but we use Promise.allSettled so other channels still send.
+        console.error(`[Job ${job.id}] ❌ WhatsApp Error [Code: ${err.code || 'N/A'}]:`, err.message);
+        if (err.code === 63015 || err.code === 21608 || (err.message && (err.message.includes('From address') || err.message.includes('unverified')))) {
+          console.warn(
+            `\n⚠️ [Twilio WhatsApp Sandbox Action Required]\n` +
+            `Your number (${body.mobile}) has not joined your Twilio WhatsApp Sandbox yet!\n` +
+            `👉 To enable WhatsApp alerts on your phone:\n` +
+            `1. Open WhatsApp on your phone.\n` +
+            `2. Send your Twilio Sandbox join code (e.g. "join <sandbox-keyword>") to +1 415 523 8886.\n` +
+            `3. Once Twilio replies "You are all set!", notifications will be delivered instantly.\n`
+          );
+        }
       }
     })());
   } else {
@@ -127,7 +172,7 @@ async function processNotification(job) {
       try {
         let tgTemplate = fs.readFileSync(path.join(__dirname, 'templates', 'telegram.txt'), 'utf8');
 
-        tgTemplate = tgTemplate
+        let tgText = tgTemplate
           .replace(/{{NAME}}/g, body.name || 'User')
           .replace(/{{STATUS}}/g, body.status || 'EXECUTED')
           .replace(/{{SIDE}}/g, body.side || 'BUY')
@@ -139,24 +184,52 @@ async function processNotification(job) {
           .replace(/{{WALLET}}/g, Number(body.walletBalance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 }))
           .replace(/{{AI_MESSAGE}}/g, aiMessage);
 
-        console.log(`[Job ${job.id}] Sending Telegram to ${targetTelegramChatId}...`);
-        const tgUrl = `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendPhoto`;
-        const response = await fetch(tgUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            chat_id: targetTelegramChatId,
-            photo: logoUrl,
-            caption: tgTemplate,
-            parse_mode: 'Markdown'
-          })
-        });
-
-        if (!response.ok) {
-          const errBody = await response.text();
-          throw new Error(`Telegram API Error: ${errBody}`);
+        if (body.category === 'ALERT' || body.reason) {
+          tgText = `🚨 *PaperBull Alert: ${symbolClean}*\n\n` +
+            `Hello ${body.name || 'Trader'} 👋\n\n` +
+            `*Condition Triggered:*\n` +
+            `• *${body.reason || body.message || 'Price condition satisfied'}*\n` +
+            `• Current Price: *₹${body.PricePerShare || '0.00'}*\n\n` +
+            `_Sent via PaperBull Monitor_`;
         }
-        console.log(`[Job ${job.id}] ✅ Telegram sent!`);
+
+        console.log(`[Job ${job.id}] Sending Telegram to ${targetTelegramChatId}...`);
+        let sent = false;
+        try {
+          const tgPhotoUrl = `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendPhoto`;
+          const photoRes = await fetch(tgPhotoUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: targetTelegramChatId,
+              photo: logoUrl,
+              caption: tgText,
+              parse_mode: 'Markdown'
+            })
+          });
+          if (photoRes.ok) {
+            sent = true;
+            console.log(`[Job ${job.id}] ✅ Telegram photo sent!`);
+          }
+        } catch (_) {}
+
+        if (!sent) {
+          const tgMsgUrl = `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`;
+          const msgRes = await fetch(tgMsgUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: targetTelegramChatId,
+              text: tgText,
+              parse_mode: 'Markdown'
+            })
+          });
+          if (!msgRes.ok) {
+            const errBody = await msgRes.text();
+            throw new Error(`Telegram API Error: ${errBody}`);
+          }
+          console.log(`[Job ${job.id}] ✅ Telegram text sent!`);
+        }
       } catch (err) {
         console.error(`[Job ${job.id}] Telegram Error:`, err.message);
       }
@@ -169,37 +242,40 @@ async function processNotification(job) {
   if (body.notify_email !== false && process.env.EMAILJS_SERVICE_ID && process.env.EMAILJS_TEMPLATE_ID && process.env.EMAILJS_PUBLIC_KEY) {
     promises.push((async () => {
       try {
-        let emailTemplate = fs.readFileSync(path.join(__dirname, 'templates', 'email.html'), 'utf8');
+        const isAlert = body.category === 'ALERT' || Boolean(body.reason);
+        const templateFile = isAlert ? 'alert_email.html' : 'email.html';
+        let emailTemplate = fs.readFileSync(path.join(__dirname, 'templates', templateFile), 'utf8');
 
         emailTemplate = emailTemplate
-          .replace(/{{NAME}}/g, body.name || 'User')
-          .replace(/{{STATUS}}/g, body.status || 'EXECUTED')
-          .replace(/{{SIDE}}/g, body.side || 'BUY')
-          .replace(/{{SYMBOL}}/g, body.symbol || 'STOCK')
+          .replace(/{{NAME}}/g, body.name || 'Trader')
+          .replace(/{{STATUS}}/g, body.status || (isAlert ? 'TRIGGERED' : 'EXECUTED'))
+          .replace(/{{SIDE}}/g, body.side || (isAlert ? 'ALERT' : 'BUY'))
+          .replace(/{{SYMBOL}}/g, symbolClean)
           .replace(/{{STOCK_NAME}}/g, body.stockName || symbolClean)
           .replace(/{{LOGO_URL}}/g, logoUrl)
           .replace(/{{QUANTITY}}/g, body.quantity || 1)
-          .replace(/{{PRICE}}/g, body.PricePerShare || '0.00')
-          .replace(/{{ORDER_TYPE}}/g, body.order_type || 'MARKET')
+          .replace(/{{PRICE}}/g, Number(body.PricePerShare || body.price || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 }))
+          .replace(/{{ORDER_TYPE}}/g, body.order_type || (isAlert ? 'PRICE ALERT' : 'MARKET'))
           .replace(/{{INVESTMENT}}/g, body.totalValue || '0.00')
           .replace(/{{WALLET}}/g, Number(body.walletBalance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 }))
-          .replace(/{{AI_MESSAGE}}/g, aiMessage);
+          .replace(/{{AI_MESSAGE}}/g, aiMessage)
+          .replace(/{{REASON}}/g, body.reason || body.message || 'Price condition satisfied');
 
-        console.log(`[Job ${job.id}] Sending Email...`);
+        console.log(`[Job ${job.id}] Sending Email (${isAlert ? 'Alert Template' : 'Trade Template'})...`);
         await emailjs.send(
           process.env.EMAILJS_SERVICE_ID,
           process.env.EMAILJS_TEMPLATE_ID,
           {
             message: emailTemplate,
             to_email: body.email || 'user@example.com',
-            subject: body.subject || 'PaperBull Trade Notification'
+            subject: body.subject || (isAlert ? `🚨 PaperBull Alert: ${symbolClean}` : 'PaperBull Trade Notification')
           },
           {
             publicKey: process.env.EMAILJS_PUBLIC_KEY,
             privateKey: process.env.EMAILJS_PRIVATE_KEY,
           }
         );
-        console.log(`[Job ${job.id}] ✅ Email sent!`);
+        console.log(`[Job ${job.id}] ✅ Email sent successfully!`);
       } catch (err) {
         console.error(`[Job ${job.id}] Email Error:`, err.message);
       }
@@ -254,24 +330,32 @@ async function startNotificationKafkaConsumer() {
   }
 
   const { TOPICS, createKafkaConsumer } = kafkaLib;
+  const topicsToConsume = [
+    TOPICS.ORDERS_EXECUTED,
+    TOPICS.ORDERS_FAILED,
+    TOPICS.NOTIFICATIONS_INCOMING || 'notifications.incoming',
+  ];
 
   try {
-    console.log(`[Notification Service] 🚀 Connecting Kafka consumer for topics: ${TOPICS.ORDERS_EXECUTED}, ${TOPICS.ORDERS_FAILED} (1 partition)`);
+    console.log(`[Notification Service] 🚀 Connecting Kafka consumer for topics: ${topicsToConsume.join(', ')} (1 partition)`);
     await createKafkaConsumer({
       groupId: 'notification-service-group',
-      topics: [TOPICS.ORDERS_EXECUTED, TOPICS.ORDERS_FAILED],
+      topics: topicsToConsume,
       fromBeginning: false,
       onMessage: async ({ topic, partition, key, payload }) => {
         if (!payload) return;
 
+        const isAlert = topic === (TOPICS.NOTIFICATIONS_INCOMING || 'notifications.incoming') || payload.type === 'ALERT' || payload.category === 'ALERT';
         const isFailed = topic === TOPICS.ORDERS_FAILED || payload.status === 'FAILED';
         const isStoploss = payload.category === 'STOPLOSS' || payload.isStoploss;
         const isAegis = payload.category === 'AEGIS';
 
-        console.log(`\n📥 [Notification Service] Kafka event: ${payload.side || 'ORDER'} ${isFailed ? 'FAILED' : 'EXECUTED'} for ${payload.symbol} (Category: ${payload.category || (isStoploss ? 'STOPLOSS' : isAegis ? 'AEGIS' : 'REGULAR')})`);
+        console.log(`\n📥 [Notification Service] Kafka event: ${isAlert ? 'ALERT' : (payload.side || 'ORDER')} ${isFailed ? 'FAILED' : 'EXECUTED'} for ${payload.symbol} (Category: ${payload.category || (isAlert ? 'ALERT' : isStoploss ? 'STOPLOSS' : isAegis ? 'AEGIS' : 'REGULAR')})`);
 
         let subject = 'PaperBull Order Execution';
-        if (isFailed) {
+        if (isAlert) {
+          subject = payload.subject || `🚨 PaperBull Alert: ${payload.symbol || 'Stock'}`;
+        } else if (isFailed) {
           subject = `PaperBull Order Failed: ${payload.symbol || 'Stock'}`;
         } else if (isStoploss) {
           subject = `PaperBull Stoploss Executed: ${payload.symbol || 'Stock'}`;
@@ -280,24 +364,26 @@ async function startNotificationKafkaConsumer() {
         }
 
         const jobLike = {
-          id: `kafka-${payload.orderId || payload.tradeId || Date.now()}`,
+          id: `kafka-${payload.notificationId || payload.orderId || payload.tradeId || Date.now()}`,
           data: {
             ...payload,
             name: payload.name || payload.userContact?.name || 'Trader',
-            mobile: payload.mobile || payload.userContact?.mobile,
+            mobile: payload.mobile || payload.whatsapp_number || payload.userContact?.mobile,
             email: payload.email || payload.userContact?.email,
-            telegram_chat_id: payload.telegram_chat_id || payload.userContact?.telegramChatId,
+            telegram_chat_id: payload.telegram_chat_id || payload.chat_id || payload.userContact?.telegramChatId,
             PricePerShare: payload.PricePerShare || payload.executionPrice || payload.price,
             totalValue: payload.totalValue || (payload.executionPrice && payload.quantity ? Number(payload.executionPrice) * Number(payload.quantity) : 0),
             walletBalance: payload.walletBalance || payload.walletBalanceAfter,
-            order_type: payload.order_type || payload.productType || 'MARKET',
-            status: isFailed ? 'FAILED' : (payload.status || 'EXECUTED'),
-            category: payload.category || (isStoploss ? 'STOPLOSS' : isAegis ? 'AEGIS' : 'REGULAR'),
-            stockName: payload.stockName || payload.symbol,
+            order_type: payload.order_type || payload.productType || (isAlert ? 'SMART_ALERT' : 'MARKET'),
+            status: isAlert ? 'TRIGGERED' : (isFailed ? 'FAILED' : (payload.status || 'EXECUTED')),
+            category: payload.category || (isAlert ? 'ALERT' : isStoploss ? 'STOPLOSS' : isAegis ? 'AEGIS' : 'REGULAR'),
+            stockName: payload.stockName || payload.name || payload.symbol,
             notify_email: payload.notify_email,
             notify_whatsapp: payload.notify_whatsapp,
             notify_telegram: payload.notify_telegram,
             subject: payload.subject || subject,
+            reason: payload.reason,
+            message: payload.message,
           },
         };
 
@@ -305,7 +391,7 @@ async function startNotificationKafkaConsumer() {
       },
     });
 
-    console.log(`[Notification Service] ✅ Kafka consumer active on topics "${TOPICS.ORDERS_EXECUTED}", "${TOPICS.ORDERS_FAILED}".`);
+    console.log(`[Notification Service] ✅ Kafka consumer active on topics "${topicsToConsume.join('", "')}".`);
   } catch (err) {
     console.error(`[Notification Service] ❌ Failed to start Kafka consumer:`, err.message);
   }

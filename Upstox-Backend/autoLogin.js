@@ -125,6 +125,29 @@ export async function runAutoLogin() {
     return false;
   }
 
+  // ── Guard: skip if a valid token already exists for today (IST) ──────────
+  try {
+    if (mongoose.connection.readyState === 0) {
+      await mongoose.connect(MONGO_URI);
+    }
+    const existing = await Token.findOne({ name: "upstox_access" });
+    if (existing?.access_token && existing?.updatedAt) {
+      const toISTDateStr = (d) =>
+        new Date(new Date(d).getTime() + 5.5 * 60 * 60 * 1000)
+          .toISOString().slice(0, 10);
+      const tokenDay = toISTDateStr(existing.updatedAt);
+      const today    = toISTDateStr(new Date());
+      if (tokenDay === today && process.env.FORCE_LOGIN !== "true" && !process.argv.includes("--force-login")) {
+        const when = new Date(existing.updatedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" });
+        console.log(`✅ [Auto-Login] Valid token already obtained today at ${when} IST — skipping browser login.`);
+        return true;
+      }
+    }
+  } catch (checkErr) {
+    console.warn("⚠️ [Auto-Login] Could not check existing token:", checkErr.message);
+    // Fall through and attempt login anyway
+  }
+
   // Dynamically load puppeteer to fail gracefully if not installed
   let puppeteer;
   try {
@@ -146,8 +169,6 @@ export async function runAutoLogin() {
         "--disable-dev-shm-usage",
         "--disable-gpu",
         "--no-first-run",
-        "--no-zygote",
-        "--single-process",
         "--disable-extensions",
       ],
     };
@@ -165,10 +186,9 @@ export async function runAutoLogin() {
 
     let authCode = null;
 
-    // 🎯 Instant Code Interceptor:
-    // Captures ?code= the millisecond Upstox issues the 302 redirect.
-    // This eliminates the need to run ngrok.exe or an Express server on port 3000!
-    await page.setRequestInterception(true);
+    // 🎯 Passive Code Interceptors:
+    // Captures ?code= as soon as Upstox redirects, without intrusive request interception
+    // that detaches navigating frames.
     page.on("request", (req) => {
       const reqUrl = req.url();
       if (reqUrl.includes("code=") && !authCode) {
@@ -178,12 +198,9 @@ export async function runAutoLogin() {
           if (c) {
             authCode = c;
             console.log(`🎯 Intercepted redirect callback with code: ${authCode}`);
-            req.abort().catch(() => {});
-            return;
           }
         } catch (_) {}
       }
-      req.continue().catch(() => {});
     });
 
     page.on("framenavigated", (frame) => {
@@ -192,7 +209,10 @@ export async function runAutoLogin() {
         try {
           const parsed = new URL(frameUrl);
           const c = parsed.searchParams.get("code");
-          if (c) authCode = c;
+          if (c) {
+            authCode = c;
+            console.log(`🎯 Captured code from frame navigation: ${authCode}`);
+          }
         } catch (_) {}
       }
     });
@@ -202,13 +222,21 @@ export async function runAutoLogin() {
     )}`;
 
     console.log(`🔗 Navigating to Upstox login dialog...`);
-    await page.goto(authUrl, { waitUntil: "networkidle2", timeout: 30000 });
+    try {
+      await page.goto(authUrl, { waitUntil: "domcontentloaded", timeout: 30000 });
+    } catch (gotoErr) {
+      // In case of instant redirect, initial frame detachment is benign if navigation continues
+      if (!gotoErr.message.includes("Navigating frame was detached") && !gotoErr.message.includes("net::ERR_ABORTED")) {
+        throw gotoErr;
+      }
+      console.log("ℹ️ Frame transitioned during redirect, proceeding to login page...");
+    }
 
     // Step 1: Mobile Number
     console.log("📱 Entering Mobile Number...");
     const mobileInputSelector = 'input[type="tel"], input#mobileNum, input[name="mobileNumber"]';
     await page.waitForSelector(mobileInputSelector, { timeout: 15000 });
-    await page.type(mobileInputSelector, MOBILE_NUMBER);
+    await page.type(mobileInputSelector, MOBILE_NUMBER, { delay: 40 });
 
     // Click Get OTP / Continue
     const continueBtnSelector = 'button[type="submit"], button#getOtp, button.button--primary';
@@ -222,26 +250,34 @@ export async function runAutoLogin() {
 
     const otpInputSelector = 'input#otpNum, input[name="otp"], input[type="text"][maxlength="6"], input[pattern="[0-9]*"]';
     await page.waitForSelector(otpInputSelector, { timeout: 15000 });
-    await page.type(otpInputSelector, totpCode);
+    await page.type(otpInputSelector, totpCode, { delay: 40 });
 
     // Submit OTP
     await page.keyboard.press("Enter");
+    try {
+      const otpBtn = await page.waitForSelector('button[type="submit"], button#submitOtp, button.button--primary', { timeout: 2000 });
+      if (otpBtn) await otpBtn.click().catch(() => {});
+    } catch (_) {}
 
     // Step 3: Enter 6-digit PIN
     console.log("🔒 Entering 6-digit PIN...");
     const pinInputSelector = 'input#pinCode, input[type="password"], input[name="pin"]';
     await page.waitForSelector(pinInputSelector, { timeout: 15000 });
-    await page.type(pinInputSelector, PIN);
+    await page.type(pinInputSelector, PIN, { delay: 40 });
 
     // Submit PIN
     await page.keyboard.press("Enter");
+    try {
+      const pinBtn = await page.waitForSelector('button[type="submit"], button#submitPin, button.button--primary', { timeout: 2000 });
+      if (pinBtn) await pinBtn.click().catch(() => {});
+    } catch (_) {}
 
     // Step 4: Wait for redirect and extract ?code=
     console.log("⏳ Waiting for authorization redirect...");
 
-    // Wait up to 15 seconds for authCode to be intercepted if not already set
+    // Wait up to 20 seconds for authCode to be intercepted if not already set
     const startTime = Date.now();
-    while (!authCode && Date.now() - startTime < 15000) {
+    while (!authCode && Date.now() - startTime < 20000) {
       const currentUrl = page.url();
       if (currentUrl.includes("code=")) {
         try {

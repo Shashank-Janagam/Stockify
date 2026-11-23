@@ -65,6 +65,22 @@ let currentIndex: number | null = null;
 const growwPlugin = {
   id: "growwPlugin",
 
+  beforeDestroy(chart: any) {
+    (chart as any)._liveSignalDestroyed = true;
+    (chart as any)._liveSignalRafRunning = false;
+    if ((chart as any)._liveSignalRaf) {
+      cancelAnimationFrame((chart as any)._liveSignalRaf);
+    }
+  },
+
+  beforeUnmount(chart: any) {
+    (chart as any)._liveSignalDestroyed = true;
+    (chart as any)._liveSignalRafRunning = false;
+    if ((chart as any)._liveSignalRaf) {
+      cancelAnimationFrame((chart as any)._liveSignalRaf);
+    }
+  },
+
   afterEvent(chart: any, args: any) {
     if (!chart.options.plugins?.growwPlugin || !chart.options.plugins.growwPlugin.timeframe) return;
     const event = args.event;
@@ -288,51 +304,113 @@ const growwPlugin = {
     });
 
     /* =====================
-       CURRENT PRICE DOT
+       CURRENT PRICE — LIVE SIGNAL WAVE DOT
+       Always remains fixed at the latest price point (currentIndex).
+       Does NOT move with the mouse or disappear on hover!
     ===================== */
-    if (currentIndex !== null && hoverIndex === null) {
+    if (currentIndex !== null) {
       const p = meta.data[currentIndex];
       if (p) {
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 5.5, 0, Math.PI * 2);
-        ctx.fillStyle = "#00b386";
-        ctx.fill();
+        const timeframe = chart.options.plugins?.growwPlugin?.timeframe ?? "1D";
+        const isLive = timeframe === "1D" || chart.options.plugins?.growwPlugin?.isMarketOpen === true;
+        const color = chart.options.plugins?.growwPlugin?.dotColor ?? "#00b386";
+
+        if (isLive) {
+          // Continuously running animation loop — never cancelled by mouse hover
+          if (!(chart as any)._liveSignalRafRunning && !(chart as any)._liveSignalDestroyed) {
+            (chart as any)._liveSignalRafRunning = true;
+            const loop = (ts: number) => {
+              if ((chart as any)._liveSignalDestroyed || !(chart as any)._liveSignalRafRunning) return;
+              (chart as any)._liveSignalT = ts;
+              chart.draw();
+              (chart as any)._liveSignalRaf = requestAnimationFrame(loop);
+            };
+            (chart as any)._liveSignalRaf = requestAnimationFrame(loop);
+          }
+
+          const nowSec = ((chart as any)._liveSignalT ?? performance.now()) / 1000;
+          ctx.save();
+
+          // Single recurring wave with filled area
+          const cycleDuration = 1.8; // seconds per wave cycle
+          const phase = (nowSec / cycleDuration) % 1; // 0.0 to 1.0
+          const minR = 4.5;
+          const maxR = 20;
+          const currentR = minR + phase * (maxR - minR);
+
+          // 1. Expanding filled area (fades out as it expands)
+          const fillAlpha = (1 - phase) * 0.35;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, currentR, 0, Math.PI * 2);
+          ctx.fillStyle = color;
+          ctx.globalAlpha = Math.max(0, fillAlpha);
+          ctx.fill();
+
+          // 2. Wave boundary edge (subtle stroke)
+          const strokeAlpha = (1 - phase) * 0.6;
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.2;
+          ctx.globalAlpha = Math.max(0, strokeAlpha);
+          ctx.stroke();
+
+          // 3. Solid Core Dot
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = color;
+          ctx.globalAlpha = 1;
+          ctx.shadowBlur = 8;
+          ctx.shadowColor = color;
+          ctx.fill();
+
+          ctx.restore();
+        } else {
+          // Static dot for non-live / historical timeframes (1W, 1M, 1Y, etc.)
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = color;
+          ctx.fill();
+          ctx.restore();
+        }
       }
     }
 
     /* =====================
-       HOVER LINE + LABEL
+       HOVER LINE + LABEL (DOES NOT MOVE THE LIVE SIGNAL DOT)
     ===================== */
     if (hoverIndex !== null) {
       const p = meta.data[hoverIndex];
       const point = chart.data.datasets[0].data[hoverIndex] as any;
       if (!p || !point) return;
 
-      /* --- THIN BLACK VERTICAL CURSOR --- */
+      /* --- THIN VERTICAL CURSOR LINE --- */
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(p.x, top);
       ctx.lineTo(p.x, bottom);
-      ctx.strokeStyle = "rgba(0, 0, 0, 0.3)";
+      ctx.strokeStyle = "rgba(107, 114, 128, 0.45)";
       ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
       ctx.stroke();
       ctx.restore();
 
-      /* --- HOVER GLOW DOT --- */
-      ctx.save();
-      // Outer halo
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(0, 179, 134, 0.15)";
-      ctx.fill();
-      // Inner dot
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
-      ctx.fillStyle = "#00b386";
-      ctx.shadowBlur = 10;
-      ctx.shadowColor = "#00b386";
-      ctx.fill();
-      ctx.restore();
+      /* --- SUBTLE HOVER CURSOR POINT (ONLY FOR HISTORICAL POINTS) --- */
+      // If hovering over an earlier point, show a small clean cursor ring
+      // so the user sees which candle they are inspecting,
+      // while the LIVE SIGNAL DOT remains pulsing at the end of the line!
+      if (hoverIndex !== currentIndex) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = chart.options.plugins?.growwPlugin?.dotColor ?? "#00b386";
+        ctx.lineWidth = 2;
+        ctx.shadowBlur = 4;
+        ctx.shadowColor = "rgba(0,0,0,0.2)";
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
 
       /* label text */
       const priceText = `₹${Number(point.y).toFixed(2)}`;
@@ -443,23 +521,23 @@ if (!Array.isArray(dataPoints) || !dataPoints.length) return;
     const isBuy = (trade.side || "").toUpperCase() === "BUY";
     const isPartial = (trade.side || "").toUpperCase() === "PARTIAL"; 
     let color = isBuy ? "#10b981" : "#ef4444";
-    let text = isBuy ? "B" : "S";
-    if (isPartial) { color = "#f59e0b"; text = "P"; }
+    if (isPartial) { color = "#f59e0b"; }
 
     // Only render markers within visible chart area
     if (x < left - 6 || x > right + 6) return;
 
     const mx = chart.options.plugins?.growwPlugin?.mx;
     const my = chart.options.plugins?.growwPlugin?.my;
-    const isHovered = mx != null && my != null && Math.abs(mx - x) < 20 && Math.abs(my - y) < 20;
+    const isHovered = mx != null && my != null && Math.abs(mx - x) < 18 && 
+      (isBuy ? (my >= y - 6 && my <= y + 22) : (my >= y - 22 && my <= y + 6));
 
     if (isHovered) {
-      // Box Dimensions
-      const boxWidth = 80;
-      const boxHeight = 44;
-      const yOffset = isBuy ? 20 : -64; // Buy below point, Sell/Partial above point
+      // Tooltip Card Dimensions
+      const boxWidth = 92;
+      const boxHeight = 46;
+      const yOffset = isBuy ? 22 : -68; // Buy below point, Sell/Partial above point
       
-      const boxX = x - boxWidth / 2;
+      const boxX = Math.max(left + 4, Math.min(right - boxWidth - 4, x - boxWidth / 2));
       const boxY = y + yOffset;
 
       // Stem (connecting line)
@@ -467,83 +545,128 @@ if (!Array.isArray(dataPoints) || !dataPoints.length) return;
       ctx.beginPath();
       ctx.setLineDash([2, 3]);
       ctx.strokeStyle = color;
-      ctx.moveTo(x, y);
+      ctx.moveTo(x, isBuy ? y + 4 : y - 4);
       ctx.lineTo(x, isBuy ? boxY : boxY + boxHeight);
       ctx.stroke();
       ctx.restore();
       
       // Box Shadow and Background
       ctx.save();
-      ctx.shadowColor = "rgba(0,0,0,0.08)";
-      ctx.shadowBlur = 8;
+      ctx.shadowColor = "rgba(0,0,0,0.12)";
+      ctx.shadowBlur = 10;
       ctx.shadowOffsetY = 2;
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 6);
+      if (ctx.roundRect) ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 7);
       else ctx.rect(boxX, boxY, boxWidth, boxHeight);
       ctx.fill();
       ctx.restore();
 
       // Box Border
       ctx.save();
-      ctx.strokeStyle = "#e5e7eb";
+      ctx.strokeStyle = "#e2e8f0";
       ctx.lineWidth = 1;
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 6);
+      if (ctx.roundRect) ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 7);
       else ctx.rect(boxX, boxY, boxWidth, boxHeight);
       ctx.stroke();
       ctx.restore();
 
-      // Icon square inside box
-      const iconSize = 16;
-      const padding = 8;
-      const iconX = boxX + padding;
-      const iconY = boxY + padding;
+      // Top row: Pill badge + Qty
+      const padding = 7;
+      const topRowY = boxY + padding;
       
       ctx.save();
-      ctx.fillStyle = color + "1a"; // 10% opacity background
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 1;
+      // Badge (BUY / SELL)
+      const badgeText = isBuy ? "BUY" : isPartial ? "PARTIAL" : "SELL";
+      ctx.font = "bold 9px Inter, sans-serif";
+      const bWidth = ctx.measureText(badgeText).width + 8;
+      const bHeight = 14;
+      ctx.fillStyle = color + "20"; // 12% opacity tint
       ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(iconX, iconY, iconSize, iconSize, 4);
-      else ctx.rect(iconX, iconY, iconSize, iconSize);
+      if (ctx.roundRect) ctx.roundRect(boxX + padding, topRowY, bWidth, bHeight, 3);
+      else ctx.rect(boxX + padding, topRowY, bWidth, bHeight);
       ctx.fill();
-      ctx.stroke();
-      
-      // Icon Text (B / S / P)
+
       ctx.fillStyle = color;
-      ctx.font = "bold 10px Inter, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(text, iconX + iconSize / 2, iconY + iconSize / 2 + 1);
+      ctx.fillText(badgeText, boxX + padding + bWidth / 2, topRowY + bHeight / 2 + 0.5);
+
+      // Quantity text
+      const qtyText = `${trade.quantity || 1} qty`;
+      ctx.font = "600 9px Inter, sans-serif";
+      ctx.fillStyle = "#64748b";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      ctx.fillText(qtyText, boxX + boxWidth - padding, topRowY + bHeight / 2 + 0.5);
 
       // Price Text
-      ctx.fillStyle = "#111827";
-      ctx.font = "bold 12px Inter, sans-serif";
+      ctx.font = "bold 11px Inter, sans-serif";
+      ctx.fillStyle = "#0f172a";
       ctx.textAlign = "left";
-      ctx.fillText(`₹${tradePrice.toFixed(2)}`, iconX + iconSize + 6, iconY + iconSize / 2 + 1);
+      ctx.textBaseline = "top";
+      ctx.fillText(`₹${tradePrice.toFixed(2)}`, boxX + padding, topRowY + bHeight + 4);
 
       // Time Text
       const timeStr = new Date(tradeTime).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
-      ctx.fillStyle = "#6b7280";
-      ctx.font = "500 10px Inter, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(timeStr, boxX + boxWidth / 2, iconY + iconSize + 12);
+      ctx.font = "500 9px Inter, sans-serif";
+      ctx.fillStyle = "#94a3b8";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "top";
+      ctx.fillText(timeStr, boxX + boxWidth - padding, topRowY + bHeight + 5);
       
       ctx.restore();
     }
 
-    // Dot on the chart line (always visible)
+    // ── Small Directional Chevron / Arrow Marker (Replaces the big dot!) ──
     ctx.save();
+
+    // 1. Tiny pinpoint tick on the price line (only 1.5px, preserves clean line)
     ctx.beginPath();
-    ctx.arc(x, y, isHovered ? 7.5 : 5, 0, Math.PI * 2);
+    ctx.arc(x, y, 1.5, 0, Math.PI * 2);
     ctx.fillStyle = color;
-    ctx.shadowBlur = 6;
+    ctx.fill();
+
+    // 2. Directional Chevron Pointer
+    // Buy: points UP from below the line
+    // Sell: points DOWN from above the line
+    const w = isHovered ? 6 : 4.5;
+    const h = isHovered ? 9.5 : 7.5;
+    const notch = isHovered ? 2.8 : 2;
+    const gap = 3;
+
+    ctx.beginPath();
+    if (isBuy) {
+      // Pointing UP at (x, y + gap)
+      const tipY = y + gap;
+      const baseY = tipY + h;
+      ctx.moveTo(x, tipY);
+      ctx.lineTo(x + w, baseY);
+      ctx.lineTo(x, baseY - notch);
+      ctx.lineTo(x - w, baseY);
+    } else {
+      // Pointing DOWN at (x, y - gap)
+      const tipY = y - gap;
+      const baseY = tipY - h;
+      ctx.moveTo(x, tipY);
+      ctx.lineTo(x + w, baseY);
+      ctx.lineTo(x, baseY + notch);
+      ctx.lineTo(x - w, baseY);
+    }
+    ctx.closePath();
+
+    ctx.fillStyle = color;
+    ctx.shadowBlur = isHovered ? 6 : 3;
     ctx.shadowColor = color;
     ctx.fill();
-    ctx.lineWidth = 2;
+
+    // Crisp white border outline for separation
     ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1;
+    ctx.shadowBlur = 0;
     ctx.stroke();
+
     ctx.restore();
   });
 
@@ -807,7 +930,9 @@ export function StockChartIndia({
                 timeframe, 
                 referencePrice: referencePrice ?? 0, 
                 trades: tradePoints,
-                pendingSL: pendingSL || []
+                pendingSL: pendingSL || [],
+                isMarketOpen,
+                dotColor: lineColor || "#00b386",
               }
             } as any,
             interaction: {

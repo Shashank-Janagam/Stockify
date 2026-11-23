@@ -74,6 +74,25 @@ export async function sendOrderFailed(failedPayload) {
 }
 
 /**
+ * Send an incoming notification or alert event to Kafka (notifications.incoming).
+ * Used by Stockify-Backend, Monitor Service, Aegis, AlgoTrading.
+ */
+export async function sendNotification(notificationPayload) {
+  const p = await getKafkaProducer();
+  const key = String(notificationPayload.userId || notificationPayload.userUid || notificationPayload.symbol || "default");
+  const value = JSON.stringify({
+    ...notificationPayload,
+    timestamp: notificationPayload.timestamp || new Date().toISOString(),
+  });
+
+  const record = await p.send({
+    topic: TOPICS.NOTIFICATIONS_INCOMING,
+    messages: [{ key, value }],
+  });
+  return record;
+}
+
+/**
  * Disconnect producer gracefully
  */
 export async function disconnectProducer() {

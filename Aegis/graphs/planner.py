@@ -5,7 +5,8 @@ from models.schemas import Intent
 
 def planner(state: AgentState):
     intent_obj = state.get("intent", {})
-    plan_obj = generate_plan(Intent(**intent_obj))
+    model = state.get("model")
+    plan_obj = generate_plan(Intent(**intent_obj), model=model)
     return {"plan": [t.model_dump() for t in plan_obj.tasks], "done_when": plan_obj.done_when}
 
 def route_after_planner(state: AgentState):
@@ -17,9 +18,10 @@ def route_after_planner(state: AgentState):
         agent = task["agent"]
         sends.append(Send(agent, {
             "user_id": state.get("user_id"),
-            "messages": state.get("messages", []), 
-            "intent": state.get("intent"), 
-            "task": task
+            "messages": state.get("messages", []),
+            "intent": state.get("intent"),
+            "task": task,
+            "model": state.get("model"),   # pass selected model to all specialists
         }))
     return sends
 

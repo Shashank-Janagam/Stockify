@@ -17,6 +17,7 @@ class AgentState(TypedDict, total=False):
     displayName: str
     preferences: dict
     messages: Annotated[list, add_messages]
+    model: Optional[str]              # selected LLM model (from frontend dropdown)
 
     # --- memory (persist) ---
     rules: list[str]
@@ -43,6 +44,7 @@ class SpecialistInput(TypedDict, total=False):
     intent: dict
     task: dict
     dep_results: dict
+    model: Optional[str]              # pass-through of selected LLM model
 
 
 def new_turn_reset() -> dict:

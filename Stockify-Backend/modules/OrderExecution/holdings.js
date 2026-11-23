@@ -381,6 +381,87 @@ export async function computePositionsPayload(lots, userId) {
    ENDPOINTS
 ────────────────────────────────────────────────────────── */
 
+// 0. REST: Get current user's holdings
+router.get("/", async (req, res) => {
+  try {
+    let userId = null;
+    const sessionCookie = req.cookies?.session;
+
+    if (sessionCookie) {
+      try {
+        const decoded = await admin.auth().verifySessionCookie(sessionCookie, true);
+        const userRes = await db.query(`SELECT id FROM users WHERE uid = $1`, [decoded.uid]);
+        if (userRes.rows.length > 0) userId = userRes.rows[0].id;
+      } catch (_) {}
+    }
+
+    if (!userId && (req.query.user_id || req.query.userId)) {
+      userId = req.query.user_id || req.query.userId;
+    }
+
+    if (!userId && req.query.uid) {
+      const userRes = await db.query(`SELECT id FROM users WHERE uid = $1`, [req.query.uid]);
+      if (userRes.rows.length > 0) userId = userRes.rows[0].id;
+    }
+
+    if (!userId) {
+      return res.json([]);
+    }
+
+    const rawHoldings = await fetchHoldings(userId);
+    res.json(rawHoldings || []);
+  } catch (err) {
+    console.error("Fetch holdings REST error:", err);
+    res.status(500).json({ error: "Failed to fetch holdings", details: err.message });
+  }
+});
+
+// REST: Get clean holding symbols list for bulk monitoring & watchers
+router.get("/symbols", async (req, res) => {
+  try {
+    let userId = req.query.user_id || req.query.userId;
+    const sessionCookie = req.cookies?.session;
+
+    if (!userId && sessionCookie) {
+      try {
+        const decoded = await admin.auth().verifySessionCookie(sessionCookie, true);
+        const userRes = await db.query(`SELECT id FROM users WHERE uid = $1`, [decoded.uid]);
+        if (userRes.rows.length > 0) userId = userRes.rows[0].id;
+      } catch (_) {}
+    }
+
+    if (!userId && req.query.uid) {
+      const userRes = await db.query(`SELECT id FROM users WHERE uid = $1`, [req.query.uid]);
+      if (userRes.rows.length > 0) userId = userRes.rows[0].id;
+    }
+
+    if (!userId) {
+      return res.json({ success: true, count: 0, symbols: [], holdings: [] });
+    }
+
+    const { rows } = await db.query(
+      `SELECT DISTINCT s.symbol, s.stock_name as name, SUM(p.remaining_quantity) as quantity
+       FROM positions p
+       JOIN stocks s ON p.stock_id = s.id
+       WHERE p.user_id = $1 AND p.status = 'OPEN' AND p.remaining_quantity > 0 AND p.sell_type = 'Delivery'
+       GROUP BY s.symbol, s.stock_name`,
+      [userId]
+    );
+
+    const symbols = rows.map(r => r.symbol.replace(/\.(NS|BO)$/i, "").toUpperCase());
+    return res.json({
+      success: true,
+      userId,
+      count: symbols.length,
+      symbols,
+      holdings: rows,
+    });
+  } catch (err) {
+    console.error("Holdings symbols error:", err);
+    res.status(500).json({ error: "Failed to fetch holding symbols", details: err.message });
+  }
+});
+
 // 1. Holdings Stream
 router.get("/stocks/stream", async (req, res) => {
   const token = req.query.token;

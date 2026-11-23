@@ -3,7 +3,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { AuthContext } from "../auth/AuthProvider";
 
 // Topics that are "background" feeds — paused when a specific stock page is open
-const BACKGROUND_TOPICS = ["EXPLORE_LIVE", "RECENT_LIVE", "HOLDINGS_LIVE", "INDICES_LIVE", "POSITIONS_LIVE"];
+const BACKGROUND_TOPICS = ["EXPLORE_LIVE", "RECENT_LIVE", "HOLDINGS_LIVE", "POSITIONS_LIVE"];
 
 type WebSocketContextType = {
   subscribe: (topic: string, params?: any) => void;
@@ -150,6 +150,12 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
     const currentCount = subscriptions.current.get(subKey) || 0;
     subscriptions.current.set(subKey, currentCount + 1);
     
+    // Always re-send STOCK_LIVE to server so the server immediately re-subscribes and returns the instant tick
+    if (topic === "STOCK_LIVE") {
+      sendSubscription(topic, params);
+      return;
+    }
+
     // Don't actually send to server if background feeds are paused and this is a background topic
     if (currentCount === 0) {
       if (feedsPausedRef.current && BACKGROUND_TOPICS.includes(topic)) {

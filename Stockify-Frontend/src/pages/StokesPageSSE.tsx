@@ -120,12 +120,16 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
       "^CNXMIDCAP",
       "NIFTY_FIN_SERVICE.NS",
       "NIFTY_MIDCAP_100.NS",
+      "NIFTY_FIN_SERVICE",
+      "NIFTY_MIDCAP_100",
       "NSE",
       "NIFTY",
       "NIFTY50",
       "NIFTY 50",
       "SENSEX",
-      "BANKNIFTY"
+      "BANKNIFTY",
+      "FINNIFTY",
+      "MIDCPNIFTY"
     ].includes(symUpper) || symUpper.startsWith("^");
 
   const isFund =
@@ -459,7 +463,7 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
         }
       })
       .catch(err => console.error("Error fetching profile for header:", err));
-  }, [symbol, timeframe, marketState]); // Added marketState to dependency for safer checks
+  }, [symbol, timeframe]); // ⚠️ Do NOT add marketState here — it causes an infinite re-fetch loop
 
   /* =========================
      1D → SSE (MARKET OPEN)
@@ -547,10 +551,13 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
         console.warn(`[StockPageSSE] 1D history fetch:`, err.message);
       })
       .finally(() => {
+        // Always clear loading after HTTP fetch — don't wait for WebSocket
         if (!isCancelled) setLoading(false);
       });
 
     // 2. Subscribe to WebSocket for real-time live tick updates
+    // For index symbols (^NSEI etc.), the backend sends TICK_PRICE event-driven from Upstox.
+    // For regular stocks it also sends STOCK_UPDATE with candles (handled below).
     subscribe("STOCK_LIVE", { symbol, interval: candleInterval });
 
     return () => {
@@ -564,22 +571,95 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
 
     const symClean = symbol.replace(/\.NS$/, "").toUpperCase();
     const msgSymClean = (lastMessage.symbol || "").replace(/\.NS$/, "").toUpperCase();
-    if (symClean !== msgSymClean) return;
+
+    const isNifty50 = (s: string) => ["^NSEI", "NIFTY", "NIFTY 50", "NIFTY50", "NSE"].includes(s);
+    const isSensex = (s: string) => ["^BSESN", "SENSEX", "BSESN"].includes(s);
+    const isBankNifty = (s: string) => ["^NSEBANK", "BANKNIFTY", "NIFTY BANK", "NSEBANK"].includes(s);
+    const isFinNifty = (s: string) => ["FINNIFTY", "NIFTY_FIN_SERVICE", "^CNXFIN"].includes(s);
+    const isMidcap = (s: string) => ["MIDCPNIFTY", "NIFTY_MIDCAP_100", "^CRSMID", "^CNXMIDCAP"].includes(s);
+
+    const isSymbolMatch =
+      symClean === msgSymClean ||
+      (isIndex && (
+        (isNifty50(symClean) && isNifty50(msgSymClean)) ||
+        (isSensex(symClean) && isSensex(msgSymClean)) ||
+        (isBankNifty(symClean) && isBankNifty(msgSymClean)) ||
+        (isFinNifty(symClean) && isFinNifty(msgSymClean)) ||
+        (isMidcap(symClean) && isMidcap(msgSymClean))
+      ));
+
+    // Handle INDICES_UPDATE broadcast for index pages
+    // lastMessage.data is an ARRAY: [{symbol, label, price, change, percent}, ...]
+    if (lastMessage.type === "INDICES_UPDATE" && isIndex && Array.isArray(lastMessage.data)) {
+      let matchedIndexData: any = null;
+      for (const entry of lastMessage.data) {
+        const entrySym = (entry.symbol || "").replace(/\.NS$/, "").toUpperCase();
+        if (isNifty50(symClean) && isNifty50(entrySym)) { matchedIndexData = entry; break; }
+        if (isSensex(symClean) && isSensex(entrySym)) { matchedIndexData = entry; break; }
+        if (isBankNifty(symClean) && isBankNifty(entrySym)) { matchedIndexData = entry; break; }
+        if (isFinNifty(symClean) && isFinNifty(entrySym)) { matchedIndexData = entry; break; }
+        if (isMidcap(symClean) && isMidcap(entrySym)) { matchedIndexData = entry; break; }
+      }
+
+      if (matchedIndexData && matchedIndexData.price != null) {
+        const { price: newPrice, change: newChange, percent: newPercent, high, low, open, prev_close } = matchedIndexData;
+        setLoading(false);
+        setPrice(newPrice);
+        if (newChange != null) setChange(newChange);
+        if (newPercent != null) setPercent(newPercent);
+        if (prev_close != null) setBaseline((b) => b ?? prev_close);
+
+        setLineData((prev) => {
+          if (!prev || prev.length === 0) return [{ x: Date.now(), y: newPrice }];
+          const updated = [...prev];
+          const lastIdx = updated.length - 1;
+          updated[lastIdx] = { ...updated[lastIdx], y: newPrice };
+          return updated;
+        });
+
+        setQuote((prev) =>
+          prev
+            ? {
+                ...prev,
+                regularMarketPrice: newPrice,
+                regularMarketChange: newChange ?? prev.regularMarketChange,
+                regularMarketChangePercent: newPercent ?? prev.regularMarketChangePercent,
+                regularMarketDayHigh: high ?? prev.regularMarketDayHigh,
+                regularMarketDayLow: low ?? prev.regularMarketDayLow,
+                regularMarketOpen: open ?? prev.regularMarketOpen,
+                regularMarketPreviousClose: prev_close ?? prev.regularMarketPreviousClose,
+              }
+            : {
+                symbol,
+                regularMarketPrice: newPrice,
+                regularMarketChange: newChange ?? 0,
+                regularMarketChangePercent: newPercent ?? 0,
+                regularMarketDayHigh: high ?? newPrice,
+                regularMarketDayLow: low ?? newPrice,
+                regularMarketOpen: open ?? newPrice,
+                regularMarketPreviousClose: prev_close ?? newPrice,
+              }
+        );
+      }
+      return;
+    }
+
+    if (!isSymbolMatch) return;
 
     if (lastMessage.type === "TICK_PRICE") {
-      const { price: newPrice, change: newChange, percent: newPercent, high, low, open } = lastMessage.data || {};
+      const { price: newPrice, change: newChange, percent: newPercent, high, low, open, prev_close } = lastMessage.data || {};
       if (newPrice != null) {
         setLoading(false);
         setPrice(newPrice);
         setLineData((prev) => {
-          if (!prev || prev.length === 0) return prev;
+          if (!prev || prev.length === 0) return [{ x: Date.now(), y: newPrice }];
           const updated = [...prev];
           const lastIdx = updated.length - 1;
           updated[lastIdx] = { ...updated[lastIdx], y: newPrice };
           return updated;
         });
         setData((prev) => {
-          if (!prev || prev.length === 0) return prev;
+          if (!prev || prev.length === 0) return [{ x: Date.now(), o: newPrice, h: newPrice, l: newPrice, c: newPrice }];
           const updated = [...prev];
           const lastIdx = updated.length - 1;
           const lastCandle = updated[lastIdx];
@@ -594,6 +674,9 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
       }
       if (newChange != null) setChange(newChange);
       if (newPercent != null) setPercent(newPercent);
+      if (prev_close != null) {
+        setBaseline((prev) => prev ?? prev_close);
+      }
       if (newPrice != null) {
         setQuote((prev) =>
           prev
@@ -605,8 +688,18 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
                 regularMarketDayHigh: high ?? prev.regularMarketDayHigh,
                 regularMarketDayLow: low ?? prev.regularMarketDayLow,
                 regularMarketOpen: open ?? prev.regularMarketOpen,
+                regularMarketPreviousClose: prev_close ?? prev.regularMarketPreviousClose,
               }
-            : null
+            : {
+                symbol,
+                regularMarketPrice: newPrice,
+                regularMarketChange: newChange ?? 0,
+                regularMarketChangePercent: newPercent ?? 0,
+                regularMarketDayHigh: high ?? newPrice,
+                regularMarketDayLow: low ?? newPrice,
+                regularMarketOpen: open ?? newPrice,
+                regularMarketPreviousClose: prev_close ?? newPrice,
+              }
         );
       }
     } else if (lastMessage.type === "STOCK_UPDATE") {
