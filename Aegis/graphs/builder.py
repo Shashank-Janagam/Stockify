@@ -26,7 +26,7 @@ SPECIALISTS = {
 TERMINAL = ("clarify", "respond", "propose", "execute", "discard", "no_pending")
 
 
-def build_graph(checkpointer=None):
+def build_graph(checkpointer=None, *, adaptive=False):
     g = StateGraph(AgentState)
     g.add_node("parse_intent", parse_intent)
     g.add_node("clarify", clarify)
@@ -40,7 +40,13 @@ def build_graph(checkpointer=None):
     for name, fn in SPECIALISTS.items():
         g.add_node(name, fn)
 
-    g.add_edge(START, "parse_intent")
+    if adaptive:
+        from graphs.adaptive_router import direct_read, route_entry
+        g.add_node("direct_read", direct_read)
+        g.add_conditional_edges(START, route_entry, {"direct_read": "direct_read", "parse_intent": "parse_intent"})
+        g.add_edge("direct_read", END)
+    else:
+        g.add_edge(START, "parse_intent")
     g.add_conditional_edges(
         "parse_intent", route_intent,
         {n: n for n in ("clarify", "planner", "respond", "propose", "execute", "discard", "no_pending")},

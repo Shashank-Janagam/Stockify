@@ -27,7 +27,7 @@ load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
 
 from langchain_core.messages import HumanMessage, AIMessage, SystemMessage
 from graphs.market_graph import market_graph
-from graphs.fast_graph import fast_graph
+from graphs.adaptive_graph import adaptive_graph
 from models.llm_factory import get_llm
 from tools.monitor_tools import create_stock_alert, create_bulk_monitor
 from agents.autonomous.agent_runner import run_autonomous_cycle
@@ -54,8 +54,16 @@ class ChatRequest(BaseModel):
     uid: Optional[str] = None        # Firebase UID for trading auth
     displayName: Optional[str] = None # User's display name
     preferences: Optional[dict] = None # User's trading preferences
-    mode: Optional[str] = "deep"     # "fast" or "deep"
+    mode: Optional[str] = "deep"     # "fast", "deep", or "original"
     model: Optional[str] = None      # Selected LLM model (e.g. gemini-2.5-flash)
+
+def select_chat_graph(mode):
+    """Default to adaptive reads; explicit original mode or deployment flag rolls back."""
+    enabled = os.getenv("AEGIS_ADAPTIVE_ENABLED", "true").strip().lower() in ("1", "true", "yes", "on")
+    if not enabled or mode == "original":
+        return market_graph
+    return adaptive_graph
+
 
 class AlertRequest(BaseModel):
     prompt: str
@@ -172,16 +180,11 @@ async def _stream_graph(messages: List[ChatMessage], thread_id: str, uid: Option
         }
 
         active_model_name = model or os.getenv("AEGIS_MODEL") or "Gemini"
-        print(f"\n=======================================================")
-        print(f"⚡ [AEGIS SERVER] Serving Chat Request")
-        print(f"   • Selected Model: '{active_model_name}'")
-        print(f"   • Thread ID:      '{thread_id}'")
-        print(f"   • User ID:        '{uid}'")
-        print(f"=======================================================\n")
+        print("[AEGIS SERVER] Serving chat request, selected model: " + str(active_model_name))
         yield sse({"type": "model", "model": active_model_name})
 
         # Choose the graph based on mode
-        graph_to_use = fast_graph if mode == "fast" else market_graph
+        graph_to_use = select_chat_graph(mode)
 
         # Retry loop for transient 503/UNAVAILABLE errors — same model, no switching
         MAX_RETRIES = 3
@@ -242,7 +245,7 @@ async def _stream_graph(messages: List[ChatMessage], thread_id: str, uid: Option
                                 yield sse({"type": "token", "text": token_text})
 
                     # --- Fallback for Non-Streaming Model Invocations ---
-                    elif kind == "on_chain_end" and node_name in ("respond", "clarify", "propose", "execute", "discard", "no_pending"):
+                    elif kind == "on_chain_end" and node_name in ("respond", "clarify", "propose", "execute", "discard", "no_pending", "direct_read"):
                         output = event.get("data", {}).get("output", {})
                         if output and isinstance(output, dict) and "messages" in output:
                             msgs = output["messages"]
@@ -334,12 +337,14 @@ async def chat_sync(req: ChatRequest):
         HumanMessage(content=m.content) if m.role in ("user","human") else AIMessage(content=m.content)
         for m in req.messages
     ]
-    config = {"configurable": {"thread_id": thread_id, "uid": req.uid}}
+    config = {"configurable": {"thread_id": thread_id, "uid": req.uid, "model": req.model}}
+    state_input = {"messages": lc_messages, "user_id": req.uid, "displayName": req.displayName, "preferences": req.preferences, "model": req.model}
+    graph_to_use = select_chat_graph(req.mode)
 
     loop = asyncio.get_event_loop()
     result = await loop.run_in_executor(
         None,
-        lambda: market_graph.invoke({"messages": lc_messages}, config=config)
+        lambda: graph_to_use.invoke(state_input, config=config)
     )
 
     final_msgs = result.get("messages", [])

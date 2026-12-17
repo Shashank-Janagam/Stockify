@@ -15,7 +15,7 @@ def get_llm(temperature=0.1, model: str = None):
     Factory function to return the exact LLM requested by the user.
     Strictly uses the specified model with ZERO rerouting or substitution.
     """
-    gemini_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+    gemini_key = os.getenv("GEMINI_API_KEY") or os.getenv("GEMINI_API_KEY1") or os.getenv("GOOGLE_API_KEY")
     groq_key = os.getenv("GROQ_API_KEY") or os.getenv("GROK_API_KEY")
 
     # 1. Determine requested model
