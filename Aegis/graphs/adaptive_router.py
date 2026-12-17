@@ -48,7 +48,36 @@ def choose_read(state):
                     "timeframe": (match[6] or "1d").upper()}
     return None
 
+# Exact, standalone conversational messages only: never consume mixed trading requests
+# or treat a greeting/thanks as approval of a pending proposal.
+def casual_response(state):
+    messages = state.get("messages") or []
+    if not messages or not isinstance(messages[-1], HumanMessage) or not isinstance(messages[-1].content, str):
+        return None
+    text = " ".join(messages[-1].content.lower().strip().split()).rstrip(".?!")
+    if re.fullmatch(r"(?:hi+|hey+|hello+|hiya|good (?:morning|afternoon|evening))(?:[, ]+aegis)?", text):
+        return "Hi! How can I help you?"
+    if re.fullmatch(r"(?:i (?:just|only) said (?:hi+|hey+|hello+)|it was just a greeting)", text):
+        return "Sorry about that! Hi! How can I help?"
+    if re.fullmatch(r"(?:how are you(?: doing)?|how's it going|what's up)", text):
+        return "I'm here and ready to help! How are you?"
+    if re.fullmatch(r"(?:thanks|thank you|thanks a lot|thank you so much)(?:[, ]+aegis)?", text):
+        return "You're welcome!"
+    return None
+
+
+def casual_reply(state):
+    response = casual_response(state)
+    if response is None:
+        raise ValueError("Not a standalone conversational message")
+    # new_turn_reset clears only working state; the pending proposal remains intact.
+    return {**new_turn_reset(), "intent": {"agent": "general"},
+            "messages": [AIMessage(content=response)]}
+
+
 def route_entry(state):
+    if casual_response(state) is not None:
+        return "casual_reply"
     return "direct_read" if choose_read(state) is not None else "parse_intent"
 
 def finite(value):

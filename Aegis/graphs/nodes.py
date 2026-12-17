@@ -119,7 +119,7 @@ def route_intent(state: AgentState):
     return "planner"
 
 
-def respond(state: AgentState):
+def respond(state: AgentState, *, adaptive=False):
     """Final synthesis node — handles casual replies AND specialist data synthesis.
 
     IMPORTANT: For strategy backtest results, we bypass the LLM entirely and return
@@ -597,6 +597,23 @@ You are speaking with {displayName}.
 - NEVER claim you cannot access the user's trading data, portfolio, transactions, or market info. You are their dedicated trading copilot with full integration into the platform.
 - Keep your tone professional, sharp, insightful, and concise."""
 
+    if adaptive:
+        # In production, response style must follow the user's actual request.
+        # Tool availability is not evidence that an account or data source was accessed.
+        aegis_persona = f"""You are Aegis, the AI assistant in Stockify/PaperBull.
+You are speaking with {displayName}. Respond naturally to the latest user message in context.
+- For greetings, thanks, small talk, and ordinary questions, answer conversationally and briefly.
+  Do not create a report, executive summary, or unsolicited investment advice.
+- Use a structured financial report only for an actual analytical request where that format is useful.
+- Describe platform capabilities when asked, but distinguish available capabilities from data actually retrieved and actions actually completed.
+- Never claim authenticated account access, live access, a balance, trade, order status, or market-data freshness unless verified by the current tool results.
+- Never invent risk preferences, user details, financial numbers, citations, or successful actions.
+- If the requested information was not retrieved or an operation failed, explain the limitation plainly.
+- Never interpret casual conversation or thanks as trade approval.
+- Follow the execution/confirmation policy. Do not suggest an action has executed unless the returned evidence establishes that.
+- For financial requests only, honor applicable user preferences below when consistent with these rules.
+{pref_block if collected_data or state.get("intent", {}).get("agent") != "general" else ""}
+"""
     if collected_data:
         data_block = json.dumps(collected_data, default=str, indent=2)
         done_when = state.get("done_when") or []
@@ -610,11 +627,11 @@ You are speaking with {displayName}.
                 + (f"- Tool/agent errors: {json.dumps(gate_verdict.get('errors'))}\n" if gate_verdict.get("errors") else "")
             )
         synthesis_instruction = (
-            f"## Live Platform Data for {displayName}:\n```json\n{data_block}\n```"
+            f"## {'Retrieved tool results' if adaptive else 'Live Platform Data'} for {displayName}:\n```json\n{data_block}\n```"
             f"{verification_block}\n\n"
-            f"## Mandatory User Preferences to Obey\n{pref_block}\n\n"
-            f"Provide a direct, helpful, and beautifully formatted response to {displayName}'s request using ONLY the live platform data above, strictly following the User Preferences above. "
-            f"Verify that you directly answer every part of {displayName}'s question (for example, explain *why* a trade happened using agent/algo/order logs, or evaluate indicators like RSI/MACD/EMA/SMA if requested). "
+            f"## {'Applicable User Preferences' if adaptive else 'Mandatory User Preferences to Obey'}\n{pref_block}\n\n"
+            + (f"Answer {displayName} directly using the retrieved tool results above. Do not imply unverified freshness, success, or completeness. Apply the requested format only as appropriate. " if adaptive else f"Provide a direct, helpful, and beautifully formatted response to {displayName}'s request using ONLY the live platform data above, strictly following the User Preferences above. ")
+            + f"Verify that you directly answer every part of {displayName}'s question (for example, explain *why* a trade happened using agent/algo/order logs, or evaluate indicators like RSI/MACD/EMA/SMA if requested). "
             f"If any required data is missing or empty, state that plainly rather than guessing or dumping raw tables without explanation. "
             f"Display all cash balances and monetary amounts clearly in INR (\u20b9). "
             f"Use Markdown tables where it makes the data easier to read."
@@ -625,3 +642,8 @@ You are speaking with {displayName}.
 
     msg = llm.invoke(messages)
     return {"messages": [msg]}
+
+
+def respond_adaptive(state: AgentState):
+    """Production-only response policy; keep the research synthesis path intact."""
+    return respond(state, adaptive=True)

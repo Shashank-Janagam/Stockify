@@ -10,7 +10,7 @@ from agents.tradingAgent import run_trading
 from agents.autonomousAgent import run_autonomous
 
 from execution.nodes import discard, execute, no_pending, propose
-from graphs.nodes import clarify, parse_intent, respond, route_intent
+from graphs.nodes import clarify, parse_intent, respond, respond_adaptive, route_intent
 from graphs.planner import evaluate, planner, route_after_eval, route_after_planner
 from models.agent_state import AgentState
 
@@ -32,7 +32,7 @@ def build_graph(checkpointer=None, *, adaptive=False):
     g.add_node("clarify", clarify)
     g.add_node("planner", planner)
     g.add_node("evaluate", evaluate)
-    g.add_node("respond", respond)
+    g.add_node("respond", respond_adaptive if adaptive else respond)
     g.add_node("propose", propose)
     g.add_node("execute", execute)
     g.add_node("discard", discard)
@@ -41,10 +41,12 @@ def build_graph(checkpointer=None, *, adaptive=False):
         g.add_node(name, fn)
 
     if adaptive:
-        from graphs.adaptive_router import direct_read, route_entry
+        from graphs.adaptive_router import casual_reply, direct_read, route_entry
         g.add_node("direct_read", direct_read)
-        g.add_conditional_edges(START, route_entry, {"direct_read": "direct_read", "parse_intent": "parse_intent"})
+        g.add_node("casual_reply", casual_reply)
+        g.add_conditional_edges(START, route_entry, {"direct_read": "direct_read", "casual_reply": "casual_reply", "parse_intent": "parse_intent"})
         g.add_edge("direct_read", END)
+        g.add_edge("casual_reply", END)
     else:
         g.add_edge(START, "parse_intent")
     g.add_conditional_edges(

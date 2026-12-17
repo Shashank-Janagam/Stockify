@@ -245,7 +245,7 @@ async def _stream_graph(messages: List[ChatMessage], thread_id: str, uid: Option
                                 yield sse({"type": "token", "text": token_text})
 
                     # --- Fallback for Non-Streaming Model Invocations ---
-                    elif kind == "on_chain_end" and node_name in ("respond", "clarify", "propose", "execute", "discard", "no_pending", "direct_read"):
+                    elif kind == "on_chain_end" and node_name in ("respond", "clarify", "propose", "execute", "discard", "no_pending", "direct_read", "casual_reply"):
                         output = event.get("data", {}).get("output", {})
                         if output and isinstance(output, dict) and "messages" in output:
                             msgs = output["messages"]

@@ -95,3 +95,62 @@ class AdaptiveRoutingTests(unittest.TestCase):
             result=asyncio.run(server.chat_sync(req))
             self.assertIn("1,234.00",result["response"])
             q.invoke.assert_called_once()
+
+
+class CasualConversationTests(unittest.TestCase):
+    def test_exact_casual_messages(self):
+        for prompt in ("hi", "Hi!", "hello Aegis", "Good evening!", "how are you?",
+                       "thank you", "I just said hi", "I only said hello"):
+            with self.subTest(prompt=prompt):
+                self.assertEqual(ar.route_entry(state(prompt)), "casual_reply")
+                reply = ar.casual_reply(state(prompt))
+                self.assertEqual(reply["intent"]["agent"], "general")
+                self.assertLess(len(reply["messages"][0].content), 100)
+                self.assertNotIn("pending_action", reply)
+        for prompt in ("Hi, buy TCS", "hello check my balance", "thanks, execute",
+                       "yes", "confirm", "no", "Hi, create a strategy", "Hi, backtest RSI"):
+            self.assertEqual(ar.route_entry(state(prompt)), "parse_intent", prompt)
+
+    def test_casual_preserves_pending_state_and_avoids_llm(self):
+        from graphs.builder import build_graph
+        graph = build_graph(adaptive=True)
+        cfg = {"configurable": {"thread_id": "casual-pending-unit"}}
+        pending = {"id": "pending-test", "type": "buy"}
+        with patch("graphs.nodes.get_llm") as llm, patch("graphs.nodes.do_parse_intent") as parser:
+            first = graph.invoke(state("hi", pending_action=pending), cfg)
+            second = graph.invoke(state("I just said hi"), cfg)
+            llm.assert_not_called()
+            parser.assert_not_called()
+        self.assertEqual(first["pending_action"], pending)
+        self.assertEqual(second["pending_action"], pending)
+        self.assertIn("Sorry", second["messages"][-1].content)
+        self.assertEqual(len(second["messages"]), 4)
+        self.assertNotIn("casual_reply", build_graph().get_graph().nodes)
+
+    def test_general_adaptive_prompt_is_grounded_and_not_report(self):
+        from graphs.nodes import respond_adaptive
+        with patch("graphs.nodes.get_llm") as llm:
+            llm.return_value.invoke.return_value = AIMessage(content="Hello!")
+            result = respond_adaptive(state("What can you do?", intent={"agent": "general"},
+                preferences={"responseStyle": "report", "riskProfile": "aggressive"}))
+            prompt = llm.return_value.invoke.call_args.args[0][0].content
+        self.assertEqual(result["messages"][0].content, "Hello!")
+        self.assertIn("Never claim authenticated account access", prompt)
+        self.assertIn("answer conversationally", prompt)
+        self.assertNotIn("FINANCIAL RESEARCH REPORT", prompt)
+        self.assertNotIn("AGGRESSIVE", prompt)
+
+    def test_casual_sse_and_sync(self):
+        import server
+        with patch.dict(os.environ, {"AEGIS_ADAPTIVE_ENABLED": "true"}):
+            async def stream():
+                return [x async for x in server._stream_graph(
+                    [server.ChatMessage(role="user", content="hi")], "casual-unit-sse")]
+            events = [json.loads(x.removeprefix("data: ")) for x in asyncio.run(stream())]
+            text = "".join(x["text"] for x in events if x["type"] == "token")
+            self.assertEqual(text, "Hi! How can I help you?")
+            self.assertEqual(events[-1]["type"], "done")
+            request = server.ChatRequest(messages=[server.ChatMessage(role="user", content="hi")],
+                                         thread_id="casual-unit-sync")
+            result = asyncio.run(server.chat_sync(request))
+            self.assertEqual(result["response"], text)
