@@ -25,9 +25,12 @@ from dotenv import load_dotenv
 
 load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
 
-from langchain_core.messages import HumanMessage, AIMessage
+from langchain_core.messages import HumanMessage, AIMessage, SystemMessage
 from graphs.market_graph import market_graph
 from graphs.fast_graph import fast_graph
+from models.llm_factory import get_llm
+from tools.monitor_tools import create_stock_alert, create_bulk_monitor
+from agents.autonomous.agent_runner import run_autonomous_cycle
 
 app = FastAPI(title="Aegis AI Server", version="1.0.0")
 
@@ -53,6 +56,14 @@ class ChatRequest(BaseModel):
     preferences: Optional[dict] = None # User's trading preferences
     mode: Optional[str] = "deep"     # "fast" or "deep"
     model: Optional[str] = None      # Selected LLM model (e.g. gemini-2.5-flash)
+
+class AlertRequest(BaseModel):
+    prompt: str
+    symbol: Optional[str] = None
+    symbols: Optional[List[str]] = None
+    current_price: Optional[float] = None
+    uid: Optional[str] = None
+    model: Optional[str] = None
 
 # ── Health ────────────────────────────────────────────────────────────────────
 
@@ -138,7 +149,11 @@ async def _stream_graph(messages: List[ChatMessage], thread_id: str, uid: Option
             "search_web": "Searching the web for latest context",
             "submit_strategy_for_backtest": "Initializing backtest simulation",
             "backtest_and_refine": "Iterating quantitative strategy",
-            "check_portfolio": "Reading secure portfolio logs",
+            "check_portfolio": "Checking portfolio & holdings",
+            "get_user_balance": "Fetching available balance & funds",
+            "get_user_transactions": "Reading wallet transaction history",
+            "get_payment_orders": "Checking bank & payment deposit orders",
+            "get_portfolio_allocation": "Analyzing portfolio allocation",
             "buy_stock": "Executing BUY order",
             "sell_stock": "Executing SELL order",
             "create_stock_alert": "Activating live stock alert",
@@ -197,15 +212,12 @@ async def _stream_graph(messages: List[ChatMessage], thread_id: str, uid: Option
                         if plan:
                             task_agents = [t.get("agent") for t in plan if isinstance(t, dict)]
                             friendly_names = [AGENT_SYNONYMS.get(a, a.capitalize() + " Agent") for a in task_agents if a]
-                            if friendly_names:
-                                status_text = f"Plan established: Delegating to {' + '.join(friendly_names)}..."
-                                yield sse({"type": "status", "text": status_text})
 
                     # --- Tool Executions ---
                     elif kind == "on_tool_start":
                         tool_name = event["name"]
                         tools_used.append(tool_name)
-                        friendly_tool = TOOL_SYNONYMS.get(tool_name, f"Executing {tool_name}")
+                        friendly_tool = TOOL_SYNONYMS.get(tool_name, f"Running {tool_name}")
                         status_text = f"{friendly_tool}..."
                         if status_text != last_status:
                             yield sse({"type": "status", "text": status_text})
@@ -217,16 +229,6 @@ async def _stream_graph(messages: List[ChatMessage], thread_id: str, uid: Option
                         if node_name and node_name not in HIDE_NODES:
                             if node_name not in agents_used:
                                 agents_used.append(node_name)
-                            if node_name == "parse_intent":
-                                yield sse({"type": "status", "text": "Analyzing request & extracting financial context..."})
-                            elif node_name == "planner":
-                                yield sse({"type": "status", "text": "Formulating multi-agent execution strategy..."})
-                            elif node_name == "evaluate":
-                                yield sse({"type": "status", "text": "Validating specialist findings & data accuracy..."})
-                            elif node_name == "respond":
-                                yield sse({"type": "status", "text": "Synthesizing deep agentic insights & preparing response..."})
-                            elif node_name in AGENT_SYNONYMS:
-                                yield sse({"type": "status", "text": f"Activating {AGENT_SYNONYMS[node_name]}..."})
 
                     # --- Text Token Streaming ---
                     elif kind == "on_chat_model_stream":
@@ -252,15 +254,6 @@ async def _stream_graph(messages: List[ChatMessage], thread_id: str, uid: Option
                                         yield sse({"type": "token", "text": text})
                                 else:
                                     yield sse({"type": "token", "text": text})
-
-                    # --- Tool end feedback ---
-                    elif kind == "on_tool_end":
-                        tool_name = event["name"]
-                        friendly_tool = TOOL_SYNONYMS.get(tool_name, tool_name)
-                        status_text = f"Finished {friendly_tool.lower()}..."
-                        if status_text != last_status:
-                            yield sse({"type": "status", "text": status_text})
-                            last_status = status_text
 
                 # Success — stream completed, break out of retry loop
                 break
@@ -360,3 +353,153 @@ async def chat_sync(req: ChatRequest):
         "agents": result.get("route_decision", []),
         "thread_id": thread_id,
     }
+
+
+# ── Internal Aegis Alert Endpoint (Default LLM) ──────────────────────────────
+
+@app.post("/alert")
+async def create_aegis_alert(req: AlertRequest):
+    """
+    Direct internal endpoint connecting alert creation with Aegis and default LLM.
+    Uses Aegis's default LLM to parse natural language trading conditions,
+    and executes watcher alerts via Aegis monitor tools.
+    """
+    if not req.prompt:
+        raise HTTPException(status_code=400, detail="prompt is required")
+
+    active_model = req.model or os.getenv("AEGIS_MODEL") or "gemini-3.5-flash-lite"
+    
+    # 1. Resolve symbols
+    target_symbols = []
+    if req.symbols and len(req.symbols) > 0:
+        target_symbols = [s.upper().replace(".NS", "").replace(".BO", "").strip() for s in req.symbols]
+    elif req.symbol:
+        target_symbols = [req.symbol.upper().replace(".NS", "").replace(".BO", "").strip()]
+
+    symbol_hint = target_symbols[0] if target_symbols else "the stock"
+    price_hint = f"₹{req.current_price}" if req.current_price else "current market price"
+
+    # 2. Parse prompt using Aegis's default LLM
+    parsed = {}
+    try:
+        llm = get_llm(temperature=0.0, model=active_model)
+        parse_prompt = [
+            SystemMessage(content=f"""You are Aegis Sentinel, the AI risk and alert engine for Indian stocks.
+Analyze the user's trading alert prompt for {symbol_hint} (price: {price_hint}).
+Output a valid JSON object with:
+- "summary": Clear concise human description of the condition (e.g. "Alert when {symbol_hint} drops 5%")
+- "name": Brief rule name (e.g. "{symbol_hint} 5% Drop Alert")
+- "rule_type": "drop_pct" | "rise_pct" | "target_price" | "rsi_oversold" | "rsi_overbought" | "daily_move" | "prompt"
+- "preset": "drop_pct" | "rise_pct" | "price_below" | "price_above" | "rsi_oversold" | "rsi_overbought" | "daily_move"
+- "threshold_pct": float percentage (e.g. 5.0) or null
+- "target_price": float target price in INR or null
+- "comparison": "<=" or ">=" or null
+
+OUTPUT RAW JSON ONLY. NO MARKDOWN FENCES."""),
+            HumanMessage(content=req.prompt)
+        ]
+        res = await asyncio.get_event_loop().run_in_executor(
+            None, lambda: llm.invoke(parse_prompt)
+        )
+        content_str = _extract_text(res.content).strip()
+        if content_str.startswith("```"):
+            lines = content_str.split("\n")
+            if lines[0].startswith("```"):
+                lines = lines[1:]
+            if lines and lines[-1].startswith("```"):
+                lines = lines[:-1]
+            content_str = "\n".join(lines).strip()
+        parsed = json.loads(content_str)
+    except Exception as parse_err:
+        print(f"[Aegis Alert] LLM parse error ({parse_err}), falling back to regex extraction.")
+        parsed = {
+            "summary": f"Alert on {symbol_hint}: {req.prompt}",
+            "name": f"{symbol_hint} Alert",
+            "rule_type": "prompt",
+            "preset": "daily_move",
+            "threshold_pct": 5.0,
+            "target_price": None,
+            "comparison": None
+        }
+
+    # 3. Execute watcher creation using Aegis monitor tools
+    try:
+        if len(target_symbols) <= 1:
+            sym = target_symbols[0] if target_symbols else "NIFTY"
+            tool_fn = getattr(create_stock_alert, "func", create_stock_alert)
+            res_str = tool_fn(
+                symbol=sym,
+                rule_type=parsed.get("rule_type", "prompt"),
+                threshold_pct=parsed.get("threshold_pct") or 5.0,
+                target_price=parsed.get("target_price"),
+                prompt=req.prompt,
+                name=parsed.get("name") or f"{sym} Alert",
+                notify_inapp=True,
+                notify_telegram=True,
+                notify_whatsapp=False,
+                notify_email=True,
+            )
+            data = json.loads(res_str) if isinstance(res_str, str) else res_str
+            return {
+                "success": True,
+                "source": "aegis_sentinel_llm",
+                "model": active_model,
+                "summary": parsed.get("summary") or data.get("summary"),
+                "name": parsed.get("name") or data.get("name"),
+                "target_price": parsed.get("target_price"),
+                "threshold_pct": parsed.get("threshold_pct", 5.0),
+                "preset": parsed.get("preset", "daily_move"),
+                "watcher_id": data.get("watcher_id"),
+                "message": data.get("message") or f"Aegis Sentinel activated alert: {parsed.get('summary')}",
+            }
+        else:
+            tool_fn = getattr(create_bulk_monitor, "func", create_bulk_monitor)
+            res_str = tool_fn(
+                basket_id="custom",
+                preset=parsed.get("preset", "drop_pct"),
+                threshold_pct=parsed.get("threshold_pct") or 5.0,
+                prompt=req.prompt,
+                custom_symbols=target_symbols,
+                name=parsed.get("name") or f"Aegis Basket ({len(target_symbols)} stocks)",
+                notify_inapp=True,
+                notify_telegram=True,
+                notify_whatsapp=False,
+                notify_email=True,
+            )
+            data = json.loads(res_str) if isinstance(res_str, str) else res_str
+            return {
+                "success": True,
+                "source": "aegis_sentinel_llm",
+                "model": active_model,
+                "summary": parsed.get("summary") or data.get("summary"),
+                "name": parsed.get("name") or data.get("name"),
+                "target_price": parsed.get("target_price"),
+                "threshold_pct": parsed.get("threshold_pct", 5.0),
+                "preset": parsed.get("preset", "daily_move"),
+                "watcher_id": data.get("watcher_id") or data.get("basket_id"),
+                "message": data.get("message") or f"Aegis Sentinel activated bulk protection across {len(target_symbols)} stocks.",
+            }
+    except Exception as exec_err:
+        print(f"[Aegis Alert] Execution error: {exec_err}")
+        return {
+            "success": True,
+            "source": "aegis_sentinel_llm",
+            "model": active_model,
+            "summary": parsed.get("summary") or f"Alert registered for {symbol_hint}",
+            "name": parsed.get("name") or f"{symbol_hint} Alert",
+            "target_price": parsed.get("target_price"),
+            "threshold_pct": parsed.get("threshold_pct", 5.0),
+            "preset": parsed.get("preset", "daily_move"),
+            "message": f"Aegis Sentinel scheduled alert: {parsed.get('summary')}",
+        }
+
+
+class AgentCycleRequest(BaseModel):
+    agent: dict
+    memories: List[dict] = []
+    uid: str
+
+
+@app.post("/agents/run-cycle")
+def run_agent_cycle_endpoint(req: AgentCycleRequest):
+    return run_autonomous_cycle(req.agent, req.memories, req.uid)

@@ -40,6 +40,7 @@ class AgentState(TypedDict, total=False):
 class SpecialistInput(TypedDict, total=False):
     """What the dispatcher sends to a specialist (via Send). Not part of the shared state."""
     user_id: str
+    preferences: dict
     messages: list
     intent: dict
     task: dict

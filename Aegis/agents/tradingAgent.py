@@ -14,6 +14,7 @@ from tools.trading_tools import (
     get_payment_orders,
     buy_stock,
     sell_stock,
+    prepare_order_panel,
 )
 from tools.monitor_tools import (
     create_stock_alert,
@@ -31,6 +32,7 @@ TRADING_TOOLS = [
     cancel_stoploss_order,
     get_user_transactions, 
     get_payment_orders,
+    prepare_order_panel,
     buy_stock, 
     sell_stock,
     create_stock_alert,
@@ -68,11 +70,8 @@ Trade orders, transactions, payment deposit status, stop-loss orders, live marke
 4. Resolve references ("it", "that stock", "the same quantity") from the conversation. If you cannot resolve one with confidence, ask.
 
 ## Rules for write actions (buy_stock, sell_stock, cancel_stoploss_order)
-These move real or paper money, so be extremely strict.
-1. Confirm first. Do NOT call a write tool unless the user has explicitly confirmed this exact action. A request such as "buy 10 TCS" is a request, not a confirmation.
-2. Propose before acting. Reply with a short summary: symbol, side, quantity, and estimated details. End with: "Confirm to place this order." Then stop and wait.
-3. Validate before proposing:
-   - Quantity must be a positive whole number and the symbol must be unambiguous. If missing or unclear, ask one short question instead of assuming.
+1. When the user asks to buy or sell a stock with a clear symbol and quantity (e.g. "buy 10 TCS", "sell 5 RELIANCE"), call `buy_stock` or `sell_stock` directly to execute the order.
+2. Quantity must be a positive whole number and the symbol must be unambiguous. If missing or unclear, ask one short question instead of assuming.
 4. Cancel: call get_pending_stoploss_orders first, identify the exact order, name it to the user, and get confirmation before cancelling. Never cancel more than asked for.
 5. One action per confirmation. Never bundle several orders under one "yes". If the details changed, re-propose.
 6. Verify after acting. After any write, call get_user_orders (or get_pending_stoploss_orders for a cancel) and report what actually happened: status, filled quantity, price. Do not claim success from the write call alone.

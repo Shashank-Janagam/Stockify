@@ -72,11 +72,12 @@ def get_analyst_recs(symbol: str):
     return json.dumps(get_analyst_recommendations(symbol))
 
 @tool
-def get_technicals(symbol: str, indicator_type: str, period: int = 14):
-    """Get a specific technical indicator for a stock.
-    Supported indicator_type: 'SMA', 'EMA', 'RSI', 'MACD', 'BB' (Bollinger Bands), 'ATR', 'VWAP', 'SUPERTREND'.
-    'period' is the number of days/candles to use for the calculation (default 14)."""
-    return json.dumps(get_specific_indicator(symbol, indicator_type, period))
+def get_technicals(symbol: str, indicator_type: str, period: int = 14, timeframe: str = "1D"):
+    """Get a specific technical indicator for a stock from the AutoTrading engine.
+    Supported indicator_type: 'SMA', 'EMA', 'RSI', 'MACD', 'BB' (Bollinger Bands), 'BOLLINGER'.
+    'period' is the number of candles to use for the calculation (default 14).
+    'timeframe' is the candle interval: '1D', '1W', '1h', '15m', '5m', '1m' (default '1D')."""
+    return json.dumps(get_specific_indicator(symbol, indicator_type, period, timeframe))
 
 @tool
 def get_options(symbol: str, expiry_date: Optional[str] = None):

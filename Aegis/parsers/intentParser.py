@@ -22,6 +22,7 @@ Available Agent Domains:
 - research: Gather financial news, corporate announcements, analyst recommendations, and macro data.
 - strategy: Backtest and iteratively refine/optimize algorithmic trading strategies.
 - algo: Manage live algorithmic trading bot sessions (start, stop, view active bots) and manage saved strategies.
+- agents: Create, list, monitor, pause, kill-switch, or inspect autonomous AI trading agents (Momentum, Fundamental, News & Sentiment, Quant, Portfolio Management, Risk Management, Adaptive).
 - general: Purely casual chit-chat, greetings (e.g. "hello", "good morning"), jokes, or meta questions about your identity.
 
 CRITICAL CONTEXT & MAPPING RULES:
@@ -67,7 +68,22 @@ CRITICAL CONTEXT & MAPPING RULES:
    - For holdings/portfolio/watchlist bulk protection: classify as `portfolio` with goal: "Activate bulk monitoring or alert on user holdings/watchlist using create_bulk_monitor".
    - For single-stock alerts or market index alerts: classify as `portfolio` with goal: "Set up live stock monitor or alert using create_stock_alert or create_bulk_monitor".
 
-7. CONVERSATION HISTORY & CONTEXT:
+7. STOCK ANALYSIS, INDICATORS & TRADE ADVISORY ("should I buy/sell", "short trade", "analyze"):
+   Questions like:
+   - "should I buy Swiggy for short trade today?" / "is RELIANCE a good buy?"
+   - "analyze TCS with indicators" / "check RSI and MACD for INFY"
+   - "technical analysis of HDFC" / "what do indicators say about..."
+   ARE MARKET ANALYSIS QUESTIONS, NOT ORDER EXECUTION!
+   NEVER classify these as `execution`. ALWAYS classify as `market` (with extracted `symbols`) and set `goal` to include fetching live price, historical trend, and technical indicators (RSI, MACD, EMA, SMA, Bollinger Bands) to evaluate the trade setup.
+
+8. TRADE DIAGNOSTICS ("why did you sell/buy X", "who sold X", "why was X traded"):
+   Questions like:
+   - "why did you sell JIOFIN" / "why did you sold jio fin" / "why was my stock sold?"
+   - "who placed the sell order on TCS?" / "why did the bot buy INFY?"
+   ARE DIAGNOSTIC / AUDIT QUESTIONS, NOT ORDER HISTORY DUMPS OR NEW ORDERS!
+   Classify as `agents` (with extracted `symbols`) and set `goal` to: "Investigate why and which autonomous agent, algo bot, or order rule executed the trade on <SYMBOL> by checking autonomous agent activity logs, active algo sessions, and order history."
+
+9. CONVERSATION HISTORY & CONTEXT:
    Use the conversation history to resolve implicit references. If the user gives a short response to an assistant's clarifying question, infer the missing parameters (like action kind, symbol, or quantity) from context.
 """
 
@@ -92,6 +108,27 @@ def parse_intent(messages: List[BaseMessage], model: str = None) -> Intent:
 
         lower_text = last_user_text.lower()
 
+        # Autonomous agents keywords
+        if any(w in lower_text for w in [
+            "autonomous agent", "my agents", "create agent", "create an agent", "new agent",
+            "agent dashboard", "agent activity", "agent log", "pause agent", "stop agent",
+            "kill switch", "start agent", "run agent", "momentum agent", "adaptive agent",
+            "fundamental agent", "quant agent", "risk agent", "news agent"
+        ]):
+            return Intent(
+                agent="agents",
+                goal=f"Manage autonomous trading agents for: {last_user_text}",
+                symbols=[]
+            )
+
+        # Strategy / backtest / draft keywords
+        if any(w in lower_text for w in ["backtest", "back-test", "refine strategy", "optimize strategy", "optimise strategy", "create strategy", "create a strategy", "build strategy", "build a strategy", "edit strategy", "draft strategy"]):
+            return Intent(
+                agent="strategy",
+                goal=f"Handle strategy backtest or draft on PaperBull/AutoTrading for: {last_user_text}",
+                symbols=[]
+            )
+
         # Portfolio, funds, wallet, balance keywords
         if any(w in lower_text for w in ["fund", "funds", "balance", "cash", "portfolio", "holding", "holdings", "wallet", "deposit", "money", "pnl"]):
             return Intent(
@@ -99,7 +136,23 @@ def parse_intent(messages: List[BaseMessage], model: str = None) -> Intent:
                 goal=f"Retrieve user's available funds, wallet balance, and portfolio summary for: {last_user_text}",
                 symbols=[]
             )
-        # Trading, order keywords
+        # Trade diagnostics ("why did you sell/buy X", "who sold X")
+        if any(w in lower_text for w in ["why did you", "why was", "who sold", "who bought", "why did it sell", "why did it buy", "why sold", "why bought"]):
+            return Intent(
+                agent="agents",
+                goal=f"Investigate why the trade occurred by checking autonomous agent activity, algo sessions, and order history for: {last_user_text}",
+                symbols=[]
+            )
+
+        # Market analysis / indicators / advisory ("should i buy X", "analyze X with indicators")
+        if any(w in lower_text for w in ["should i", "analy", "indicator", "rsi", "macd", "sma", "ema", "bollinger", "technical", "short trade", "long trade", "intraday", "swing", "recommend", "good to buy", "worth buying"]):
+            return Intent(
+                agent="market",
+                goal=f"Analyze stock price, historical trend, and technical indicators for: {last_user_text}",
+                symbols=[]
+            )
+
+        # Trading, order keywords (only explicit execution/order queries)
         if any(w in lower_text for w in ["buy", "sell", "order", "orders", "trade", "trades", "stoploss"]):
             return Intent(
                 agent="execution",

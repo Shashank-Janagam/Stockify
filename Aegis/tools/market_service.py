@@ -112,9 +112,33 @@ def _normalize_symbol(symbol: str) -> str:
     """Normalize input symbol to uppercase."""
     return symbol.strip().upper()
 
+_YF_ALIASES = {
+    "^NSEI": "^NSEI", "NIFTY": "^NSEI", "NIFTY 50": "^NSEI", "NIFTY50": "^NSEI", "NIFTY_50": "^NSEI", "NSE": "^NSEI",
+    "^NSEBANK": "^NSEBANK", "BANKNIFTY": "^NSEBANK", "BANK NIFTY": "^NSEBANK", "NIFTY BANK": "^NSEBANK", "NIFTY_BANK": "^NSEBANK",
+    "^BSESN": "^BSESN", "SENSEX": "^BSESN", "BSE SENSEX": "^BSESN", "BSESN": "^BSESN",
+    "^CNXFIN": "^CNXFIN", "FINNIFTY": "^CNXFIN", "NIFTY FIN SERVICE": "^CNXFIN", "NIFTY_FIN_SERVICE": "^CNXFIN",
+    "^CNXIT": "^CNXIT", "NIFTY IT": "^CNXIT", "NIFTY_IT": "^CNXIT", "NIFTYIT": "^CNXIT", "CNXIT": "^CNXIT",
+    "NIFTY AUTO": "^CNXAUTO", "NIFTY_AUTO": "^CNXAUTO",
+    "NIFTY PHARMA": "^CNXPHARMA", "NIFTY_PHARMA": "^CNXPHARMA",
+    "NIFTY FMCG": "^CNXFMCG", "NIFTY_FMCG": "^CNXFMCG",
+    "NIFTY METAL": "^CNXMETAL", "NIFTY_METAL": "^CNXMETAL",
+    "NIFTY MEDIA": "^CNXMEDIA", "NIFTY_MEDIA": "^CNXMEDIA",
+    "NIFTY REALTY": "^CNXREALTY", "NIFTY_REALTY": "^CNXREALTY",
+    "NIFTY ENERGY": "^CNXENERGY", "NIFTY_ENERGY": "^CNXENERGY",
+    "NIFTY INFRA": "^CNXINFRA", "NIFTY_INFRA": "^CNXINFRA",
+    "NIFTY PSU BANK": "^CNXPSUBANK", "NIFTY_PSU_BANK": "^CNXPSUBANK",
+    "MIDCPNIFTY": "NIFTY_MIDCAP_100.NS", "NIFTY_MIDCAP_100": "NIFTY_MIDCAP_100.NS",
+    "ZOMATO": "ETERNAL.NS", "ZOMOTO": "ETERNAL.NS",
+    "TATAMOTORS": "TMPV.NS",
+}
+
+
 def _get_yf_symbol(symbol: str) -> str:
     """Convert symbol to Yahoo Finance ticker (.NS for NSE, fallback to .BO)."""
     sym = _normalize_symbol(symbol)
+    clean = sym[:-3] if sym.endswith((".NS", ".BO")) else sym
+    if clean in _YF_ALIASES:
+        return _YF_ALIASES[clean]
     if sym.startswith("^") or sym.endswith(".NS") or sym.endswith(".BO"):
         return sym
     return f"{sym}.NS"
@@ -692,86 +716,49 @@ def get_risk_metrics(symbol: str, period: str = "1y") -> Dict[str, Any]:
 # 8. Technical Indicators
 # ==============================================================================
 
-def get_specific_indicator(symbol: str, indicator_type: str, period: int = 14) -> Dict[str, Any]:
-    """Fetch and calculate a specific technical indicator dynamically."""
+def get_specific_indicator(symbol: str, indicator_type: str, period: int = 14, timeframe: str = "1D") -> Dict[str, Any]:
+    """Fetch a technical indicator from the AutoTrading server (/indicator) — never calculated locally in Aegis."""
+    import requests
+
     clean_sym = _normalize_symbol(symbol)
     yf_sym = _get_yf_symbol(clean_sym)
-    
-    # Import AutoTrading's registry dynamically to avoid circular/path issues
-    import sys
-    base_proj_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    if base_proj_dir not in sys.path:
-        sys.path.append(base_proj_dir)
-        
-    from AutoTrading.indicator_engine.registry import registry
-    
-    try:
-        ticker = yf.Ticker(yf_sym)
-        # Pull 2 years to ensure we have enough data for 200-day moving averages
-        df = ticker.history(period="2y")
-        # Forward fill and drop NaNs to prevent indicators like SMA/VWAP from returning NaN
-        df = df.ffill().dropna(subset=["Open", "High", "Low", "Close", "Volume"])
-        
-        if df.empty:
-            return {"error": "No historical data available"}
-            
-        # Convert columns to lowercase for the registry
-        df.columns = [c.lower() for c in df.columns]
-            
-        current_price = float(df["close"].iloc[-1])
-        ind = indicator_type.upper().strip()
-        
-        def safe_float(val):
-            if val is None or pd.isna(val):
-                return None
-            return float(round(val, 2))
-            
-        result = {
-            "symbol": clean_sym, 
-            "indicator": ind, 
-            "period": period, 
-            "current_price": safe_float(current_price)
-        }
-        
-        # We need to map Aegis indicator names to paperbull/autotrading names
-        if ind == "BB":
-            ind = "BOLLINGER"
-            
+    ind = indicator_type.upper().strip()
+
+    algo_url = os.getenv("ALGO_TRADING_URL", "http://127.0.0.1:8000").rstrip("/")
+    node_url = os.getenv("STOCKIFY_API_URL", "http://127.0.0.1:4000").rstrip("/")
+
+    candidate_urls = [f"{algo_url}/indicator"]
+    if "localhost:8000" in candidate_urls[0]:
+        candidate_urls.append("http://127.0.0.1:8000/indicator")
+    proxy_url = f"{node_url}/api/autotrading/indicator"
+    if proxy_url not in candidate_urls:
+        candidate_urls.append(proxy_url)
+
+    payload = {
+        "symbol": yf_sym,
+        "indicator": ind,
+        "period": period,
+        "timeframe": timeframe or "1D",
+    }
+
+    last_err = None
+    for url in candidate_urls:
         try:
-            # calculate returns a pandas Series for single value indicators or DataFrame for multiple
-            params = {} if ind == "MACD" else {"period": period}
-            res = registry.calculate(ind, df, params=params)
-        except TypeError as e:
-            if "unexpected keyword argument 'period'" in str(e):
-                res = registry.calculate(ind, df, params={})
-            else:
-                return {"error": str(e)}
-        except ValueError as e:
+            res = requests.post(url, json=payload, timeout=30)
+            res.raise_for_status()
+            data = res.json()
+            if data.get("success"):
+                data["symbol"] = clean_sym
+                return data
+            return {"error": data.get("error", f"AutoTrading returned failure for {ind} on {clean_sym}")}
+        except requests.exceptions.ConnectionError as ce:
+            last_err = ce
+            continue
+        except Exception as e:
+            print(f"[MarketService Error] AutoTrading indicator ({indicator_type}) failed for {symbol} via {url}: {e}")
             return {"error": str(e)}
-            
-        if isinstance(res, pd.Series):
-            result["value"] = safe_float(res.iloc[-1])
-        elif isinstance(res, pd.DataFrame):
-            if ind == "MACD":
-                result["macd"] = safe_float(res['macd'].iloc[-1])
-                result["signal"] = safe_float(res.get('macd_signal', res.get('signal')).iloc[-1])
-            elif ind == "BOLLINGER":
-                result["upper"] = safe_float(res['upper'].iloc[-1])
-                result["lower"] = safe_float(res['lower'].iloc[-1])
-            else:
-                result["value"] = safe_float(res.iloc[-1].to_dict())
-        elif isinstance(res, tuple):
-            if ind == "MACD":
-                result["macd"] = safe_float(res[0].iloc[-1])
-                result["signal"] = safe_float(res[1].iloc[-1])
-            elif ind == "BOLLINGER":
-                result["upper"] = safe_float(res[0].iloc[-1])
-                result["lower"] = safe_float(res[1].iloc[-1])
-            
-        return result
-    except Exception as e:
-        print(f"[MarketService Error] Technicals ({indicator_type}) failed for {symbol}: {e}")
-        return {"error": str(e)}
+
+    return {"error": f"Could not connect to AutoTrading server for indicator calculation: {last_err}"}
 
 
 # ==============================================================================

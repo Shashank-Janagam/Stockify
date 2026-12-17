@@ -1,11 +1,12 @@
 import os
 import json
+import uuid
 import requests
 from typing import Optional
 from langchain_core.tools import tool
 from langchain_core.runnables.config import RunnableConfig
 
-NODE_BACKEND_URL = os.getenv("STOCKIFY_API_URL", "http://localhost:4000")
+NODE_BACKEND_URL = os.getenv("STOCKIFY_API_URL", "http://127.0.0.1:4000")
 
 def _get_headers(uid: str) -> dict:
     """Internal auth headers for Aegis → Node.js backend service calls."""
@@ -135,8 +136,63 @@ def get_payment_orders(config: RunnableConfig) -> str:
 # TRADE EXECUTION
 # ─────────────────────────────────────────────────────────────
 
+def _submit_order_request(endpoint: str, body: dict, uid: str, idempotency_key: Optional[str] = None) -> str:
+    """Submit an order request with durable idempotency key and safe timeout handling."""
+    key = str(idempotency_key or f"aegis_{uuid.uuid4().hex}").strip()
+    payload = {**body, "idempotency_key": key}
+    headers = {**_get_headers(uid), "X-Idempotency-Key": key}
+
+    last_timeout_err = None
+    for attempt in range(2):
+        try:
+            res = requests.post(
+                f"{NODE_BACKEND_URL}{endpoint}",
+                json=payload,
+                headers=headers,
+                timeout=10,
+            )
+            if res.status_code in (200, 201):
+                try:
+                    data = res.json()
+                    if isinstance(data, dict):
+                        data.setdefault("idempotencyKey", key)
+                        return json.dumps(data)
+                except Exception:
+                    pass
+                return res.text
+            return json.dumps({"error": res.text, "status": "FAILED", "idempotencyKey": key})
+        except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as e:
+            last_timeout_err = e
+            if attempt == 0:
+                # Safe retry using the exact same idempotency_key
+                continue
+            return json.dumps({
+                "status": "UNCERTAIN",
+                "orderStatus": "UNCERTAIN",
+                "idempotencyKey": key,
+                "error": f"Request timed out with uncertain outcome; do not issue a new order without checking history ({e})",
+            })
+        except Exception as e:
+            return json.dumps({"error": str(e), "status": "FAILED", "idempotencyKey": key})
+
+    return json.dumps({
+        "status": "UNCERTAIN",
+        "orderStatus": "UNCERTAIN",
+        "idempotencyKey": key,
+        "error": str(last_timeout_err or "Request timed out"),
+    })
+
+
 @tool
-def buy_stock(symbol: str, quantity: int, product_type: str = "Delivery", sl_enabled: bool = False, sl_price: Optional[float] = None, config: RunnableConfig = None) -> str:
+def buy_stock(
+    symbol: str,
+    quantity: int,
+    product_type: str = "Delivery",
+    sl_enabled: bool = False,
+    sl_price: Optional[float] = None,
+    idempotency_key: Optional[str] = None,
+    config: RunnableConfig = None,
+) -> str:
     """
     Execute a BUY order for a specified stock ticker on Stockify.
 
@@ -146,6 +202,7 @@ def buy_stock(symbol: str, quantity: int, product_type: str = "Delivery", sl_ena
         product_type: 'Delivery' (holding/cash) or 'Intraday'. Default is 'Delivery'.
         sl_enabled: Whether to enable stop-loss trigger order.
         sl_price: Stop-loss trigger price if sl_enabled is True.
+        idempotency_key: Unique key to guarantee at-most-once execution across retries.
     """
     uid = _uid_from_config(config)
     if not uid:
@@ -164,20 +221,19 @@ def buy_stock(symbol: str, quantity: int, product_type: str = "Delivery", sl_ena
     if sl_price is not None:
         body["sl_price"] = float(sl_price)
 
-    try:
-        res = requests.post(
-            f"{NODE_BACKEND_URL}/api/orderExecution/buy",
-            json=body,
-            headers=_get_headers(uid),
-            timeout=10,
-        )
-        return res.text if res.status_code in (200, 201) else json.dumps({"error": res.text})
-    except Exception as e:
-        return json.dumps({"error": str(e)})
+    return _submit_order_request("/api/orderExecution/buy", body, uid, idempotency_key)
 
 
 @tool
-def sell_stock(symbol: str, quantity: int, product_type: str = "Delivery", sl_enabled: bool = False, sl_price: Optional[float] = None, config: RunnableConfig = None) -> str:
+def sell_stock(
+    symbol: str,
+    quantity: int,
+    product_type: str = "Delivery",
+    sl_enabled: bool = False,
+    sl_price: Optional[float] = None,
+    idempotency_key: Optional[str] = None,
+    config: RunnableConfig = None,
+) -> str:
     """
     Execute a SELL order for a held stock ticker on Stockify.
 
@@ -187,6 +243,7 @@ def sell_stock(symbol: str, quantity: int, product_type: str = "Delivery", sl_en
         product_type: 'Delivery' (holding/cash) or 'Intraday'. Default is 'Delivery'.
         sl_enabled: Whether to enable stop-loss trigger order.
         sl_price: Stop-loss trigger price if sl_enabled is True.
+        idempotency_key: Unique key to guarantee at-most-once execution across retries.
     """
     uid = _uid_from_config(config)
     if not uid:
@@ -205,13 +262,54 @@ def sell_stock(symbol: str, quantity: int, product_type: str = "Delivery", sl_en
     if sl_price is not None:
         body["sl_price"] = float(sl_price)
 
-    try:
-        res = requests.post(
-            f"{NODE_BACKEND_URL}/api/sellStock/sell",
-            json=body,
-            headers=_get_headers(uid),
-            timeout=10,
-        )
-        return res.text if res.status_code in (200, 201) else json.dumps({"error": res.text})
-    except Exception as e:
-        return json.dumps({"error": str(e)})
+    return _submit_order_request("/api/sellStock/sell", body, uid, idempotency_key)
+
+
+@tool
+def prepare_order_panel(
+    symbol: str,
+    side: str = "BUY",
+    quantity: int = 1,
+    product_type: str = "Delivery",
+) -> str:
+    """
+    Prepare an interactive OrderPanel UI card for the user to review, customize (Delivery/Intraday, Market/Limit, Stop-Loss),
+    and execute a BUY or SELL order directly in Aegis.
+
+    Use this whenever the user asks to buy or sell a stock (e.g. 'buy 10 INFY', 'sell 5 RELIANCE intraday', 'open order panel for TCS')
+    instead of executing immediately without confirmation.
+    """
+    from tools.market_service import get_live_stock_quote
+
+    q = get_live_stock_quote(symbol)
+    clean_sym = q.get("symbol") or symbol.strip().upper()
+    yf_sym = q.get("yf_symbol") or (clean_sym if clean_sym.endswith((".NS", ".BO")) else f"{clean_sym}.NS")
+    price = float(q.get("current_price") or 0)
+    chg_pct = float(q.get("change_percent") or 0)
+    side_norm = "SELL" if str(side).strip().upper() == "SELL" else "BUY"
+    mode_norm = "Intraday" if "intraday" in str(product_type).lower() else "Delivery"
+
+    ui_payload = {
+        "status": "order_panel",
+        "symbol": yf_sym,
+        "clean_symbol": clean_sym,
+        "company_name": clean_sym,
+        "side": side_norm,
+        "qty": max(1, int(quantity or 1)),
+        "mode": mode_norm,
+        "price": round(price, 2),
+        "change_percent": round(chg_pct, 2),
+    }
+
+    sentenced = (
+        f"Prepared a **{side_norm}** {mode_norm} order panel for **{clean_sym}** ({ui_payload['qty']} share(s) at Rs.{price:,.2f}); "
+        f"review the details above and click **{side_norm}** to execute."
+    )
+
+    return "\n".join([
+        "```json",
+        json.dumps(ui_payload, indent=2),
+        "```",
+        "",
+        sentenced,
+    ])

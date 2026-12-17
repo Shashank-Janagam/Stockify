@@ -226,10 +226,34 @@ def save_strategy(config: RunnableConfig, strategy_json: str) -> str:
         strategy["sellDsl"] = {"operator": "AND", "conditions": strategy.pop("exit_conditions")}
 
     if "symbol" in strategy and "tickers" not in strategy:
-        strategy["tickers"] = [strategy.pop("symbol")]
-        
+        sym = str(strategy.pop("symbol")).strip().upper()
+        if sym and not sym.startswith("^") and not sym.endswith((".NS", ".BO")):
+            index_map = {
+                "NIFTY": "^NSEI", "NIFTY 50": "^NSEI", "NIFTY50": "^NSEI", "NIFTY_50": "^NSEI",
+                "BANKNIFTY": "^NSEBANK", "BANK NIFTY": "^NSEBANK", "NIFTY BANK": "^NSEBANK",
+                "SENSEX": "^BSESN", "BSESN": "^BSESN",
+                "FINNIFTY": "^CNXFIN",
+                "NIFTY IT": "^CNXIT", "NIFTY_IT": "^CNXIT", "NIFTYIT": "^CNXIT", "CNXIT": "^CNXIT",
+            }
+            sym = index_map.get(sym, f"{sym}.NS")
+        strategy["tickers"] = [sym] if sym else []
+
     if "stopLossPct" not in strategy and "stop_loss_pct" in strategy:
-        strategy["stopLossPct"] = strategy.pop("stop_loss_pct")
+        sl_val = strategy.pop("stop_loss_pct")
+        try:
+            sl_num = float(sl_val)
+            # Studio stores stopLossPct as percentage (e.g. 5.0 for 5%), whereas Aegis uses decimal (0.05)
+            strategy["stopLossPct"] = round(sl_num * 100.0, 4) if 0 < sl_num <= 1.0 else sl_num
+        except (ValueError, TypeError):
+            strategy["stopLossPct"] = 5.0
+
+    if "stopLossType" not in strategy and "stop_loss_type" in strategy:
+        strategy["stopLossType"] = strategy.pop("stop_loss_type")
+
+    if "startDate" not in strategy and "start_date" in strategy:
+        strategy["startDate"] = strategy.pop("start_date")
+    if "endDate" not in strategy and "end_date" in strategy:
+        strategy["endDate"] = strategy.pop("end_date")
 
     # Ensure buyDsl and sellDsl are JSON strings as required by the frontend
     if "buyDsl" in strategy and not isinstance(strategy["buyDsl"], str):

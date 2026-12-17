@@ -2,7 +2,7 @@
 from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
-AgentName = Literal["portfolio", "market", "research", "strategy", "algo", "execution", "general"]
+AgentName = Literal["portfolio", "market", "research", "strategy", "algo", "execution", "agents", "general"]
 
 
 class ActionRequest(BaseModel):
@@ -26,7 +26,7 @@ class Intent(BaseModel):
 
 class Task(BaseModel):
     id: str
-    agent: Literal["portfolio", "market", "research", "strategy", "algo", "trading"]
+    agent: Literal["portfolio", "market", "research", "strategy", "algo", "trading", "agents"]
     goal: str
     depends_on: list[str] = Field(default_factory=list)
 

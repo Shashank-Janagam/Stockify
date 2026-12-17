@@ -7,6 +7,7 @@ from agents.researchAgent import run_research
 from agents.strategyAgent import run_strategy
 from agents.algoAgent import run_algo
 from agents.tradingAgent import run_trading
+from agents.autonomousAgent import run_autonomous
 
 from execution.nodes import discard, execute, no_pending, propose
 from graphs.nodes import clarify, parse_intent, respond, route_intent
@@ -19,7 +20,8 @@ SPECIALISTS = {
     "research": run_research,
     "strategy": run_strategy,
     "algo": run_algo,
-    "trading": run_trading
+    "trading": run_trading,
+    "agents": run_autonomous,
 }
 TERMINAL = ("clarify", "respond", "propose", "execute", "discard", "no_pending")
 

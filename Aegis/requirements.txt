@@ -12,3 +12,4 @@ langchain-google-genai>=1.0.0
 langgraph>=0.1.0
 googlesearch-python>=1.2.3
 duckduckgo-search>=5.0.0
+pymongo[srv]>=4.0.0

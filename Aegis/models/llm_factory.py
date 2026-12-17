@@ -36,7 +36,7 @@ def get_llm(temperature=0.1, model: str = None):
     if provider == "gemini":
         if not gemini_key:
             raise ValueError("GEMINI_API_KEY is required for Gemini models.")
-        model_name = req_model or "gemini-2.5-flash"
+        model_name = req_model or "gemini-3.5-flash-lite"
         return ChatGoogleGenerativeAI(
             model=model_name,
             temperature=temperature,
