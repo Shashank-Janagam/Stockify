@@ -1,4 +1,4 @@
-import { GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut } from "firebase/auth"
+import { GoogleAuthProvider, signInWithPopup, signInWithCredential, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "firebase/auth"
 import { fetchSignInMethodsForEmail } from "firebase/auth";
 import {auth} from "../firebase";
 
@@ -6,6 +6,10 @@ import {auth} from "../firebase";
 export async function loginWithGoogle(){
     const provider=new GoogleAuthProvider();
     return await  signInWithPopup(auth,provider);
+}
+export async function loginWithGoogleCredential(idToken: string) {
+    const credential = GoogleAuthProvider.credential(idToken);
+    return await signInWithCredential(auth, credential);
 }
 export async function checkEmailExists(email:string):Promise<boolean>{
     const methods=await fetchSignInMethodsForEmail(auth,email);

@@ -1,0 +1,7 @@
+metric,before,after,denominator
+Validation contract,33,40,40
+Backtest contract,32,40,40
+Exact signal vectors,8,32,32
+Paper decisions with oracle signals,4,32,32
+Paper decisions with engine signals,4,32,32
+Silent rule alterations,11,0,40

@@ -54,6 +54,17 @@ router.post("/sell", requireAuth, async (req, res) => {
 
     await client.query("BEGIN");
 
+    try {
+      await client.query(`
+        ALTER TABLE sim_positions ADD COLUMN IF NOT EXISTS quantity NUMERIC(15, 2) DEFAULT 0;
+        ALTER TABLE sim_positions ADD COLUMN IF NOT EXISTS average_price NUMERIC(15, 2) DEFAULT 0;
+        ALTER TABLE sim_positions ADD COLUMN IF NOT EXISTS product_type VARCHAR(20) DEFAULT 'Delivery';
+        ALTER TABLE sim_positions ADD COLUMN IF NOT EXISTS replay_session_id INT;
+        ALTER TABLE sim_positions ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
+        ALTER TABLE sim_positions ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
+      `);
+    } catch (_) {}
+
     // ── Fetch session-scoped position ──
     const posRes = await client.query(
       `SELECT id, quantity, average_price

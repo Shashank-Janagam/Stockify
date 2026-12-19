@@ -4,12 +4,136 @@ import requireAuth from "../../Middleware/requireAuth.js";
 
 const router = express.Router();
 
+let tablesInitialized = false;
+
+// Auto-create replay tables if they do not exist
+export async function initReplayTables() {
+  if (tablesInitialized) return;
+  try {
+    await db.query(`
+      CREATE TABLE IF NOT EXISTS replay_sessions (
+        id SERIAL PRIMARY KEY,
+        user_id INT NOT NULL,
+        symbol VARCHAR(50) NOT NULL,
+        replay_date VARCHAR(20) NOT NULL,
+        interval_used VARCHAR(10) DEFAULT '1m',
+        initial_capital NUMERIC(15, 2) DEFAULT 100000,
+        current_cash NUMERIC(15, 2) DEFAULT 100000,
+        status VARCHAR(20) DEFAULT 'RUNNING',
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+        completed_at TIMESTAMP WITH TIME ZONE
+      );
+
+      CREATE TABLE IF NOT EXISTS sim_orders (
+        id SERIAL PRIMARY KEY,
+        user_id INT NOT NULL,
+        stock_id INT NOT NULL,
+        side VARCHAR(10) NOT NULL,
+        order_type VARCHAR(20) DEFAULT 'MARKET',
+        quantity NUMERIC(15, 2) NOT NULL,
+        price NUMERIC(15, 2),
+        status VARCHAR(20) DEFAULT 'EXECUTED',
+        executed_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+        updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+        sell_type VARCHAR(20) DEFAULT 'Delivery',
+        category VARCHAR(50) DEFAULT 'REGULAR',
+        replay_session_id INT REFERENCES replay_sessions(id) ON DELETE CASCADE
+      );
+
+      CREATE TABLE IF NOT EXISTS sim_trades (
+        id SERIAL PRIMARY KEY,
+        order_id INT,
+        user_id INT NOT NULL,
+        stock_id INT NOT NULL,
+        side VARCHAR(10) NOT NULL,
+        quantity NUMERIC(15, 2) NOT NULL,
+        price NUMERIC(15, 2) NOT NULL,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+        replay_session_id INT REFERENCES replay_sessions(id) ON DELETE CASCADE
+      );
+
+      CREATE TABLE IF NOT EXISTS sim_positions (
+        id SERIAL PRIMARY KEY,
+        user_id INT NOT NULL,
+        stock_id INT NOT NULL,
+        quantity NUMERIC(15, 2) NOT NULL DEFAULT 0,
+        average_price NUMERIC(15, 2) NOT NULL DEFAULT 0,
+        product_type VARCHAR(20) DEFAULT 'Delivery',
+        replay_session_id INT REFERENCES replay_sessions(id) ON DELETE CASCADE,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+        updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+      );
+
+      -- Ensure columns exist in case tables existed prior with different column names
+      ALTER TABLE sim_positions ADD COLUMN IF NOT EXISTS quantity NUMERIC(15, 2) DEFAULT 0;
+      ALTER TABLE sim_positions ADD COLUMN IF NOT EXISTS average_price NUMERIC(15, 2) DEFAULT 0;
+      ALTER TABLE sim_positions ADD COLUMN IF NOT EXISTS product_type VARCHAR(20) DEFAULT 'Delivery';
+      ALTER TABLE sim_positions ADD COLUMN IF NOT EXISTS replay_session_id INT;
+      ALTER TABLE sim_positions ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
+      ALTER TABLE sim_positions ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
+
+      ALTER TABLE sim_orders ADD COLUMN IF NOT EXISTS user_id INT;
+      ALTER TABLE sim_orders ADD COLUMN IF NOT EXISTS stock_id INT;
+      ALTER TABLE sim_orders ADD COLUMN IF NOT EXISTS side VARCHAR(10);
+      ALTER TABLE sim_orders ADD COLUMN IF NOT EXISTS order_type VARCHAR(20) DEFAULT 'MARKET';
+      ALTER TABLE sim_orders ADD COLUMN IF NOT EXISTS quantity NUMERIC(15, 2);
+      ALTER TABLE sim_orders ADD COLUMN IF NOT EXISTS price NUMERIC(15, 2);
+      ALTER TABLE sim_orders ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'EXECUTED';
+      ALTER TABLE sim_orders ADD COLUMN IF NOT EXISTS executed_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
+      ALTER TABLE sim_orders ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
+      ALTER TABLE sim_orders ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
+      ALTER TABLE sim_orders ADD COLUMN IF NOT EXISTS sell_type VARCHAR(20) DEFAULT 'Delivery';
+      ALTER TABLE sim_orders ADD COLUMN IF NOT EXISTS category VARCHAR(50) DEFAULT 'REGULAR';
+      ALTER TABLE sim_orders ADD COLUMN IF NOT EXISTS replay_session_id INT;
+
+      ALTER TABLE sim_trades ADD COLUMN IF NOT EXISTS order_id INT;
+      ALTER TABLE sim_trades ADD COLUMN IF NOT EXISTS user_id INT;
+      ALTER TABLE sim_trades ADD COLUMN IF NOT EXISTS stock_id INT;
+      ALTER TABLE sim_trades ADD COLUMN IF NOT EXISTS side VARCHAR(10);
+      ALTER TABLE sim_trades ADD COLUMN IF NOT EXISTS quantity NUMERIC(15, 2);
+      ALTER TABLE sim_trades ADD COLUMN IF NOT EXISTS price NUMERIC(15, 2);
+      ALTER TABLE sim_trades ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
+      ALTER TABLE sim_trades ADD COLUMN IF NOT EXISTS replay_session_id INT;
+
+      ALTER TABLE replay_sessions ADD COLUMN IF NOT EXISTS user_id INT;
+      ALTER TABLE replay_sessions ADD COLUMN IF NOT EXISTS symbol VARCHAR(50);
+      ALTER TABLE replay_sessions ADD COLUMN IF NOT EXISTS replay_date VARCHAR(20);
+      ALTER TABLE replay_sessions ADD COLUMN IF NOT EXISTS interval_used VARCHAR(10) DEFAULT '1m';
+      ALTER TABLE replay_sessions ADD COLUMN IF NOT EXISTS initial_capital NUMERIC(15, 2) DEFAULT 100000;
+      ALTER TABLE replay_sessions ADD COLUMN IF NOT EXISTS current_cash NUMERIC(15, 2) DEFAULT 100000;
+      ALTER TABLE replay_sessions ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'RUNNING';
+      ALTER TABLE replay_sessions ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
+      ALTER TABLE replay_sessions ADD COLUMN IF NOT EXISTS completed_at TIMESTAMP WITH TIME ZONE;
+    `);
+
+    // Ensure unique constraint exists for ON CONFLICT in simBuyStock
+    try {
+      await db.query(`
+        ALTER TABLE sim_positions 
+        ADD CONSTRAINT uq_sim_positions UNIQUE (user_id, stock_id, product_type, replay_session_id)
+      `);
+    } catch (_) {
+      // Constraint already exists, ignore
+    }
+
+    tablesInitialized = true;
+    console.log("✅ Replay simulation tables and schema columns initialized successfully.");
+  } catch (err) {
+    console.error("⚠️ Failed to initialize replay tables:", err.message);
+  }
+}
+
+// Initialize tables immediately
+initReplayTables().catch(() => {});
+
 // ─────────────────────────────────────────────────────────────
 // POST /api/replay/sessions
 // Create a brand-new replay session with its own isolated wallet.
 // ─────────────────────────────────────────────────────────────
 router.post("/sessions", requireAuth, async (req, res) => {
   try {
+    await initReplayTables();
     const { uid } = req.user;
     const { symbol, replay_date, interval_used = "1m", initial_capital = 100000 } = req.body;
 

@@ -1,5 +1,5 @@
 import "../../Styles/orderPanel.css";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useContext } from "react";
 import { AuthContext } from "../../auth/AuthProvider";
 const imageinvest = "https://mystockifyassets.blob.core.windows.net/assets/imageinv.png";
@@ -29,6 +29,9 @@ type OrderPanelProps = {
   isSimulation?: boolean;
   simulatedTime?: number | null;
   replaySessionId?: number | null;
+  initialTab?: "BUY" | "SELL";
+  initialMode?: "Delivery" | "Intraday";
+  initialQty?: number | string;
 };
 
 type Balance = {
@@ -63,10 +66,13 @@ export default function OrderPanel({
   isSimulation = false,
   simulatedTime = null,
   replaySessionId = null,
+  initialTab = "BUY",
+  initialMode = "Delivery",
+  initialQty = "",
 }: OrderPanelProps) {
-  const [tab, setTab] = useState<"BUY" | "SELL">("BUY");
-  const [mode, setMode] = useState<"Delivery" | "Intraday">("Delivery");
-  const [qty, setQty] = useState<string>("");
+  const [tab, setTab] = useState<"BUY" | "SELL">(initialTab);
+  const [mode, setMode] = useState<"Delivery" | "Intraday">(initialMode);
+  const [qty, setQty] = useState<string>(initialQty !== "" && initialQty != null ? String(initialQty) : "");
   const currentAvailable = mode === "Delivery" ? deliveryQty : intradayQty;
   const [approxReq, setApprox] = useState<number>(0);
   const [slEnabled, setSlEnabled] = useState(false);
@@ -79,6 +85,9 @@ export default function OrderPanel({
 
   const [showAddMoney, setShowAddMoney] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [orderFeedback, setOrderFeedback] = useState<{ type: "pending" | "success" | "error"; text: string } | null>(null);
+  const inFlightRef = useRef(false);
+  const pendingKeyRef = useRef<string | null>(null);
   const { user } = useContext(AuthContext);
   const [token, setToken] = useState<string | null>(null);
   const [balance, setBalance] = useState<Balance | null>(null);
@@ -89,8 +98,16 @@ export default function OrderPanel({
 
   const HOST_ADDR = HOST;
 
-  async function placeOrder() {
-    if (!user || !token) return;
+  useEffect(() => {
+    pendingKeyRef.current = null;
+  }, [symbol, tab, qty]);
+
+  async function submitManualOrder(side: "BUY" | "SELL") {
+    if (!user || !token || inFlightRef.current) return;
+    inFlightRef.current = true;
+    setOrderFeedback(null);
+    let clearPendingKey = false;
+
     try {
       setLoading(true);
       const finalQty = parseInt(qty, 10);
@@ -102,16 +119,27 @@ export default function OrderPanel({
       const val = Number(slValue) || 0;
       let finalSlPrice = 0;
       if (slEnabled && val > 0) {
-        finalSlPrice = slType === "PRICE" ? val : price * (1 + val / 100);
+        finalSlPrice = slType === "PRICE"
+          ? val
+          : (side === "BUY" ? price * (1 + val / 100) : price * (1 - val / 100));
       }
 
-      const endpoint = isSimulation ? "/api/simulation/buy" : "/api/orderExecution/buy";
+      const idempotencyKey =
+        pendingKeyRef.current ||
+        `manual_${typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}_${Math.random().toString(36).slice(2)}`}`;
+      pendingKeyRef.current = idempotencyKey;
+
+      const endpoint = isSimulation
+        ? (side === "BUY" ? "/api/simulation/buy" : "/api/simulation/sell")
+        : (side === "BUY" ? "/api/orderExecution/buy" : "/api/sellstock/sell");
+
       const payload: any = {
         symbol,
         quantity: finalQty,
         sl_enabled: slEnabled,
         sl_price: Number(finalSlPrice.toFixed(2)),
         product_type: mode,
+        idempotency_key: idempotencyKey,
       };
       if (isSimulation) {
         payload.simulated_price = price;
@@ -122,18 +150,37 @@ export default function OrderPanel({
       const res = await fetch(`${HOST_ADDR}${endpoint}`, {
         method: "POST",
         credentials: "include",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "X-Idempotency-Key": idempotencyKey,
+        },
         body: JSON.stringify(payload),
       });
 
       const data = await res.json();
+      // Server returned a definitive HTTP response (success or validation error); safe to clear key
+      clearPendingKey = true;
+
       if (!res.ok) throw new Error(data.error || "Order failed");
       console.log("Order placed:", data);
-      if (isSimulation && data.status === "EXECUTED") {
+
+      const backendStatus = String(data.status || "PENDING").toUpperCase();
+      if (backendStatus === "EXECUTED") {
+        setOrderFeedback({ type: "success", text: `${side} order executed for ${finalQty} ${symbol}` });
+      } else if (backendStatus === "PENDING") {
+        setOrderFeedback({
+          type: "pending",
+          text: `${side} order queued (PENDING)${data.orderId ? ` #${data.orderId}` : ""}`,
+        });
+      } else {
+        setOrderFeedback({ type: "error", text: `Order ${backendStatus}` });
+      }
+
+      if (isSimulation && backendStatus === "EXECUTED") {
         window.dispatchEvent(
           new CustomEvent("STOCKIFY_ORDER_EXECUTED", {
             detail: {
-              side: "BUY",
+              side,
               symbol,
               stockName: companyName || symbol,
               quantity: finalQty,
@@ -144,81 +191,30 @@ export default function OrderPanel({
           })
         );
       }
-    } catch (err) {
-      console.error("Failed to place order", err);
-    } finally {
-      setLoading(false);
       setQty("");
+    } catch (err: any) {
+      console.error("Failed to place order", err);
+      const msg = err?.message || "Failed to place order";
+      setOrderFeedback({ type: "error", text: msg });
+      alert(msg);
+    } finally {
+      if (clearPendingKey) {
+        pendingKeyRef.current = null;
+      }
+      inFlightRef.current = false;
+      setLoading(false);
       rerefresh();
       setTimeout(rerefresh, 600);
       setTimeout(rerefresh, 1800);
     }
   }
 
+  async function placeOrder() {
+    await submitManualOrder("BUY");
+  }
+
   async function sellShares() {
-    if (!user || !token) return;
-    try {
-      setLoading(true);
-      const finalQty = parseInt(qty, 10);
-      if (isNaN(finalQty) || finalQty <= 0) {
-        alert("Enter a valid quantity");
-        return;
-      }
-
-      const val = Number(slValue) || 0;
-      let finalSlPrice = 0;
-      if (slEnabled && val > 0) {
-        finalSlPrice = slType === "PRICE" ? val : price * (1 - val / 100);
-      }
-
-      const endpoint = isSimulation ? "/api/simulation/sell" : "/api/sellstock/sell";
-      const payload: any = {
-        symbol,
-        quantity: finalQty,
-        sl_enabled: slEnabled,
-        sl_price: Number(finalSlPrice.toFixed(2)),
-        product_type: mode,
-      };
-      if (isSimulation) {
-        payload.simulated_price = price;
-        payload.simulated_time = simulatedTime;
-        payload.replay_session_id = replaySessionId;
-      }
-
-      const res = await fetch(`${HOST_ADDR}${endpoint}`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Order failed");
-      console.log("Order placed:", data);
-      if (isSimulation && data.status === "EXECUTED") {
-        window.dispatchEvent(
-          new CustomEvent("STOCKIFY_ORDER_EXECUTED", {
-            detail: {
-              side: "SELL",
-              symbol,
-              stockName: companyName || symbol,
-              quantity: finalQty,
-              price,
-              orderType: "Market",
-              orderId: data.orderId,
-            },
-          })
-        );
-      }
-    } catch (err) {
-      console.error("Failed to place order", err);
-    } finally {
-      setLoading(false);
-      setQty("");
-      rerefresh();
-      setTimeout(rerefresh, 600);
-      setTimeout(rerefresh, 1800);
-    }
+    await submitManualOrder("SELL");
   }
 
   useEffect(() => {
@@ -421,12 +417,6 @@ export default function OrderPanel({
                     <span className="label">Delivery</span>
                     <span className="val">{deliveryQty}</span>
                   </div>
-                </div>
-                <div className="holding-status-bar">
-                  <span className="mode-tag">{mode} Available</span>
-                  <span className={`avail-val ${currentAvailable > 0 ? "pos" : ""}`}>
-                    {currentAvailable} shares
-                  </span>
                 </div>
               </div>
 
@@ -671,6 +661,32 @@ export default function OrderPanel({
               </>
             )}
           </div>
+
+          {orderFeedback && (
+            <div
+              style={{
+                fontSize: "12px",
+                fontWeight: 600,
+                padding: "7px 10px",
+                borderRadius: "8px",
+                marginBottom: "8px",
+                background:
+                  orderFeedback.type === "success"
+                    ? "rgba(16, 185, 129, 0.12)"
+                    : orderFeedback.type === "pending"
+                      ? "rgba(245, 158, 11, 0.12)"
+                      : "rgba(239, 68, 68, 0.12)",
+                color:
+                  orderFeedback.type === "success"
+                    ? "#059669"
+                    : orderFeedback.type === "pending"
+                      ? "#d97706"
+                      : "#dc2626",
+              }}
+            >
+              {orderFeedback.text}
+            </div>
+          )}
 
           <button
             className={`cta-button ${isBuy ? 'buy-mode' : 'sell-mode'}`}

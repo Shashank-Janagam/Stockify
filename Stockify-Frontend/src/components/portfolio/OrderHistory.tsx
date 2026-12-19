@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useContext, useRef, useCallback } from "react";
 import { AuthContext } from "../../auth/AuthProvider";
+import { formatToIST } from "../../utils/dateUtils";
 import "../../Styles/OrderHistory.css";
 
 /* ─── Types ─── */
@@ -47,15 +48,8 @@ const HOST = import.meta.env.VITE_HOST_ADDRESS || "";
 const fmt = (n: number | null | undefined, decimals = 2) =>
   n == null ? "—" : `₹${n.toLocaleString("en-IN", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
 
-// Strip Z/offset so JS doesn't convert the already-IST timestamp from the DB
-const fmtDate = (d: string | null | undefined) => {
-  if (!d) return "—";
-  const clean = d.replace(/Z$/, "").replace(/[+-]\d{2}:\d{2}$/, "");
-  return new Date(clean).toLocaleString("en-IN", {
-    day: "numeric", month: "short", year: "numeric",
-    hour: "2-digit", minute: "2-digit",
-  });
-};
+// Format timestamp using unified IST formatter
+const fmtDate = (d: string | null | undefined) => formatToIST(d);
 
 /* ═══════════════════════════════════════════
    SKELETON

@@ -26,7 +26,10 @@ function getLast7Weekdays(): { label: string; value: string }[] {
   while (days.length < 7) {
     const dow = d.getDay();
     if (dow !== 0 && dow !== 6) { // Skip Saturday(6) and Sunday(0)
-      const val = d.toISOString().split('T')[0];
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const dayNum = String(d.getDate()).padStart(2, '0');
+      const val = `${y}-${m}-${dayNum}`;
       const label = d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
       days.push({ value: val, label });
     }

@@ -148,6 +148,23 @@ router.post("/follow", requireAuth, async (req, res) => {
   }
 });
 
+// ── GET FOLLOWED STOCKS (WATCHLIST) ──
+router.get("/followed", requireAuth, async (req, res) => {
+  try {
+    const userId = req.user.uid;
+    const dbMongo = getDb();
+    const users = dbMongo.collection("users");
+    const user = await users.findOne({ _id: userId }, { projection: { followedStocks: 1 } });
+    res.json({
+      success: true,
+      followedStocks: user?.followedStocks || [],
+    });
+  } catch (err) {
+    console.error("Get followed stocks error:", err);
+    res.status(500).json({ error: "Failed to fetch followed stocks" });
+  }
+});
+
 // ── CHECK FOLLOW STATUS ──
 router.get("/follow/check", requireAuth, async (req, res) => {
   try {

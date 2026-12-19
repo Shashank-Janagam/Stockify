@@ -1,0 +1,2476 @@
+{
+  "case": {
+    "id": "S33",
+    "category": "ambiguity",
+    "prompt": "Create a profitable strategy.",
+    "expected": {
+      "name": "Fixture",
+      "tickers": [
+        "TCS.NS"
+      ],
+      "capital": 100000,
+      "timeframe": "1D",
+      "startDate": "2026-01-01",
+      "endDate": "2026-10-07",
+      "buyDsl": {},
+      "sellDsl": {},
+      "stopLossType": "none",
+      "stopLossPct": 0
+    },
+    "expect_rejection": true
+  },
+  "expectation": {
+    "reject": true
+  },
+  "llm_calls": 0,
+  "provider_tokens": null,
+  "validation_error": {
+    "type": "ValueError",
+    "message": "Each AND/OR group needs at least one valid condition"
+  },
+  "normalized": {
+    "buy": {
+      "operator": "AND",
+      "conditions": [
+        {
+          "indicator": "EMA",
+          "params": {
+            "period": 20
+          },
+          "comparison": ">",
+          "value": {
+            "indicator": "EMA",
+            "params": {
+              "period": 50
+            }
+          }
+        }
+      ]
+    },
+    "sell": {
+      "operator": "OR",
+      "conditions": [
+        {
+          "indicator": "EMA",
+          "params": {
+            "period": 20
+          },
+          "comparison": "<",
+          "value": {
+            "indicator": "EMA",
+            "params": {
+              "period": 50
+            }
+          }
+        }
+      ]
+    }
+  },
+  "actual_signals": {
+    "buy": [
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "sell": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "backtest": {
+    "success": true,
+    "portfolio_summary": {
+      "tickers": "TCS.NS",
+      "trades": 6,
+      "initial_capital": 100000.0,
+      "final_capital": 46859.46,
+      "total_pnl": -53140.54,
+      "roi": -53.14,
+      "max_drawdown": -56.7
+    },
+    "stock_reports": [
+      {
+        "ticker": "TCS.NS",
+        "summary": {
+          "trades": 6,
+          "initial_capital": 100000.0,
+          "final_capital": 46859.46,
+          "total_pnl": -53140.54,
+          "roi": -53.14,
+          "max_drawdown": -56.7
+        },
+        "trade_log": [
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-01-02 00:00:00",
+            "price": 103.62,
+            "shares": 965,
+            "cost": 99996.3,
+            "reason": "EMA(period=20)=101.06 > EMA(period=50)=100.91"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-01-30 00:00:00",
+            "price": 94.32,
+            "shares": 965,
+            "pnl": -8975.93,
+            "capital": 91024.07,
+            "reason": "EMA(period=20)=104.09 < EMA(period=50)=104.23"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-02-27 00:00:00",
+            "price": 108.25,
+            "shares": 840,
+            "cost": 90927.6,
+            "reason": "EMA(period=20)=98.93 > EMA(period=50)=98.83"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-03-23 00:00:00",
+            "price": 96.92,
+            "shares": 840,
+            "pnl": -9510.85,
+            "capital": 81513.23,
+            "reason": "EMA(period=20)=101.88 < EMA(period=50)=102.14"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-04-15 00:00:00",
+            "price": 104.68,
+            "shares": 778,
+            "cost": 81437.25,
+            "reason": "EMA(period=20)=98.49 > EMA(period=50)=98.27"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-05-10 00:00:00",
+            "price": 91.66,
+            "shares": 778,
+            "pnl": -10128.02,
+            "capital": 71385.21,
+            "reason": "EMA(period=20)=101.72 < EMA(period=50)=102.07"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-06-05 00:00:00",
+            "price": 110.49,
+            "shares": 646,
+            "cost": 71378.4,
+            "reason": "EMA(period=20)=98.36 > EMA(period=50)=98.08"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-07-01 00:00:00",
+            "price": 90.91,
+            "shares": 646,
+            "pnl": -12647.51,
+            "capital": 58737.7,
+            "reason": "EMA(period=20)=102.09 < EMA(period=50)=102.27"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-07-27 00:00:00",
+            "price": 106.48,
+            "shares": 551,
+            "cost": 58671.63,
+            "reason": "EMA(period=20)=98.17 > EMA(period=50)=98.08"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-08-21 00:00:00",
+            "price": 97.26,
+            "shares": 551,
+            "pnl": -5079.94,
+            "capital": 53657.76,
+            "reason": "EMA(period=20)=101.75 < EMA(period=50)=101.95"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-09-12 00:00:00",
+            "price": 104.36,
+            "shares": 514,
+            "cost": 53641.3,
+            "reason": "EMA(period=20)=98.14 > EMA(period=50)=98.11"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "AUTO_CLOSE",
+            "date": "2026-10-07 00:00:00",
+            "price": 91.13,
+            "shares": 514,
+            "pnl": -6798.31,
+            "capital": 46859.46,
+            "reason": "Backtest Period Ended"
+          }
+        ],
+        "price_history": [
+          {
+            "date": "2026-01-01 00:00:00",
+            "price": 100.79,
+            "EMA_period20": 100.79,
+            "EMA_period50": 100.79
+          },
+          {
+            "date": "2026-01-02 00:00:00",
+            "price": 103.62,
+            "EMA_period20": 101.06,
+            "EMA_period50": 100.91
+          },
+          {
+            "date": "2026-01-03 00:00:00",
+            "price": 105.67,
+            "EMA_period20": 101.5,
+            "EMA_period50": 101.09
+          },
+          {
+            "date": "2026-01-04 00:00:00",
+            "price": 108.17,
+            "EMA_period20": 102.14,
+            "EMA_period50": 101.37
+          },
+          {
+            "date": "2026-01-05 00:00:00",
+            "price": 110.4,
+            "EMA_period20": 102.92,
+            "EMA_period50": 101.72
+          },
+          {
+            "date": "2026-01-06 00:00:00",
+            "price": 110.91,
+            "EMA_period20": 103.68,
+            "EMA_period50": 102.08
+          },
+          {
+            "date": "2026-01-07 00:00:00",
+            "price": 111.71,
+            "EMA_period20": 104.45,
+            "EMA_period50": 102.46
+          },
+          {
+            "date": "2026-01-08 00:00:00",
+            "price": 111.84,
+            "EMA_period20": 105.15,
+            "EMA_period50": 102.83
+          },
+          {
+            "date": "2026-01-09 00:00:00",
+            "price": 112.13,
+            "EMA_period20": 105.82,
+            "EMA_period50": 103.19
+          },
+          {
+            "date": "2026-01-10 00:00:00",
+            "price": 110.16,
+            "EMA_period20": 106.23,
+            "EMA_period50": 103.47
+          },
+          {
+            "date": "2026-01-11 00:00:00",
+            "price": 110.01,
+            "EMA_period20": 106.59,
+            "EMA_period50": 103.72
+          },
+          {
+            "date": "2026-01-12 00:00:00",
+            "price": 107.73,
+            "EMA_period20": 106.7,
+            "EMA_period50": 103.88
+          },
+          {
+            "date": "2026-01-13 00:00:00",
+            "price": 107.56,
+            "EMA_period20": 106.78,
+            "EMA_period50": 104.03
+          },
+          {
+            "date": "2026-01-14 00:00:00",
+            "price": 106.34,
+            "EMA_period20": 106.74,
+            "EMA_period50": 104.12
+          },
+          {
+            "date": "2026-01-15 00:00:00",
+            "price": 106.01,
+            "EMA_period20": 106.67,
+            "EMA_period50": 104.19
+          },
+          {
+            "date": "2026-01-16 00:00:00",
+            "price": 105.49,
+            "EMA_period20": 106.56,
+            "EMA_period50": 104.24
+          },
+          {
+            "date": "2026-01-17 00:00:00",
+            "price": 105.7,
+            "EMA_period20": 106.48,
+            "EMA_period50": 104.3
+          },
+          {
+            "date": "2026-01-18 00:00:00",
+            "price": 106.76,
+            "EMA_period20": 106.5,
+            "EMA_period50": 104.4
+          },
+          {
+            "date": "2026-01-19 00:00:00",
+            "price": 107.58,
+            "EMA_period20": 106.61,
+            "EMA_period50": 104.52
+          },
+          {
+            "date": "2026-01-20 00:00:00",
+            "price": 108.08,
+            "EMA_period20": 106.75,
+            "EMA_period50": 104.66
+          },
+          {
+            "date": "2026-01-21 00:00:00",
+            "price": 108.53,
+            "EMA_period20": 106.92,
+            "EMA_period50": 104.81
+          },
+          {
+            "date": "2026-01-22 00:00:00",
+            "price": 108.56,
+            "EMA_period20": 107.07,
+            "EMA_period50": 104.96
+          },
+          {
+            "date": "2026-01-23 00:00:00",
+            "price": 107.83,
+            "EMA_period20": 107.14,
+            "EMA_period50": 105.07
+          },
+          {
+            "date": "2026-01-24 00:00:00",
+            "price": 107.09,
+            "EMA_period20": 107.14,
+            "EMA_period50": 105.15
+          },
+          {
+            "date": "2026-01-25 00:00:00",
+            "price": 107.12,
+            "EMA_period20": 107.14,
+            "EMA_period50": 105.23
+          },
+          {
+            "date": "2026-01-26 00:00:00",
+            "price": 104.79,
+            "EMA_period20": 106.91,
+            "EMA_period50": 105.21
+          },
+          {
+            "date": "2026-01-27 00:00:00",
+            "price": 102.95,
+            "EMA_period20": 106.54,
+            "EMA_period50": 105.12
+          },
+          {
+            "date": "2026-01-28 00:00:00",
+            "price": 100.28,
+            "EMA_period20": 105.94,
+            "EMA_period50": 104.93
+          },
+          {
+            "date": "2026-01-29 00:00:00",
+            "price": 97.27,
+            "EMA_period20": 105.12,
+            "EMA_period50": 104.63
+          },
+          {
+            "date": "2026-01-30 00:00:00",
+            "price": 94.32,
+            "EMA_period20": 104.09,
+            "EMA_period50": 104.23
+          },
+          {
+            "date": "2026-01-31 00:00:00",
+            "price": 91.16,
+            "EMA_period20": 102.86,
+            "EMA_period50": 103.72
+          },
+          {
+            "date": "2026-02-01 00:00:00",
+            "price": 89.41,
+            "EMA_period20": 101.58,
+            "EMA_period50": 103.15
+          },
+          {
+            "date": "2026-02-02 00:00:00",
+            "price": 87.69,
+            "EMA_period20": 100.25,
+            "EMA_period50": 102.55
+          },
+          {
+            "date": "2026-02-03 00:00:00",
+            "price": 85.61,
+            "EMA_period20": 98.86,
+            "EMA_period50": 101.88
+          },
+          {
+            "date": "2026-02-04 00:00:00",
+            "price": 86.16,
+            "EMA_period20": 97.65,
+            "EMA_period50": 101.27
+          },
+          {
+            "date": "2026-02-05 00:00:00",
+            "price": 85.81,
+            "EMA_period20": 96.52,
+            "EMA_period50": 100.66
+          },
+          {
+            "date": "2026-02-06 00:00:00",
+            "price": 86.68,
+            "EMA_period20": 95.58,
+            "EMA_period50": 100.11
+          },
+          {
+            "date": "2026-02-07 00:00:00",
+            "price": 88.64,
+            "EMA_period20": 94.92,
+            "EMA_period50": 99.66
+          },
+          {
+            "date": "2026-02-08 00:00:00",
+            "price": 89.44,
+            "EMA_period20": 94.4,
+            "EMA_period50": 99.26
+          },
+          {
+            "date": "2026-02-09 00:00:00",
+            "price": 91.98,
+            "EMA_period20": 94.17,
+            "EMA_period50": 98.98
+          },
+          {
+            "date": "2026-02-10 00:00:00",
+            "price": 92.89,
+            "EMA_period20": 94.05,
+            "EMA_period50": 98.74
+          },
+          {
+            "date": "2026-02-11 00:00:00",
+            "price": 94.3,
+            "EMA_period20": 94.07,
+            "EMA_period50": 98.56
+          },
+          {
+            "date": "2026-02-12 00:00:00",
+            "price": 95.08,
+            "EMA_period20": 94.17,
+            "EMA_period50": 98.43
+          },
+          {
+            "date": "2026-02-13 00:00:00",
+            "price": 95.87,
+            "EMA_period20": 94.33,
+            "EMA_period50": 98.33
+          },
+          {
+            "date": "2026-02-14 00:00:00",
+            "price": 95.93,
+            "EMA_period20": 94.48,
+            "EMA_period50": 98.23
+          },
+          {
+            "date": "2026-02-15 00:00:00",
+            "price": 96.06,
+            "EMA_period20": 94.63,
+            "EMA_period50": 98.15
+          },
+          {
+            "date": "2026-02-16 00:00:00",
+            "price": 96.17,
+            "EMA_period20": 94.78,
+            "EMA_period50": 98.07
+          },
+          {
+            "date": "2026-02-17 00:00:00",
+            "price": 96.57,
+            "EMA_period20": 94.95,
+            "EMA_period50": 98.01
+          },
+          {
+            "date": "2026-02-18 00:00:00",
+            "price": 95.43,
+            "EMA_period20": 95.0,
+            "EMA_period50": 97.91
+          },
+          {
+            "date": "2026-02-19 00:00:00",
+            "price": 95.66,
+            "EMA_period20": 95.06,
+            "EMA_period50": 97.82
+          },
+          {
+            "date": "2026-02-20 00:00:00",
+            "price": 96.13,
+            "EMA_period20": 95.16,
+            "EMA_period50": 97.76
+          },
+          {
+            "date": "2026-02-21 00:00:00",
+            "price": 96.44,
+            "EMA_period20": 95.28,
+            "EMA_period50": 97.7
+          },
+          {
+            "date": "2026-02-22 00:00:00",
+            "price": 97.01,
+            "EMA_period20": 95.45,
+            "EMA_period50": 97.68
+          },
+          {
+            "date": "2026-02-23 00:00:00",
+            "price": 99.59,
+            "EMA_period20": 95.84,
+            "EMA_period50": 97.75
+          },
+          {
+            "date": "2026-02-24 00:00:00",
+            "price": 101.88,
+            "EMA_period20": 96.42,
+            "EMA_period50": 97.91
+          },
+          {
+            "date": "2026-02-25 00:00:00",
+            "price": 103.59,
+            "EMA_period20": 97.1,
+            "EMA_period50": 98.14
+          },
+          {
+            "date": "2026-02-26 00:00:00",
+            "price": 106.04,
+            "EMA_period20": 97.95,
+            "EMA_period50": 98.45
+          },
+          {
+            "date": "2026-02-27 00:00:00",
+            "price": 108.25,
+            "EMA_period20": 98.93,
+            "EMA_period50": 98.83
+          },
+          {
+            "date": "2026-02-28 00:00:00",
+            "price": 111.41,
+            "EMA_period20": 100.12,
+            "EMA_period50": 99.32
+          },
+          {
+            "date": "2026-03-01 00:00:00",
+            "price": 114.11,
+            "EMA_period20": 101.45,
+            "EMA_period50": 99.9
+          },
+          {
+            "date": "2026-03-02 00:00:00",
+            "price": 114.16,
+            "EMA_period20": 102.66,
+            "EMA_period50": 100.46
+          },
+          {
+            "date": "2026-03-03 00:00:00",
+            "price": 115.49,
+            "EMA_period20": 103.88,
+            "EMA_period50": 101.05
+          },
+          {
+            "date": "2026-03-04 00:00:00",
+            "price": 115.27,
+            "EMA_period20": 104.97,
+            "EMA_period50": 101.61
+          },
+          {
+            "date": "2026-03-05 00:00:00",
+            "price": 115.31,
+            "EMA_period20": 105.95,
+            "EMA_period50": 102.15
+          },
+          {
+            "date": "2026-03-06 00:00:00",
+            "price": 114.28,
+            "EMA_period20": 106.75,
+            "EMA_period50": 102.62
+          },
+          {
+            "date": "2026-03-07 00:00:00",
+            "price": 112.29,
+            "EMA_period20": 107.27,
+            "EMA_period50": 103.0
+          },
+          {
+            "date": "2026-03-08 00:00:00",
+            "price": 110.03,
+            "EMA_period20": 107.54,
+            "EMA_period50": 103.28
+          },
+          {
+            "date": "2026-03-09 00:00:00",
+            "price": 107.34,
+            "EMA_period20": 107.52,
+            "EMA_period50": 103.44
+          },
+          {
+            "date": "2026-03-10 00:00:00",
+            "price": 106.02,
+            "EMA_period20": 107.37,
+            "EMA_period50": 103.54
+          },
+          {
+            "date": "2026-03-11 00:00:00",
+            "price": 104.28,
+            "EMA_period20": 107.08,
+            "EMA_period50": 103.57
+          },
+          {
+            "date": "2026-03-12 00:00:00",
+            "price": 102.01,
+            "EMA_period20": 106.6,
+            "EMA_period50": 103.51
+          },
+          {
+            "date": "2026-03-13 00:00:00",
+            "price": 100.79,
+            "EMA_period20": 106.04,
+            "EMA_period50": 103.4
+          },
+          {
+            "date": "2026-03-14 00:00:00",
+            "price": 100.08,
+            "EMA_period20": 105.48,
+            "EMA_period50": 103.27
+          },
+          {
+            "date": "2026-03-15 00:00:00",
+            "price": 99.98,
+            "EMA_period20": 104.95,
+            "EMA_period50": 103.14
+          },
+          {
+            "date": "2026-03-16 00:00:00",
+            "price": 99.93,
+            "EMA_period20": 104.47,
+            "EMA_period50": 103.01
+          },
+          {
+            "date": "2026-03-17 00:00:00",
+            "price": 99.51,
+            "EMA_period20": 104.0,
+            "EMA_period50": 102.88
+          },
+          {
+            "date": "2026-03-18 00:00:00",
+            "price": 100.52,
+            "EMA_period20": 103.67,
+            "EMA_period50": 102.78
+          },
+          {
+            "date": "2026-03-19 00:00:00",
+            "price": 99.72,
+            "EMA_period20": 103.29,
+            "EMA_period50": 102.66
+          },
+          {
+            "date": "2026-03-20 00:00:00",
+            "price": 100.85,
+            "EMA_period20": 103.06,
+            "EMA_period50": 102.59
+          },
+          {
+            "date": "2026-03-21 00:00:00",
+            "price": 100.24,
+            "EMA_period20": 102.79,
+            "EMA_period50": 102.5
+          },
+          {
+            "date": "2026-03-22 00:00:00",
+            "price": 98.66,
+            "EMA_period20": 102.4,
+            "EMA_period50": 102.35
+          },
+          {
+            "date": "2026-03-23 00:00:00",
+            "price": 96.92,
+            "EMA_period20": 101.88,
+            "EMA_period50": 102.14
+          },
+          {
+            "date": "2026-03-24 00:00:00",
+            "price": 95.59,
+            "EMA_period20": 101.28,
+            "EMA_period50": 101.88
+          },
+          {
+            "date": "2026-03-25 00:00:00",
+            "price": 94.28,
+            "EMA_period20": 100.61,
+            "EMA_period50": 101.58
+          },
+          {
+            "date": "2026-03-26 00:00:00",
+            "price": 91.17,
+            "EMA_period20": 99.71,
+            "EMA_period50": 101.17
+          },
+          {
+            "date": "2026-03-27 00:00:00",
+            "price": 89.66,
+            "EMA_period20": 98.76,
+            "EMA_period50": 100.72
+          },
+          {
+            "date": "2026-03-28 00:00:00",
+            "price": 87.06,
+            "EMA_period20": 97.64,
+            "EMA_period50": 100.19
+          },
+          {
+            "date": "2026-03-29 00:00:00",
+            "price": 85.27,
+            "EMA_period20": 96.46,
+            "EMA_period50": 99.6
+          },
+          {
+            "date": "2026-03-30 00:00:00",
+            "price": 83.98,
+            "EMA_period20": 95.27,
+            "EMA_period50": 98.99
+          },
+          {
+            "date": "2026-03-31 00:00:00",
+            "price": 84.13,
+            "EMA_period20": 94.21,
+            "EMA_period50": 98.41
+          },
+          {
+            "date": "2026-04-01 00:00:00",
+            "price": 84.71,
+            "EMA_period20": 93.31,
+            "EMA_period50": 97.87
+          },
+          {
+            "date": "2026-04-02 00:00:00",
+            "price": 86.12,
+            "EMA_period20": 92.62,
+            "EMA_period50": 97.41
+          },
+          {
+            "date": "2026-04-03 00:00:00",
+            "price": 87.69,
+            "EMA_period20": 92.15,
+            "EMA_period50": 97.03
+          },
+          {
+            "date": "2026-04-04 00:00:00",
+            "price": 88.76,
+            "EMA_period20": 91.83,
+            "EMA_period50": 96.7
+          },
+          {
+            "date": "2026-04-05 00:00:00",
+            "price": 91.39,
+            "EMA_period20": 91.79,
+            "EMA_period50": 96.49
+          },
+          {
+            "date": "2026-04-06 00:00:00",
+            "price": 93.43,
+            "EMA_period20": 91.94,
+            "EMA_period50": 96.37
+          },
+          {
+            "date": "2026-04-07 00:00:00",
+            "price": 96.86,
+            "EMA_period20": 92.41,
+            "EMA_period50": 96.39
+          },
+          {
+            "date": "2026-04-08 00:00:00",
+            "price": 99.58,
+            "EMA_period20": 93.09,
+            "EMA_period50": 96.52
+          },
+          {
+            "date": "2026-04-09 00:00:00",
+            "price": 100.71,
+            "EMA_period20": 93.82,
+            "EMA_period50": 96.68
+          },
+          {
+            "date": "2026-04-10 00:00:00",
+            "price": 103.28,
+            "EMA_period20": 94.72,
+            "EMA_period50": 96.94
+          },
+          {
+            "date": "2026-04-11 00:00:00",
+            "price": 103.46,
+            "EMA_period20": 95.55,
+            "EMA_period50": 97.2
+          },
+          {
+            "date": "2026-04-12 00:00:00",
+            "price": 104.19,
+            "EMA_period20": 96.38,
+            "EMA_period50": 97.47
+          },
+          {
+            "date": "2026-04-13 00:00:00",
+            "price": 104.26,
+            "EMA_period20": 97.13,
+            "EMA_period50": 97.74
+          },
+          {
+            "date": "2026-04-14 00:00:00",
+            "price": 104.6,
+            "EMA_period20": 97.84,
+            "EMA_period50": 98.01
+          },
+          {
+            "date": "2026-04-15 00:00:00",
+            "price": 104.68,
+            "EMA_period20": 98.49,
+            "EMA_period50": 98.27
+          },
+          {
+            "date": "2026-04-16 00:00:00",
+            "price": 104.28,
+            "EMA_period20": 99.04,
+            "EMA_period50": 98.5
+          },
+          {
+            "date": "2026-04-17 00:00:00",
+            "price": 103.92,
+            "EMA_period20": 99.51,
+            "EMA_period50": 98.72
+          },
+          {
+            "date": "2026-04-18 00:00:00",
+            "price": 103.68,
+            "EMA_period20": 99.9,
+            "EMA_period50": 98.91
+          },
+          {
+            "date": "2026-04-19 00:00:00",
+            "price": 104.57,
+            "EMA_period20": 100.35,
+            "EMA_period50": 99.13
+          },
+          {
+            "date": "2026-04-20 00:00:00",
+            "price": 104.45,
+            "EMA_period20": 100.74,
+            "EMA_period50": 99.34
+          },
+          {
+            "date": "2026-04-21 00:00:00",
+            "price": 106.24,
+            "EMA_period20": 101.26,
+            "EMA_period50": 99.61
+          },
+          {
+            "date": "2026-04-22 00:00:00",
+            "price": 107.76,
+            "EMA_period20": 101.88,
+            "EMA_period50": 99.93
+          },
+          {
+            "date": "2026-04-23 00:00:00",
+            "price": 109.73,
+            "EMA_period20": 102.63,
+            "EMA_period50": 100.32
+          },
+          {
+            "date": "2026-04-24 00:00:00",
+            "price": 111.42,
+            "EMA_period20": 103.47,
+            "EMA_period50": 100.75
+          },
+          {
+            "date": "2026-04-25 00:00:00",
+            "price": 112.96,
+            "EMA_period20": 104.37,
+            "EMA_period50": 101.23
+          },
+          {
+            "date": "2026-04-26 00:00:00",
+            "price": 114.2,
+            "EMA_period20": 105.31,
+            "EMA_period50": 101.74
+          },
+          {
+            "date": "2026-04-27 00:00:00",
+            "price": 114.7,
+            "EMA_period20": 106.2,
+            "EMA_period50": 102.25
+          },
+          {
+            "date": "2026-04-28 00:00:00",
+            "price": 114.87,
+            "EMA_period20": 107.03,
+            "EMA_period50": 102.74
+          },
+          {
+            "date": "2026-04-29 00:00:00",
+            "price": 113.28,
+            "EMA_period20": 107.62,
+            "EMA_period50": 103.15
+          },
+          {
+            "date": "2026-04-30 00:00:00",
+            "price": 113.44,
+            "EMA_period20": 108.18,
+            "EMA_period50": 103.56
+          },
+          {
+            "date": "2026-05-01 00:00:00",
+            "price": 111.59,
+            "EMA_period20": 108.5,
+            "EMA_period50": 103.87
+          },
+          {
+            "date": "2026-05-02 00:00:00",
+            "price": 109.17,
+            "EMA_period20": 108.56,
+            "EMA_period50": 104.08
+          },
+          {
+            "date": "2026-05-03 00:00:00",
+            "price": 105.1,
+            "EMA_period20": 108.23,
+            "EMA_period50": 104.12
+          },
+          {
+            "date": "2026-05-04 00:00:00",
+            "price": 102.59,
+            "EMA_period20": 107.7,
+            "EMA_period50": 104.06
+          },
+          {
+            "date": "2026-05-05 00:00:00",
+            "price": 100.31,
+            "EMA_period20": 106.99,
+            "EMA_period50": 103.91
+          },
+          {
+            "date": "2026-05-06 00:00:00",
+            "price": 97.71,
+            "EMA_period20": 106.11,
+            "EMA_period50": 103.67
+          },
+          {
+            "date": "2026-05-07 00:00:00",
+            "price": 94.53,
+            "EMA_period20": 105.01,
+            "EMA_period50": 103.31
+          },
+          {
+            "date": "2026-05-08 00:00:00",
+            "price": 93.25,
+            "EMA_period20": 103.89,
+            "EMA_period50": 102.92
+          },
+          {
+            "date": "2026-05-09 00:00:00",
+            "price": 92.22,
+            "EMA_period20": 102.78,
+            "EMA_period50": 102.5
+          },
+          {
+            "date": "2026-05-10 00:00:00",
+            "price": 91.66,
+            "EMA_period20": 101.72,
+            "EMA_period50": 102.07
+          },
+          {
+            "date": "2026-05-11 00:00:00",
+            "price": 91.38,
+            "EMA_period20": 100.73,
+            "EMA_period50": 101.65
+          },
+          {
+            "date": "2026-05-12 00:00:00",
+            "price": 92.31,
+            "EMA_period20": 99.93,
+            "EMA_period50": 101.29
+          },
+          {
+            "date": "2026-05-13 00:00:00",
+            "price": 92.56,
+            "EMA_period20": 99.23,
+            "EMA_period50": 100.94
+          },
+          {
+            "date": "2026-05-14 00:00:00",
+            "price": 93.46,
+            "EMA_period20": 98.68,
+            "EMA_period50": 100.65
+          },
+          {
+            "date": "2026-05-15 00:00:00",
+            "price": 94.03,
+            "EMA_period20": 98.24,
+            "EMA_period50": 100.39
+          },
+          {
+            "date": "2026-05-16 00:00:00",
+            "price": 94.09,
+            "EMA_period20": 97.84,
+            "EMA_period50": 100.14
+          },
+          {
+            "date": "2026-05-17 00:00:00",
+            "price": 94.83,
+            "EMA_period20": 97.55,
+            "EMA_period50": 99.94
+          },
+          {
+            "date": "2026-05-18 00:00:00",
+            "price": 94.79,
+            "EMA_period20": 97.29,
+            "EMA_period50": 99.73
+          },
+          {
+            "date": "2026-05-19 00:00:00",
+            "price": 92.89,
+            "EMA_period20": 96.87,
+            "EMA_period50": 99.47
+          },
+          {
+            "date": "2026-05-20 00:00:00",
+            "price": 92.86,
+            "EMA_period20": 96.49,
+            "EMA_period50": 99.21
+          },
+          {
+            "date": "2026-05-21 00:00:00",
+            "price": 92.11,
+            "EMA_period20": 96.07,
+            "EMA_period50": 98.93
+          },
+          {
+            "date": "2026-05-22 00:00:00",
+            "price": 90.71,
+            "EMA_period20": 95.56,
+            "EMA_period50": 98.61
+          },
+          {
+            "date": "2026-05-23 00:00:00",
+            "price": 89.3,
+            "EMA_period20": 94.97,
+            "EMA_period50": 98.24
+          },
+          {
+            "date": "2026-05-24 00:00:00",
+            "price": 87.75,
+            "EMA_period20": 94.28,
+            "EMA_period50": 97.83
+          },
+          {
+            "date": "2026-05-25 00:00:00",
+            "price": 88.13,
+            "EMA_period20": 93.69,
+            "EMA_period50": 97.45
+          },
+          {
+            "date": "2026-05-26 00:00:00",
+            "price": 87.72,
+            "EMA_period20": 93.12,
+            "EMA_period50": 97.07
+          },
+          {
+            "date": "2026-05-27 00:00:00",
+            "price": 88.81,
+            "EMA_period20": 92.71,
+            "EMA_period50": 96.74
+          },
+          {
+            "date": "2026-05-28 00:00:00",
+            "price": 89.55,
+            "EMA_period20": 92.41,
+            "EMA_period50": 96.46
+          },
+          {
+            "date": "2026-05-29 00:00:00",
+            "price": 92.31,
+            "EMA_period20": 92.4,
+            "EMA_period50": 96.3
+          },
+          {
+            "date": "2026-05-30 00:00:00",
+            "price": 94.81,
+            "EMA_period20": 92.63,
+            "EMA_period50": 96.24
+          },
+          {
+            "date": "2026-05-31 00:00:00",
+            "price": 97.35,
+            "EMA_period20": 93.08,
+            "EMA_period50": 96.28
+          },
+          {
+            "date": "2026-06-01 00:00:00",
+            "price": 100.46,
+            "EMA_period20": 93.78,
+            "EMA_period50": 96.45
+          },
+          {
+            "date": "2026-06-02 00:00:00",
+            "price": 103.81,
+            "EMA_period20": 94.74,
+            "EMA_period50": 96.74
+          },
+          {
+            "date": "2026-06-03 00:00:00",
+            "price": 106.28,
+            "EMA_period20": 95.84,
+            "EMA_period50": 97.11
+          },
+          {
+            "date": "2026-06-04 00:00:00",
+            "price": 108.87,
+            "EMA_period20": 97.08,
+            "EMA_period50": 97.57
+          },
+          {
+            "date": "2026-06-05 00:00:00",
+            "price": 110.49,
+            "EMA_period20": 98.36,
+            "EMA_period50": 98.08
+          },
+          {
+            "date": "2026-06-06 00:00:00",
+            "price": 112.15,
+            "EMA_period20": 99.67,
+            "EMA_period50": 98.63
+          },
+          {
+            "date": "2026-06-07 00:00:00",
+            "price": 112.76,
+            "EMA_period20": 100.92,
+            "EMA_period50": 99.18
+          },
+          {
+            "date": "2026-06-08 00:00:00",
+            "price": 112.15,
+            "EMA_period20": 101.99,
+            "EMA_period50": 99.69
+          },
+          {
+            "date": "2026-06-09 00:00:00",
+            "price": 111.39,
+            "EMA_period20": 102.88,
+            "EMA_period50": 100.15
+          },
+          {
+            "date": "2026-06-10 00:00:00",
+            "price": 110.28,
+            "EMA_period20": 103.59,
+            "EMA_period50": 100.55
+          },
+          {
+            "date": "2026-06-11 00:00:00",
+            "price": 109.02,
+            "EMA_period20": 104.1,
+            "EMA_period50": 100.88
+          },
+          {
+            "date": "2026-06-12 00:00:00",
+            "price": 108.12,
+            "EMA_period20": 104.49,
+            "EMA_period50": 101.17
+          },
+          {
+            "date": "2026-06-13 00:00:00",
+            "price": 107.72,
+            "EMA_period20": 104.8,
+            "EMA_period50": 101.42
+          },
+          {
+            "date": "2026-06-14 00:00:00",
+            "price": 106.56,
+            "EMA_period20": 104.96,
+            "EMA_period50": 101.62
+          },
+          {
+            "date": "2026-06-15 00:00:00",
+            "price": 106.22,
+            "EMA_period20": 105.08,
+            "EMA_period50": 101.8
+          },
+          {
+            "date": "2026-06-16 00:00:00",
+            "price": 106.44,
+            "EMA_period20": 105.21,
+            "EMA_period50": 101.99
+          },
+          {
+            "date": "2026-06-17 00:00:00",
+            "price": 105.77,
+            "EMA_period20": 105.27,
+            "EMA_period50": 102.13
+          },
+          {
+            "date": "2026-06-18 00:00:00",
+            "price": 106.42,
+            "EMA_period20": 105.38,
+            "EMA_period50": 102.3
+          },
+          {
+            "date": "2026-06-19 00:00:00",
+            "price": 106.81,
+            "EMA_period20": 105.51,
+            "EMA_period50": 102.48
+          },
+          {
+            "date": "2026-06-20 00:00:00",
+            "price": 108.7,
+            "EMA_period20": 105.82,
+            "EMA_period50": 102.72
+          },
+          {
+            "date": "2026-06-21 00:00:00",
+            "price": 108.12,
+            "EMA_period20": 106.04,
+            "EMA_period50": 102.94
+          },
+          {
+            "date": "2026-06-22 00:00:00",
+            "price": 109.44,
+            "EMA_period20": 106.36,
+            "EMA_period50": 103.19
+          },
+          {
+            "date": "2026-06-23 00:00:00",
+            "price": 109.01,
+            "EMA_period20": 106.61,
+            "EMA_period50": 103.42
+          },
+          {
+            "date": "2026-06-24 00:00:00",
+            "price": 108.28,
+            "EMA_period20": 106.77,
+            "EMA_period50": 103.61
+          },
+          {
+            "date": "2026-06-25 00:00:00",
+            "price": 106.01,
+            "EMA_period20": 106.7,
+            "EMA_period50": 103.7
+          },
+          {
+            "date": "2026-06-26 00:00:00",
+            "price": 104.0,
+            "EMA_period20": 106.44,
+            "EMA_period50": 103.71
+          },
+          {
+            "date": "2026-06-27 00:00:00",
+            "price": 101.27,
+            "EMA_period20": 105.95,
+            "EMA_period50": 103.62
+          },
+          {
+            "date": "2026-06-28 00:00:00",
+            "price": 99.22,
+            "EMA_period20": 105.31,
+            "EMA_period50": 103.45
+          },
+          {
+            "date": "2026-06-29 00:00:00",
+            "price": 95.92,
+            "EMA_period20": 104.41,
+            "EMA_period50": 103.15
+          },
+          {
+            "date": "2026-06-30 00:00:00",
+            "price": 92.42,
+            "EMA_period20": 103.27,
+            "EMA_period50": 102.73
+          },
+          {
+            "date": "2026-07-01 00:00:00",
+            "price": 90.91,
+            "EMA_period20": 102.09,
+            "EMA_period50": 102.27
+          },
+          {
+            "date": "2026-07-02 00:00:00",
+            "price": 88.69,
+            "EMA_period20": 100.82,
+            "EMA_period50": 101.73
+          },
+          {
+            "date": "2026-07-03 00:00:00",
+            "price": 86.72,
+            "EMA_period20": 99.47,
+            "EMA_period50": 101.15
+          },
+          {
+            "date": "2026-07-04 00:00:00",
+            "price": 85.7,
+            "EMA_period20": 98.16,
+            "EMA_period50": 100.54
+          },
+          {
+            "date": "2026-07-05 00:00:00",
+            "price": 85.97,
+            "EMA_period20": 97.0,
+            "EMA_period50": 99.97
+          },
+          {
+            "date": "2026-07-06 00:00:00",
+            "price": 85.65,
+            "EMA_period20": 95.92,
+            "EMA_period50": 99.41
+          },
+          {
+            "date": "2026-07-07 00:00:00",
+            "price": 86.62,
+            "EMA_period20": 95.03,
+            "EMA_period50": 98.91
+          },
+          {
+            "date": "2026-07-08 00:00:00",
+            "price": 88.08,
+            "EMA_period20": 94.37,
+            "EMA_period50": 98.48
+          },
+          {
+            "date": "2026-07-09 00:00:00",
+            "price": 90.11,
+            "EMA_period20": 93.97,
+            "EMA_period50": 98.15
+          },
+          {
+            "date": "2026-07-10 00:00:00",
+            "price": 92.28,
+            "EMA_period20": 93.8,
+            "EMA_period50": 97.92
+          },
+          {
+            "date": "2026-07-11 00:00:00",
+            "price": 93.78,
+            "EMA_period20": 93.8,
+            "EMA_period50": 97.76
+          },
+          {
+            "date": "2026-07-12 00:00:00",
+            "price": 95.24,
+            "EMA_period20": 93.94,
+            "EMA_period50": 97.66
+          },
+          {
+            "date": "2026-07-13 00:00:00",
+            "price": 95.46,
+            "EMA_period20": 94.08,
+            "EMA_period50": 97.57
+          },
+          {
+            "date": "2026-07-14 00:00:00",
+            "price": 97.09,
+            "EMA_period20": 94.37,
+            "EMA_period50": 97.56
+          },
+          {
+            "date": "2026-07-15 00:00:00",
+            "price": 96.36,
+            "EMA_period20": 94.56,
+            "EMA_period50": 97.51
+          },
+          {
+            "date": "2026-07-16 00:00:00",
+            "price": 96.22,
+            "EMA_period20": 94.72,
+            "EMA_period50": 97.46
+          },
+          {
+            "date": "2026-07-17 00:00:00",
+            "price": 95.51,
+            "EMA_period20": 94.79,
+            "EMA_period50": 97.38
+          },
+          {
+            "date": "2026-07-18 00:00:00",
+            "price": 95.94,
+            "EMA_period20": 94.9,
+            "EMA_period50": 97.33
+          },
+          {
+            "date": "2026-07-19 00:00:00",
+            "price": 95.64,
+            "EMA_period20": 94.97,
+            "EMA_period50": 97.26
+          },
+          {
+            "date": "2026-07-20 00:00:00",
+            "price": 96.14,
+            "EMA_period20": 95.08,
+            "EMA_period50": 97.22
+          },
+          {
+            "date": "2026-07-21 00:00:00",
+            "price": 94.93,
+            "EMA_period20": 95.07,
+            "EMA_period50": 97.13
+          },
+          {
+            "date": "2026-07-22 00:00:00",
+            "price": 97.09,
+            "EMA_period20": 95.26,
+            "EMA_period50": 97.12
+          },
+          {
+            "date": "2026-07-23 00:00:00",
+            "price": 98.33,
+            "EMA_period20": 95.55,
+            "EMA_period50": 97.17
+          },
+          {
+            "date": "2026-07-24 00:00:00",
+            "price": 99.89,
+            "EMA_period20": 95.97,
+            "EMA_period50": 97.28
+          },
+          {
+            "date": "2026-07-25 00:00:00",
+            "price": 101.63,
+            "EMA_period20": 96.51,
+            "EMA_period50": 97.45
+          },
+          {
+            "date": "2026-07-26 00:00:00",
+            "price": 104.74,
+            "EMA_period20": 97.29,
+            "EMA_period50": 97.73
+          },
+          {
+            "date": "2026-07-27 00:00:00",
+            "price": 106.48,
+            "EMA_period20": 98.17,
+            "EMA_period50": 98.08
+          },
+          {
+            "date": "2026-07-28 00:00:00",
+            "price": 110.2,
+            "EMA_period20": 99.31,
+            "EMA_period50": 98.55
+          },
+          {
+            "date": "2026-07-29 00:00:00",
+            "price": 112.48,
+            "EMA_period20": 100.57,
+            "EMA_period50": 99.1
+          },
+          {
+            "date": "2026-07-30 00:00:00",
+            "price": 114.15,
+            "EMA_period20": 101.86,
+            "EMA_period50": 99.69
+          },
+          {
+            "date": "2026-07-31 00:00:00",
+            "price": 115.6,
+            "EMA_period20": 103.17,
+            "EMA_period50": 100.31
+          },
+          {
+            "date": "2026-08-01 00:00:00",
+            "price": 116.52,
+            "EMA_period20": 104.44,
+            "EMA_period50": 100.95
+          },
+          {
+            "date": "2026-08-02 00:00:00",
+            "price": 115.76,
+            "EMA_period20": 105.52,
+            "EMA_period50": 101.53
+          },
+          {
+            "date": "2026-08-03 00:00:00",
+            "price": 114.65,
+            "EMA_period20": 106.39,
+            "EMA_period50": 102.04
+          },
+          {
+            "date": "2026-08-04 00:00:00",
+            "price": 114.3,
+            "EMA_period20": 107.14,
+            "EMA_period50": 102.52
+          },
+          {
+            "date": "2026-08-05 00:00:00",
+            "price": 112.03,
+            "EMA_period20": 107.61,
+            "EMA_period50": 102.9
+          },
+          {
+            "date": "2026-08-06 00:00:00",
+            "price": 110.1,
+            "EMA_period20": 107.84,
+            "EMA_period50": 103.18
+          },
+          {
+            "date": "2026-08-07 00:00:00",
+            "price": 107.08,
+            "EMA_period20": 107.77,
+            "EMA_period50": 103.33
+          },
+          {
+            "date": "2026-08-08 00:00:00",
+            "price": 104.67,
+            "EMA_period20": 107.48,
+            "EMA_period50": 103.39
+          },
+          {
+            "date": "2026-08-09 00:00:00",
+            "price": 103.79,
+            "EMA_period20": 107.13,
+            "EMA_period50": 103.4
+          },
+          {
+            "date": "2026-08-10 00:00:00",
+            "price": 102.35,
+            "EMA_period20": 106.67,
+            "EMA_period50": 103.36
+          },
+          {
+            "date": "2026-08-11 00:00:00",
+            "price": 100.26,
+            "EMA_period20": 106.06,
+            "EMA_period50": 103.24
+          },
+          {
+            "date": "2026-08-12 00:00:00",
+            "price": 100.53,
+            "EMA_period20": 105.53,
+            "EMA_period50": 103.13
+          },
+          {
+            "date": "2026-08-13 00:00:00",
+            "price": 99.09,
+            "EMA_period20": 104.92,
+            "EMA_period50": 102.97
+          },
+          {
+            "date": "2026-08-14 00:00:00",
+            "price": 99.23,
+            "EMA_period20": 104.38,
+            "EMA_period50": 102.83
+          },
+          {
+            "date": "2026-08-15 00:00:00",
+            "price": 99.59,
+            "EMA_period20": 103.92,
+            "EMA_period50": 102.7
+          },
+          {
+            "date": "2026-08-16 00:00:00",
+            "price": 99.57,
+            "EMA_period20": 103.51,
+            "EMA_period50": 102.58
+          },
+          {
+            "date": "2026-08-17 00:00:00",
+            "price": 99.59,
+            "EMA_period20": 103.13,
+            "EMA_period50": 102.46
+          },
+          {
+            "date": "2026-08-18 00:00:00",
+            "price": 100.09,
+            "EMA_period20": 102.84,
+            "EMA_period50": 102.37
+          },
+          {
+            "date": "2026-08-19 00:00:00",
+            "price": 99.89,
+            "EMA_period20": 102.56,
+            "EMA_period50": 102.27
+          },
+          {
+            "date": "2026-08-20 00:00:00",
+            "price": 98.98,
+            "EMA_period20": 102.22,
+            "EMA_period50": 102.14
+          },
+          {
+            "date": "2026-08-21 00:00:00",
+            "price": 97.26,
+            "EMA_period20": 101.75,
+            "EMA_period50": 101.95
+          },
+          {
+            "date": "2026-08-22 00:00:00",
+            "price": 94.8,
+            "EMA_period20": 101.09,
+            "EMA_period50": 101.67
+          },
+          {
+            "date": "2026-08-23 00:00:00",
+            "price": 93.41,
+            "EMA_period20": 100.36,
+            "EMA_period50": 101.35
+          },
+          {
+            "date": "2026-08-24 00:00:00",
+            "price": 91.65,
+            "EMA_period20": 99.53,
+            "EMA_period50": 100.97
+          },
+          {
+            "date": "2026-08-25 00:00:00",
+            "price": 89.46,
+            "EMA_period20": 98.57,
+            "EMA_period50": 100.51
+          },
+          {
+            "date": "2026-08-26 00:00:00",
+            "price": 86.35,
+            "EMA_period20": 97.4,
+            "EMA_period50": 99.96
+          },
+          {
+            "date": "2026-08-27 00:00:00",
+            "price": 84.82,
+            "EMA_period20": 96.21,
+            "EMA_period50": 99.37
+          },
+          {
+            "date": "2026-08-28 00:00:00",
+            "price": 83.93,
+            "EMA_period20": 95.04,
+            "EMA_period50": 98.76
+          },
+          {
+            "date": "2026-08-29 00:00:00",
+            "price": 84.26,
+            "EMA_period20": 94.01,
+            "EMA_period50": 98.19
+          },
+          {
+            "date": "2026-08-30 00:00:00",
+            "price": 85.26,
+            "EMA_period20": 93.18,
+            "EMA_period50": 97.68
+          },
+          {
+            "date": "2026-08-31 00:00:00",
+            "price": 86.26,
+            "EMA_period20": 92.52,
+            "EMA_period50": 97.24
+          },
+          {
+            "date": "2026-09-01 00:00:00",
+            "price": 87.34,
+            "EMA_period20": 92.03,
+            "EMA_period50": 96.85
+          },
+          {
+            "date": "2026-09-02 00:00:00",
+            "price": 90.13,
+            "EMA_period20": 91.84,
+            "EMA_period50": 96.58
+          },
+          {
+            "date": "2026-09-03 00:00:00",
+            "price": 92.84,
+            "EMA_period20": 91.94,
+            "EMA_period50": 96.44
+          },
+          {
+            "date": "2026-09-04 00:00:00",
+            "price": 95.46,
+            "EMA_period20": 92.27,
+            "EMA_period50": 96.4
+          },
+          {
+            "date": "2026-09-05 00:00:00",
+            "price": 96.76,
+            "EMA_period20": 92.7,
+            "EMA_period50": 96.41
+          },
+          {
+            "date": "2026-09-06 00:00:00",
+            "price": 100.47,
+            "EMA_period20": 93.44,
+            "EMA_period50": 96.57
+          },
+          {
+            "date": "2026-09-07 00:00:00",
+            "price": 102.01,
+            "EMA_period20": 94.26,
+            "EMA_period50": 96.79
+          },
+          {
+            "date": "2026-09-08 00:00:00",
+            "price": 102.47,
+            "EMA_period20": 95.04,
+            "EMA_period50": 97.01
+          },
+          {
+            "date": "2026-09-09 00:00:00",
+            "price": 104.9,
+            "EMA_period20": 95.98,
+            "EMA_period50": 97.32
+          },
+          {
+            "date": "2026-09-10 00:00:00",
+            "price": 104.36,
+            "EMA_period20": 96.78,
+            "EMA_period50": 97.59
+          },
+          {
+            "date": "2026-09-11 00:00:00",
+            "price": 104.16,
+            "EMA_period20": 97.48,
+            "EMA_period50": 97.85
+          },
+          {
+            "date": "2026-09-12 00:00:00",
+            "price": 104.36,
+            "EMA_period20": 98.14,
+            "EMA_period50": 98.11
+          },
+          {
+            "date": "2026-09-13 00:00:00",
+            "price": 104.67,
+            "EMA_period20": 98.76,
+            "EMA_period50": 98.36
+          },
+          {
+            "date": "2026-09-14 00:00:00",
+            "price": 103.65,
+            "EMA_period20": 99.23,
+            "EMA_period50": 98.57
+          },
+          {
+            "date": "2026-09-15 00:00:00",
+            "price": 103.91,
+            "EMA_period20": 99.67,
+            "EMA_period50": 98.78
+          },
+          {
+            "date": "2026-09-16 00:00:00",
+            "price": 103.4,
+            "EMA_period20": 100.03,
+            "EMA_period50": 98.96
+          },
+          {
+            "date": "2026-09-17 00:00:00",
+            "price": 103.63,
+            "EMA_period20": 100.37,
+            "EMA_period50": 99.15
+          },
+          {
+            "date": "2026-09-18 00:00:00",
+            "price": 105.27,
+            "EMA_period20": 100.84,
+            "EMA_period50": 99.39
+          },
+          {
+            "date": "2026-09-19 00:00:00",
+            "price": 106.08,
+            "EMA_period20": 101.34,
+            "EMA_period50": 99.65
+          },
+          {
+            "date": "2026-09-20 00:00:00",
+            "price": 107.83,
+            "EMA_period20": 101.96,
+            "EMA_period50": 99.97
+          },
+          {
+            "date": "2026-09-21 00:00:00",
+            "price": 109.23,
+            "EMA_period20": 102.65,
+            "EMA_period50": 100.33
+          },
+          {
+            "date": "2026-09-22 00:00:00",
+            "price": 111.15,
+            "EMA_period20": 103.46,
+            "EMA_period50": 100.76
+          },
+          {
+            "date": "2026-09-23 00:00:00",
+            "price": 112.36,
+            "EMA_period20": 104.31,
+            "EMA_period50": 101.21
+          },
+          {
+            "date": "2026-09-24 00:00:00",
+            "price": 113.4,
+            "EMA_period20": 105.17,
+            "EMA_period50": 101.69
+          },
+          {
+            "date": "2026-09-25 00:00:00",
+            "price": 113.99,
+            "EMA_period20": 106.01,
+            "EMA_period50": 102.17
+          },
+          {
+            "date": "2026-09-26 00:00:00",
+            "price": 113.89,
+            "EMA_period20": 106.76,
+            "EMA_period50": 102.63
+          },
+          {
+            "date": "2026-09-27 00:00:00",
+            "price": 114.43,
+            "EMA_period20": 107.49,
+            "EMA_period50": 103.09
+          },
+          {
+            "date": "2026-09-28 00:00:00",
+            "price": 112.19,
+            "EMA_period20": 107.94,
+            "EMA_period50": 103.45
+          },
+          {
+            "date": "2026-09-29 00:00:00",
+            "price": 110.27,
+            "EMA_period20": 108.16,
+            "EMA_period50": 103.72
+          },
+          {
+            "date": "2026-09-30 00:00:00",
+            "price": 108.23,
+            "EMA_period20": 108.17,
+            "EMA_period50": 103.9
+          },
+          {
+            "date": "2026-10-01 00:00:00",
+            "price": 105.11,
+            "EMA_period20": 107.88,
+            "EMA_period50": 103.94
+          },
+          {
+            "date": "2026-10-02 00:00:00",
+            "price": 102.16,
+            "EMA_period20": 107.33,
+            "EMA_period50": 103.87
+          },
+          {
+            "date": "2026-10-03 00:00:00",
+            "price": 99.48,
+            "EMA_period20": 106.58,
+            "EMA_period50": 103.7
+          },
+          {
+            "date": "2026-10-04 00:00:00",
+            "price": 96.41,
+            "EMA_period20": 105.62,
+            "EMA_period50": 103.42
+          },
+          {
+            "date": "2026-10-05 00:00:00",
+            "price": 93.77,
+            "EMA_period20": 104.49,
+            "EMA_period50": 103.04
+          },
+          {
+            "date": "2026-10-06 00:00:00",
+            "price": 93.14,
+            "EMA_period20": 103.41,
+            "EMA_period50": 102.65
+          },
+          {
+            "date": "2026-10-07 00:00:00",
+            "price": 91.13,
+            "EMA_period20": 102.24,
+            "EMA_period50": 102.2
+          }
+        ]
+      }
+    ]
+  },
+  "backtest_stdout": "",
+  "metrics": {
+    "id": "S33",
+    "category": "ambiguity",
+    "expect_rejection": true,
+    "generation_correctness": "not_measured",
+    "parameter_accuracy": "not_measured",
+    "provider_tokens": null,
+    "validator_accepts": false,
+    "validator_contract_pass": true,
+    "normalization_preserves_rules": false,
+    "backtest_ms": 13.880999991670251,
+    "backtest_success": true,
+    "backtest_contract_pass": false,
+    "offline_ms": 16.42050000373274,
+    "prompt_content_tokens": 5,
+    "expected_spec_tokens": 67
+  }
+}

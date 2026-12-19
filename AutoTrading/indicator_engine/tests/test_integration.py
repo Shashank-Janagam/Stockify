@@ -40,7 +40,7 @@ def test_strategy_generates_expected_signals():
     
     signals = evaluator.evaluate(strategy, data)
     assert len(signals) == len(data)
-    assert signals.dtype == bool
+    assert signals['signal'].dtype == bool
     # We don't check exact index triggers because it depends on the precise data,
     # but we ensure it evaluates without error and returns a boolean series.
 

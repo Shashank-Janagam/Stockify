@@ -1,0 +1,4438 @@
+{
+  "case": {
+    "id": "S09",
+    "category": "crossover",
+    "prompt": "TCS: buy only when SMA 5 crosses above 20; sell only on cross below.",
+    "expected": {
+      "name": "Fixture",
+      "tickers": [
+        "TCS.NS"
+      ],
+      "capital": 100000,
+      "timeframe": "1D",
+      "startDate": "2026-01-01",
+      "endDate": "2026-10-07",
+      "buyDsl": {
+        "operator": "AND",
+        "conditions": [
+          {
+            "indicator": "SMA",
+            "params": {
+              "period": 5
+            },
+            "comparison": "crosses_above",
+            "value": {
+              "indicator": "SMA",
+              "params": {
+                "period": 20
+              }
+            }
+          }
+        ]
+      },
+      "sellDsl": {
+        "operator": "AND",
+        "conditions": [
+          {
+            "indicator": "SMA",
+            "params": {
+              "period": 5
+            },
+            "comparison": "crosses_below",
+            "value": {
+              "indicator": "SMA",
+              "params": {
+                "period": 20
+              }
+            }
+          }
+        ]
+      },
+      "stopLossType": "none",
+      "stopLossPct": 0
+    },
+    "expect_rejection": false
+  },
+  "expectation": {
+    "buy": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "sell": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "paper_trades": [
+      [
+        43,
+        "BUY",
+        1043
+      ],
+      [
+        70,
+        "SELL",
+        1043
+      ],
+      [
+        97,
+        "BUY",
+        1068
+      ],
+      [
+        123,
+        "SELL",
+        1068
+      ],
+      [
+        150,
+        "BUY",
+        1126
+      ],
+      [
+        168,
+        "SELL",
+        1126
+      ],
+      [
+        194,
+        "BUY",
+        1234
+      ],
+      [
+        220,
+        "SELL",
+        1234
+      ],
+      [
+        247,
+        "BUY",
+        1323
+      ],
+      [
+        274,
+        "SELL",
+        1323
+      ]
+    ]
+  },
+  "llm_calls": 0,
+  "provider_tokens": null,
+  "validation_error": {
+    "type": "ValueError",
+    "message": "Unsupported comparison"
+  },
+  "normalized": {
+    "buy": {
+      "operator": "AND",
+      "conditions": [
+        {
+          "indicator": "SMA",
+          "params": {
+            "period": 5
+          },
+          "comparison": ">",
+          "value": {
+            "indicator": "SMA",
+            "params": {
+              "period": 20
+            }
+          }
+        }
+      ]
+    },
+    "sell": {
+      "operator": "AND",
+      "conditions": [
+        {
+          "indicator": "SMA",
+          "params": {
+            "period": 5
+          },
+          "comparison": ">",
+          "value": {
+            "indicator": "SMA",
+            "params": {
+              "period": 20
+            }
+          }
+        }
+      ]
+    }
+  },
+  "actual_signals": {
+    "buy": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "sell": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "signal_mismatches": {
+    "buy": [
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      151,
+      152,
+      153,
+      154,
+      155,
+      156,
+      157,
+      158,
+      159,
+      160,
+      161,
+      162,
+      163,
+      164,
+      165,
+      166,
+      167,
+      195,
+      196,
+      197,
+      198,
+      199,
+      200,
+      201,
+      202,
+      203,
+      204,
+      205,
+      206,
+      207,
+      208,
+      209,
+      210,
+      211,
+      212,
+      213,
+      214,
+      215,
+      216,
+      217,
+      218,
+      219,
+      248,
+      249,
+      250,
+      251,
+      252,
+      253,
+      254,
+      255,
+      256,
+      257,
+      258,
+      259,
+      260,
+      261,
+      262,
+      263,
+      264,
+      265,
+      266,
+      267,
+      268,
+      269,
+      270,
+      271,
+      272,
+      273
+    ],
+    "sell": [
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69,
+      70,
+      97,
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122,
+      123,
+      150,
+      151,
+      152,
+      153,
+      154,
+      155,
+      156,
+      157,
+      158,
+      159,
+      160,
+      161,
+      162,
+      163,
+      164,
+      165,
+      166,
+      167,
+      168,
+      194,
+      195,
+      196,
+      197,
+      198,
+      199,
+      200,
+      201,
+      202,
+      203,
+      204,
+      205,
+      206,
+      207,
+      208,
+      209,
+      210,
+      211,
+      212,
+      213,
+      214,
+      215,
+      216,
+      217,
+      218,
+      219,
+      220,
+      247,
+      248,
+      249,
+      250,
+      251,
+      252,
+      253,
+      254,
+      255,
+      256,
+      257,
+      258,
+      259,
+      260,
+      261,
+      262,
+      263,
+      264,
+      265,
+      266,
+      267,
+      268,
+      269,
+      270,
+      271,
+      272,
+      273,
+      274
+    ]
+  },
+  "paper_actual": [
+    [
+      43,
+      "BUY",
+      1043
+    ]
+  ],
+  "paper_with_oracle_signals": [
+    [
+      43,
+      "BUY",
+      1043
+    ]
+  ],
+  "backtest": {
+    "success": true,
+    "portfolio_summary": {
+      "tickers": "TCS.NS",
+      "trades": 62,
+      "initial_capital": 100000.0,
+      "final_capital": 95110.47,
+      "total_pnl": -4889.53,
+      "roi": -4.89,
+      "max_drawdown": -26.49
+    },
+    "stock_reports": [
+      {
+        "ticker": "TCS.NS",
+        "summary": {
+          "trades": 62,
+          "initial_capital": 100000.0,
+          "final_capital": 95110.47,
+          "total_pnl": -4889.53,
+          "roi": -4.89,
+          "max_drawdown": -26.49
+        },
+        "trade_log": [
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-02-13 00:00:00",
+            "price": 95.87,
+            "shares": 1043,
+            "cost": 99996.28,
+            "reason": "SMA(period=5)=94.02 > SMA(period=20)=93.37"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-02-14 00:00:00",
+            "price": 95.93,
+            "shares": 1043,
+            "pnl": 62.08,
+            "capital": 100062.08,
+            "reason": "SMA(period=5)=94.81 > SMA(period=20)=92.81"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-02-15 00:00:00",
+            "price": 96.06,
+            "shares": 1041,
+            "cost": 100000.22,
+            "reason": "SMA(period=5)=95.45 > SMA(period=20)=92.38"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-02-16 00:00:00",
+            "price": 96.17,
+            "shares": 1041,
+            "pnl": 113.33,
+            "capital": 100175.41,
+            "reason": "SMA(period=5)=95.82 > SMA(period=20)=92.04"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-02-17 00:00:00",
+            "price": 96.57,
+            "shares": 1037,
+            "cost": 100138.29,
+            "reason": "SMA(period=5)=96.12 > SMA(period=20)=91.85"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-02-18 00:00:00",
+            "price": 95.43,
+            "shares": 1037,
+            "pnl": -1175.94,
+            "capital": 98999.47,
+            "reason": "SMA(period=5)=96.03 > SMA(period=20)=91.76"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-02-19 00:00:00",
+            "price": 95.66,
+            "shares": 1034,
+            "cost": 98916.72,
+            "reason": "SMA(period=5)=95.98 > SMA(period=20)=91.83"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-02-20 00:00:00",
+            "price": 96.13,
+            "shares": 1034,
+            "pnl": 484.88,
+            "capital": 99484.35,
+            "reason": "SMA(period=5)=95.99 > SMA(period=20)=92.08"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-02-21 00:00:00",
+            "price": 96.44,
+            "shares": 1031,
+            "cost": 99425.93,
+            "reason": "SMA(period=5)=96.05 > SMA(period=20)=92.43"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-02-22 00:00:00",
+            "price": 97.01,
+            "shares": 1031,
+            "pnl": 593.01,
+            "capital": 100077.36,
+            "reason": "SMA(period=5)=96.14 > SMA(period=20)=92.89"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-02-23 00:00:00",
+            "price": 99.59,
+            "shares": 1004,
+            "cost": 99983.69,
+            "reason": "SMA(period=5)=96.97 > SMA(period=20)=93.59"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-02-24 00:00:00",
+            "price": 101.88,
+            "shares": 1004,
+            "pnl": 2305.22,
+            "capital": 102382.58,
+            "reason": "SMA(period=5)=98.21 > SMA(period=20)=94.38"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-02-25 00:00:00",
+            "price": 103.59,
+            "shares": 988,
+            "cost": 102342.8,
+            "reason": "SMA(period=5)=99.7 > SMA(period=20)=95.27"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-02-26 00:00:00",
+            "price": 106.04,
+            "shares": 988,
+            "pnl": 2426.55,
+            "capital": 104809.13,
+            "reason": "SMA(period=5)=101.62 > SMA(period=20)=96.23"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-02-27 00:00:00",
+            "price": 108.25,
+            "shares": 968,
+            "cost": 104783.23,
+            "reason": "SMA(period=5)=103.87 > SMA(period=20)=97.22"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-02-28 00:00:00",
+            "price": 111.41,
+            "shares": 968,
+            "pnl": 3057.2,
+            "capital": 107866.33,
+            "reason": "SMA(period=5)=106.23 > SMA(period=20)=98.31"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-03-01 00:00:00",
+            "price": 114.11,
+            "shares": 945,
+            "cost": 107830.35,
+            "reason": "SMA(period=5)=108.68 > SMA(period=20)=99.42"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-03-02 00:00:00",
+            "price": 114.16,
+            "shares": 945,
+            "pnl": 50.23,
+            "capital": 107916.57,
+            "reason": "SMA(period=5)=110.79 > SMA(period=20)=100.48"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-03-03 00:00:00",
+            "price": 115.49,
+            "shares": 934,
+            "cost": 107863.62,
+            "reason": "SMA(period=5)=112.68 > SMA(period=20)=101.54"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-03-04 00:00:00",
+            "price": 115.27,
+            "shares": 934,
+            "pnl": -203.1,
+            "capital": 107713.46,
+            "reason": "SMA(period=5)=114.08 > SMA(period=20)=102.55"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-03-05 00:00:00",
+            "price": 115.31,
+            "shares": 934,
+            "cost": 107701.09,
+            "reason": "SMA(period=5)=114.87 > SMA(period=20)=103.52"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-03-06 00:00:00",
+            "price": 114.28,
+            "shares": 934,
+            "pnl": -964.52,
+            "capital": 106748.95,
+            "reason": "SMA(period=5)=114.9 > SMA(period=20)=104.44"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-03-07 00:00:00",
+            "price": 112.29,
+            "shares": 950,
+            "cost": 106672.75,
+            "reason": "SMA(period=5)=114.53 > SMA(period=20)=105.25"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-03-08 00:00:00",
+            "price": 110.03,
+            "shares": 950,
+            "pnl": -2146.74,
+            "capital": 104602.21,
+            "reason": "SMA(period=5)=113.43 > SMA(period=20)=105.95"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-03-09 00:00:00",
+            "price": 107.34,
+            "shares": 974,
+            "cost": 104552.21,
+            "reason": "SMA(period=5)=111.85 > SMA(period=20)=106.48"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-03-10 00:00:00",
+            "price": 106.02,
+            "shares": 974,
+            "pnl": -1288.71,
+            "capital": 103313.5,
+            "reason": "SMA(period=5)=109.99 > SMA(period=20)=107.01"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-03-11 00:00:00",
+            "price": 104.28,
+            "shares": 990,
+            "cost": 103239.49,
+            "reason": "SMA(period=5)=107.99 > SMA(period=20)=107.44"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-04-08 00:00:00",
+            "price": 99.58,
+            "shares": 990,
+            "pnl": -4659.91,
+            "capital": 98653.59,
+            "reason": "SMA(period=5)=94.0 > SMA(period=20)=91.82"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-04-09 00:00:00",
+            "price": 100.71,
+            "shares": 979,
+            "cost": 98598.04,
+            "reason": "SMA(period=5)=96.39 > SMA(period=20)=91.81"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-04-10 00:00:00",
+            "price": 103.28,
+            "shares": 979,
+            "pnl": 2513.77,
+            "capital": 101167.36,
+            "reason": "SMA(period=5)=98.77 > SMA(period=20)=91.96"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-04-11 00:00:00",
+            "price": 103.46,
+            "shares": 977,
+            "cost": 101080.69,
+            "reason": "SMA(period=5)=100.78 > SMA(period=20)=92.2"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-04-12 00:00:00",
+            "price": 104.19,
+            "shares": 977,
+            "pnl": 710.32,
+            "capital": 101877.68,
+            "reason": "SMA(period=5)=102.24 > SMA(period=20)=92.57"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-04-13 00:00:00",
+            "price": 104.26,
+            "shares": 977,
+            "cost": 101865.51,
+            "reason": "SMA(period=5)=103.18 > SMA(period=20)=93.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-04-14 00:00:00",
+            "price": 104.6,
+            "shares": 977,
+            "pnl": 324.95,
+            "capital": 102202.63,
+            "reason": "SMA(period=5)=103.96 > SMA(period=20)=93.52"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-04-15 00:00:00",
+            "price": 104.68,
+            "shares": 976,
+            "cost": 102162.92,
+            "reason": "SMA(period=5)=104.24 > SMA(period=20)=94.19"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-04-16 00:00:00",
+            "price": 104.28,
+            "shares": 976,
+            "pnl": -386.56,
+            "capital": 101816.07,
+            "reason": "SMA(period=5)=104.4 > SMA(period=20)=94.92"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-04-17 00:00:00",
+            "price": 103.92,
+            "shares": 979,
+            "cost": 101734.76,
+            "reason": "SMA(period=5)=104.35 > SMA(period=20)=95.76"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-04-18 00:00:00",
+            "price": 103.68,
+            "shares": 979,
+            "pnl": -227.46,
+            "capital": 101588.62,
+            "reason": "SMA(period=5)=104.23 > SMA(period=20)=96.69"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-04-19 00:00:00",
+            "price": 104.57,
+            "shares": 971,
+            "cost": 101541.26,
+            "reason": "SMA(period=5)=104.23 > SMA(period=20)=97.71"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-04-20 00:00:00",
+            "price": 104.45,
+            "shares": 971,
+            "pnl": -122.12,
+            "capital": 101466.5,
+            "reason": "SMA(period=5)=104.18 > SMA(period=20)=98.73"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-04-21 00:00:00",
+            "price": 106.24,
+            "shares": 955,
+            "cost": 101456.91,
+            "reason": "SMA(period=5)=104.57 > SMA(period=20)=99.81"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-04-22 00:00:00",
+            "price": 107.76,
+            "shares": 955,
+            "pnl": 1454.84,
+            "capital": 102921.34,
+            "reason": "SMA(period=5)=105.34 > SMA(period=20)=100.89"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-04-23 00:00:00",
+            "price": 109.73,
+            "shares": 937,
+            "cost": 102812.7,
+            "reason": "SMA(period=5)=106.55 > SMA(period=20)=101.99"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-04-24 00:00:00",
+            "price": 111.42,
+            "shares": 937,
+            "pnl": 1585.11,
+            "capital": 104506.44,
+            "reason": "SMA(period=5)=107.92 > SMA(period=20)=103.12"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-04-25 00:00:00",
+            "price": 112.96,
+            "shares": 925,
+            "cost": 104490.81,
+            "reason": "SMA(period=5)=109.62 > SMA(period=20)=104.2"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-04-26 00:00:00",
+            "price": 114.2,
+            "shares": 925,
+            "pnl": 1141.51,
+            "capital": 105647.95,
+            "reason": "SMA(period=5)=111.21 > SMA(period=20)=105.24"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-04-27 00:00:00",
+            "price": 114.7,
+            "shares": 921,
+            "cost": 105640.18,
+            "reason": "SMA(period=5)=112.6 > SMA(period=20)=106.13"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-04-28 00:00:00",
+            "price": 114.87,
+            "shares": 921,
+            "pnl": 157.12,
+            "capital": 105805.08,
+            "reason": "SMA(period=5)=113.63 > SMA(period=20)=106.9"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-04-29 00:00:00",
+            "price": 113.28,
+            "shares": 934,
+            "cost": 105800.25,
+            "reason": "SMA(period=5)=114.0 > SMA(period=20)=107.53"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-04-30 00:00:00",
+            "price": 113.44,
+            "shares": 934,
+            "pnl": 157.28,
+            "capital": 105962.35,
+            "reason": "SMA(period=5)=114.1 > SMA(period=20)=108.03"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-05-01 00:00:00",
+            "price": 111.59,
+            "shares": 949,
+            "cost": 105894.57,
+            "reason": "SMA(period=5)=113.58 > SMA(period=20)=108.44"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-05-02 00:00:00",
+            "price": 109.17,
+            "shares": 949,
+            "pnl": -2294.91,
+            "capital": 103667.45,
+            "reason": "SMA(period=5)=112.47 > SMA(period=20)=108.69"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-05-03 00:00:00",
+            "price": 105.1,
+            "shares": 986,
+            "cost": 103627.1,
+            "reason": "SMA(period=5)=110.51 > SMA(period=20)=108.73"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-05-31 00:00:00",
+            "price": 97.35,
+            "shares": 986,
+            "pnl": -7636.36,
+            "capital": 96031.09,
+            "reason": "SMA(period=5)=92.57 > SMA(period=20)=92.02"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-06-01 00:00:00",
+            "price": 100.46,
+            "shares": 955,
+            "cost": 95940.89,
+            "reason": "SMA(period=5)=94.9 > SMA(period=20)=92.43"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-06-02 00:00:00",
+            "price": 103.81,
+            "shares": 955,
+            "pnl": 3198.96,
+            "capital": 99230.05,
+            "reason": "SMA(period=5)=97.75 > SMA(period=20)=92.99"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-06-03 00:00:00",
+            "price": 106.28,
+            "shares": 933,
+            "cost": 99159.4,
+            "reason": "SMA(period=5)=100.54 > SMA(period=20)=93.63"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-06-04 00:00:00",
+            "price": 108.87,
+            "shares": 933,
+            "pnl": 2416.74,
+            "capital": 101646.79,
+            "reason": "SMA(period=5)=103.36 > SMA(period=20)=94.37"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-06-05 00:00:00",
+            "price": 110.49,
+            "shares": 919,
+            "cost": 101542.95,
+            "reason": "SMA(period=5)=105.98 > SMA(period=20)=95.19"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-06-06 00:00:00",
+            "price": 112.15,
+            "shares": 919,
+            "pnl": 1523.83,
+            "capital": 103170.62,
+            "reason": "SMA(period=5)=108.32 > SMA(period=20)=96.06"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-06-07 00:00:00",
+            "price": 112.76,
+            "shares": 914,
+            "cost": 103060.29,
+            "reason": "SMA(period=5)=110.11 > SMA(period=20)=96.96"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-06-08 00:00:00",
+            "price": 112.15,
+            "shares": 914,
+            "pnl": -553.31,
+            "capital": 102617.31,
+            "reason": "SMA(period=5)=111.28 > SMA(period=20)=97.92"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-06-09 00:00:00",
+            "price": 111.39,
+            "shares": 921,
+            "cost": 102586.52,
+            "reason": "SMA(period=5)=111.79 > SMA(period=20)=98.85"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-06-10 00:00:00",
+            "price": 110.28,
+            "shares": 921,
+            "pnl": -1020.46,
+            "capital": 101596.84,
+            "reason": "SMA(period=5)=111.74 > SMA(period=20)=99.75"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-06-11 00:00:00",
+            "price": 109.02,
+            "shares": 931,
+            "cost": 101498.66,
+            "reason": "SMA(period=5)=111.12 > SMA(period=20)=100.67"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-06-12 00:00:00",
+            "price": 108.12,
+            "shares": 931,
+            "pnl": -838.31,
+            "capital": 100758.53,
+            "reason": "SMA(period=5)=110.19 > SMA(period=20)=101.61"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-06-13 00:00:00",
+            "price": 107.72,
+            "shares": 935,
+            "cost": 100722.61,
+            "reason": "SMA(period=5)=109.31 > SMA(period=20)=102.61"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-06-14 00:00:00",
+            "price": 106.56,
+            "shares": 935,
+            "pnl": -1089.65,
+            "capital": 99668.88,
+            "reason": "SMA(period=5)=108.34 > SMA(period=20)=103.53"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-06-15 00:00:00",
+            "price": 106.22,
+            "shares": 938,
+            "cost": 99633.82,
+            "reason": "SMA(period=5)=107.53 > SMA(period=20)=104.46"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-06-16 00:00:00",
+            "price": 106.44,
+            "shares": 938,
+            "pnl": 210.44,
+            "capital": 99879.32,
+            "reason": "SMA(period=5)=107.01 > SMA(period=20)=105.34"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-06-17 00:00:00",
+            "price": 105.77,
+            "shares": 944,
+            "cost": 99848.74,
+            "reason": "SMA(period=5)=106.54 > SMA(period=20)=106.15"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-07-14 00:00:00",
+            "price": 97.09,
+            "shares": 944,
+            "pnl": -8191.36,
+            "capital": 91687.97,
+            "reason": "SMA(period=5)=94.77 > SMA(period=20)=93.06"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-07-15 00:00:00",
+            "price": 96.36,
+            "shares": 951,
+            "cost": 91641.66,
+            "reason": "SMA(period=5)=95.59 > SMA(period=20)=92.57"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-07-16 00:00:00",
+            "price": 96.22,
+            "shares": 951,
+            "pnl": -133.83,
+            "capital": 91554.14,
+            "reason": "SMA(period=5)=96.08 > SMA(period=20)=92.19"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-07-17 00:00:00",
+            "price": 95.51,
+            "shares": 958,
+            "cost": 91496.21,
+            "reason": "SMA(period=5)=96.13 > SMA(period=20)=91.9"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-07-18 00:00:00",
+            "price": 95.94,
+            "shares": 958,
+            "pnl": 413.82,
+            "capital": 91967.96,
+            "reason": "SMA(period=5)=96.23 > SMA(period=20)=91.73"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-07-19 00:00:00",
+            "price": 95.64,
+            "shares": 961,
+            "cost": 91907.43,
+            "reason": "SMA(period=5)=95.93 > SMA(period=20)=91.72"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-07-20 00:00:00",
+            "price": 96.14,
+            "shares": 961,
+            "pnl": 485.7,
+            "capital": 92453.66,
+            "reason": "SMA(period=5)=95.89 > SMA(period=20)=91.9"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-07-21 00:00:00",
+            "price": 94.93,
+            "shares": 973,
+            "cost": 92368.27,
+            "reason": "SMA(period=5)=95.63 > SMA(period=20)=92.11"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-07-22 00:00:00",
+            "price": 97.09,
+            "shares": 973,
+            "pnl": 2098.67,
+            "capital": 94552.33,
+            "reason": "SMA(period=5)=95.95 > SMA(period=20)=92.53"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-07-23 00:00:00",
+            "price": 98.33,
+            "shares": 961,
+            "cost": 94496.84,
+            "reason": "SMA(period=5)=96.43 > SMA(period=20)=93.11"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-07-24 00:00:00",
+            "price": 99.89,
+            "shares": 961,
+            "pnl": 1496.53,
+            "capital": 96048.86,
+            "reason": "SMA(period=5)=97.28 > SMA(period=20)=93.82"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-07-25 00:00:00",
+            "price": 101.63,
+            "shares": 945,
+            "cost": 96044.31,
+            "reason": "SMA(period=5)=98.37 > SMA(period=20)=94.6"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-07-26 00:00:00",
+            "price": 104.74,
+            "shares": 945,
+            "pnl": 2930.32,
+            "capital": 98979.19,
+            "reason": "SMA(period=5)=100.34 > SMA(period=20)=95.55"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-07-27 00:00:00",
+            "price": 106.48,
+            "shares": 929,
+            "cost": 98921.86,
+            "reason": "SMA(period=5)=102.21 > SMA(period=20)=96.55"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-07-28 00:00:00",
+            "price": 110.2,
+            "shares": 929,
+            "pnl": 3451.54,
+            "capital": 102430.73,
+            "reason": "SMA(period=5)=104.59 > SMA(period=20)=97.65"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-07-29 00:00:00",
+            "price": 112.48,
+            "shares": 910,
+            "cost": 102359.09,
+            "reason": "SMA(period=5)=107.11 > SMA(period=20)=98.77"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-07-30 00:00:00",
+            "price": 114.15,
+            "shares": 910,
+            "pnl": 1517.21,
+            "capital": 103947.93,
+            "reason": "SMA(period=5)=109.61 > SMA(period=20)=99.87"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-07-31 00:00:00",
+            "price": 115.6,
+            "shares": 899,
+            "cost": 103927.18,
+            "reason": "SMA(period=5)=111.78 > SMA(period=20)=100.96"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-08-01 00:00:00",
+            "price": 116.52,
+            "shares": 899,
+            "pnl": 822.98,
+            "capital": 104770.91,
+            "reason": "SMA(period=5)=113.79 > SMA(period=20)=102.02"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-08-02 00:00:00",
+            "price": 115.76,
+            "shares": 905,
+            "cost": 104763.11,
+            "reason": "SMA(period=5)=114.9 > SMA(period=20)=103.04"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-08-03 00:00:00",
+            "price": 114.65,
+            "shares": 905,
+            "pnl": -1004.85,
+            "capital": 103766.07,
+            "reason": "SMA(period=5)=115.34 > SMA(period=20)=103.91"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-08-04 00:00:00",
+            "price": 114.3,
+            "shares": 907,
+            "cost": 103668.81,
+            "reason": "SMA(period=5)=115.37 > SMA(period=20)=104.81"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-08-05 00:00:00",
+            "price": 112.03,
+            "shares": 907,
+            "pnl": -2056.81,
+            "capital": 101709.26,
+            "reason": "SMA(period=5)=114.65 > SMA(period=20)=105.6"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-08-06 00:00:00",
+            "price": 110.1,
+            "shares": 923,
+            "cost": 101624.79,
+            "reason": "SMA(period=5)=113.37 > SMA(period=20)=106.33"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-08-07 00:00:00",
+            "price": 107.08,
+            "shares": 923,
+            "pnl": -2786.11,
+            "capital": 98923.15,
+            "reason": "SMA(period=5)=111.63 > SMA(period=20)=106.89"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-08-08 00:00:00",
+            "price": 104.67,
+            "shares": 945,
+            "cost": 98913.79,
+            "reason": "SMA(period=5)=109.64 > SMA(period=20)=107.34"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-09-05 00:00:00",
+            "price": 96.76,
+            "shares": 945,
+            "pnl": -7472.36,
+            "capital": 91450.78,
+            "reason": "SMA(period=5)=92.51 > SMA(period=20)=91.93"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-09-06 00:00:00",
+            "price": 100.47,
+            "shares": 910,
+            "cost": 91431.03,
+            "reason": "SMA(period=5)=95.13 > SMA(period=20)=91.97"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-09-07 00:00:00",
+            "price": 102.01,
+            "shares": 910,
+            "pnl": 1400.94,
+            "capital": 92851.72,
+            "reason": "SMA(period=5)=97.51 > SMA(period=20)=92.07"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-09-08 00:00:00",
+            "price": 102.47,
+            "shares": 906,
+            "cost": 92837.29,
+            "reason": "SMA(period=5)=99.44 > SMA(period=20)=92.2"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-09-09 00:00:00",
+            "price": 104.9,
+            "shares": 906,
+            "pnl": 2204.93,
+            "capital": 95056.65,
+            "reason": "SMA(period=5)=101.32 > SMA(period=20)=92.49"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-09-10 00:00:00",
+            "price": 104.36,
+            "shares": 910,
+            "cost": 94966.17,
+            "reason": "SMA(period=5)=102.84 > SMA(period=20)=92.85"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-09-11 00:00:00",
+            "price": 104.16,
+            "shares": 910,
+            "pnl": -176.61,
+            "capital": 94880.04,
+            "reason": "SMA(period=5)=103.58 > SMA(period=20)=93.32"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-09-12 00:00:00",
+            "price": 104.36,
+            "shares": 909,
+            "cost": 94863.69,
+            "reason": "SMA(period=5)=104.05 > SMA(period=20)=93.86"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-09-13 00:00:00",
+            "price": 104.67,
+            "shares": 909,
+            "pnl": 283.62,
+            "capital": 95163.66,
+            "reason": "SMA(period=5)=104.49 > SMA(period=20)=94.51"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-09-14 00:00:00",
+            "price": 103.65,
+            "shares": 918,
+            "cost": 95154.89,
+            "reason": "SMA(period=5)=104.24 > SMA(period=20)=95.22"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-09-15 00:00:00",
+            "price": 103.91,
+            "shares": 918,
+            "pnl": 238.48,
+            "capital": 95402.14,
+            "reason": "SMA(period=5)=104.15 > SMA(period=20)=96.1"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-09-16 00:00:00",
+            "price": 103.4,
+            "shares": 922,
+            "cost": 95335.79,
+            "reason": "SMA(period=5)=104.0 > SMA(period=20)=97.03"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-09-17 00:00:00",
+            "price": 103.63,
+            "shares": 922,
+            "pnl": 209.45,
+            "capital": 95611.59,
+            "reason": "SMA(period=5)=103.85 > SMA(period=20)=98.02"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-09-18 00:00:00",
+            "price": 105.27,
+            "shares": 908,
+            "cost": 95588.08,
+            "reason": "SMA(period=5)=103.97 > SMA(period=20)=99.07"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-09-19 00:00:00",
+            "price": 106.08,
+            "shares": 908,
+            "pnl": 733.65,
+            "capital": 96345.24,
+            "reason": "SMA(period=5)=104.46 > SMA(period=20)=100.11"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-09-20 00:00:00",
+            "price": 107.83,
+            "shares": 893,
+            "cost": 96294.09,
+            "reason": "SMA(period=5)=105.24 > SMA(period=20)=101.19"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-09-21 00:00:00",
+            "price": 109.23,
+            "shares": 893,
+            "pnl": 1246.7,
+            "capital": 97591.94,
+            "reason": "SMA(period=5)=106.41 > SMA(period=20)=102.28"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-09-22 00:00:00",
+            "price": 111.15,
+            "shares": 878,
+            "cost": 97585.96,
+            "reason": "SMA(period=5)=107.91 > SMA(period=20)=103.33"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-09-23 00:00:00",
+            "price": 112.36,
+            "shares": 878,
+            "pnl": 1068.19,
+            "capital": 98660.13,
+            "reason": "SMA(period=5)=109.33 > SMA(period=20)=104.31"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-09-24 00:00:00",
+            "price": 113.4,
+            "shares": 870,
+            "cost": 98657.61,
+            "reason": "SMA(period=5)=110.79 > SMA(period=20)=105.2"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-09-25 00:00:00",
+            "price": 113.99,
+            "shares": 870,
+            "pnl": 514.17,
+            "capital": 99174.3,
+            "reason": "SMA(period=5)=112.03 > SMA(period=20)=106.07"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-09-26 00:00:00",
+            "price": 113.89,
+            "shares": 870,
+            "cost": 99082.01,
+            "reason": "SMA(period=5)=112.96 > SMA(period=20)=106.74"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-09-27 00:00:00",
+            "price": 114.43,
+            "shares": 870,
+            "pnl": 467.9,
+            "capital": 99642.2,
+            "reason": "SMA(period=5)=113.61 > SMA(period=20)=107.36"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-09-28 00:00:00",
+            "price": 112.19,
+            "shares": 888,
+            "cost": 99627.39,
+            "reason": "SMA(period=5)=113.58 > SMA(period=20)=107.84"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-09-29 00:00:00",
+            "price": 110.27,
+            "shares": 888,
+            "pnl": -1711.34,
+            "capital": 97930.86,
+            "reason": "SMA(period=5)=112.95 > SMA(period=20)=108.11"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-09-30 00:00:00",
+            "price": 108.23,
+            "shares": 904,
+            "cost": 97842.83,
+            "reason": "SMA(period=5)=111.8 > SMA(period=20)=108.31"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-10-01 00:00:00",
+            "price": 105.11,
+            "shares": 904,
+            "pnl": -2820.39,
+            "capital": 95110.47,
+            "reason": "SMA(period=5)=110.05 > SMA(period=20)=108.35"
+          }
+        ],
+        "price_history": [
+          {
+            "date": "2026-01-01 00:00:00",
+            "price": 100.79
+          },
+          {
+            "date": "2026-01-02 00:00:00",
+            "price": 103.62
+          },
+          {
+            "date": "2026-01-03 00:00:00",
+            "price": 105.67
+          },
+          {
+            "date": "2026-01-04 00:00:00",
+            "price": 108.17
+          },
+          {
+            "date": "2026-01-05 00:00:00",
+            "price": 110.4,
+            "SMA_period5": 105.73
+          },
+          {
+            "date": "2026-01-06 00:00:00",
+            "price": 110.91,
+            "SMA_period5": 107.75
+          },
+          {
+            "date": "2026-01-07 00:00:00",
+            "price": 111.71,
+            "SMA_period5": 109.37
+          },
+          {
+            "date": "2026-01-08 00:00:00",
+            "price": 111.84,
+            "SMA_period5": 110.61
+          },
+          {
+            "date": "2026-01-09 00:00:00",
+            "price": 112.13,
+            "SMA_period5": 111.4
+          },
+          {
+            "date": "2026-01-10 00:00:00",
+            "price": 110.16,
+            "SMA_period5": 111.35
+          },
+          {
+            "date": "2026-01-11 00:00:00",
+            "price": 110.01,
+            "SMA_period5": 111.17
+          },
+          {
+            "date": "2026-01-12 00:00:00",
+            "price": 107.73,
+            "SMA_period5": 110.38
+          },
+          {
+            "date": "2026-01-13 00:00:00",
+            "price": 107.56,
+            "SMA_period5": 109.52
+          },
+          {
+            "date": "2026-01-14 00:00:00",
+            "price": 106.34,
+            "SMA_period5": 108.36
+          },
+          {
+            "date": "2026-01-15 00:00:00",
+            "price": 106.01,
+            "SMA_period5": 107.53
+          },
+          {
+            "date": "2026-01-16 00:00:00",
+            "price": 105.49,
+            "SMA_period5": 106.63
+          },
+          {
+            "date": "2026-01-17 00:00:00",
+            "price": 105.7,
+            "SMA_period5": 106.22
+          },
+          {
+            "date": "2026-01-18 00:00:00",
+            "price": 106.76,
+            "SMA_period5": 106.06
+          },
+          {
+            "date": "2026-01-19 00:00:00",
+            "price": 107.58,
+            "SMA_period5": 106.31
+          },
+          {
+            "date": "2026-01-20 00:00:00",
+            "price": 108.08,
+            "SMA_period5": 106.72,
+            "SMA_period20": 107.83
+          },
+          {
+            "date": "2026-01-21 00:00:00",
+            "price": 108.53,
+            "SMA_period5": 107.33,
+            "SMA_period20": 108.22
+          },
+          {
+            "date": "2026-01-22 00:00:00",
+            "price": 108.56,
+            "SMA_period5": 107.9,
+            "SMA_period20": 108.47
+          },
+          {
+            "date": "2026-01-23 00:00:00",
+            "price": 107.83,
+            "SMA_period5": 108.12,
+            "SMA_period20": 108.58
+          },
+          {
+            "date": "2026-01-24 00:00:00",
+            "price": 107.09,
+            "SMA_period5": 108.02,
+            "SMA_period20": 108.52
+          },
+          {
+            "date": "2026-01-25 00:00:00",
+            "price": 107.12,
+            "SMA_period5": 107.83,
+            "SMA_period20": 108.36
+          },
+          {
+            "date": "2026-01-26 00:00:00",
+            "price": 104.79,
+            "SMA_period5": 107.08,
+            "SMA_period20": 108.05
+          },
+          {
+            "date": "2026-01-27 00:00:00",
+            "price": 102.95,
+            "SMA_period5": 105.96,
+            "SMA_period20": 107.61
+          },
+          {
+            "date": "2026-01-28 00:00:00",
+            "price": 100.28,
+            "SMA_period5": 104.45,
+            "SMA_period20": 107.04
+          },
+          {
+            "date": "2026-01-29 00:00:00",
+            "price": 97.27,
+            "SMA_period5": 102.48,
+            "SMA_period20": 106.29
+          },
+          {
+            "date": "2026-01-30 00:00:00",
+            "price": 94.32,
+            "SMA_period5": 99.92,
+            "SMA_period20": 105.5
+          },
+          {
+            "date": "2026-01-31 00:00:00",
+            "price": 91.16,
+            "SMA_period5": 97.2,
+            "SMA_period20": 104.56
+          },
+          {
+            "date": "2026-02-01 00:00:00",
+            "price": 89.41,
+            "SMA_period5": 94.49,
+            "SMA_period20": 103.64
+          },
+          {
+            "date": "2026-02-02 00:00:00",
+            "price": 87.69,
+            "SMA_period5": 91.97,
+            "SMA_period20": 102.65
+          },
+          {
+            "date": "2026-02-03 00:00:00",
+            "price": 85.61,
+            "SMA_period5": 89.64,
+            "SMA_period20": 101.61
+          },
+          {
+            "date": "2026-02-04 00:00:00",
+            "price": 86.16,
+            "SMA_period5": 88.0,
+            "SMA_period20": 100.62
+          },
+          {
+            "date": "2026-02-05 00:00:00",
+            "price": 85.81,
+            "SMA_period5": 86.93,
+            "SMA_period20": 99.64
+          },
+          {
+            "date": "2026-02-06 00:00:00",
+            "price": 86.68,
+            "SMA_period5": 86.39,
+            "SMA_period20": 98.68
+          },
+          {
+            "date": "2026-02-07 00:00:00",
+            "price": 88.64,
+            "SMA_period5": 86.58,
+            "SMA_period20": 97.78
+          },
+          {
+            "date": "2026-02-08 00:00:00",
+            "price": 89.44,
+            "SMA_period5": 87.35,
+            "SMA_period20": 96.87
+          },
+          {
+            "date": "2026-02-09 00:00:00",
+            "price": 91.98,
+            "SMA_period5": 88.51,
+            "SMA_period20": 96.07
+          },
+          {
+            "date": "2026-02-10 00:00:00",
+            "price": 92.89,
+            "SMA_period5": 89.93,
+            "SMA_period20": 95.28
+          },
+          {
+            "date": "2026-02-11 00:00:00",
+            "price": 94.3,
+            "SMA_period5": 91.45,
+            "SMA_period20": 94.57
+          },
+          {
+            "date": "2026-02-12 00:00:00",
+            "price": 95.08,
+            "SMA_period5": 92.74,
+            "SMA_period20": 93.93
+          },
+          {
+            "date": "2026-02-13 00:00:00",
+            "price": 95.87,
+            "SMA_period5": 94.02,
+            "SMA_period20": 93.37
+          },
+          {
+            "date": "2026-02-14 00:00:00",
+            "price": 95.93,
+            "SMA_period5": 94.81,
+            "SMA_period20": 92.81
+          },
+          {
+            "date": "2026-02-15 00:00:00",
+            "price": 96.06,
+            "SMA_period5": 95.45,
+            "SMA_period20": 92.38
+          },
+          {
+            "date": "2026-02-16 00:00:00",
+            "price": 96.17,
+            "SMA_period5": 95.82,
+            "SMA_period20": 92.04
+          },
+          {
+            "date": "2026-02-17 00:00:00",
+            "price": 96.57,
+            "SMA_period5": 96.12,
+            "SMA_period20": 91.85
+          },
+          {
+            "date": "2026-02-18 00:00:00",
+            "price": 95.43,
+            "SMA_period5": 96.03,
+            "SMA_period20": 91.76
+          },
+          {
+            "date": "2026-02-19 00:00:00",
+            "price": 95.66,
+            "SMA_period5": 95.98,
+            "SMA_period20": 91.83
+          },
+          {
+            "date": "2026-02-20 00:00:00",
+            "price": 96.13,
+            "SMA_period5": 95.99,
+            "SMA_period20": 92.08
+          },
+          {
+            "date": "2026-02-21 00:00:00",
+            "price": 96.44,
+            "SMA_period5": 96.05,
+            "SMA_period20": 92.43
+          },
+          {
+            "date": "2026-02-22 00:00:00",
+            "price": 97.01,
+            "SMA_period5": 96.14,
+            "SMA_period20": 92.89
+          },
+          {
+            "date": "2026-02-23 00:00:00",
+            "price": 99.59,
+            "SMA_period5": 96.97,
+            "SMA_period20": 93.59
+          },
+          {
+            "date": "2026-02-24 00:00:00",
+            "price": 101.88,
+            "SMA_period5": 98.21,
+            "SMA_period20": 94.38
+          },
+          {
+            "date": "2026-02-25 00:00:00",
+            "price": 103.59,
+            "SMA_period5": 99.7,
+            "SMA_period20": 95.27
+          },
+          {
+            "date": "2026-02-26 00:00:00",
+            "price": 106.04,
+            "SMA_period5": 101.62,
+            "SMA_period20": 96.23
+          },
+          {
+            "date": "2026-02-27 00:00:00",
+            "price": 108.25,
+            "SMA_period5": 103.87,
+            "SMA_period20": 97.22
+          },
+          {
+            "date": "2026-02-28 00:00:00",
+            "price": 111.41,
+            "SMA_period5": 106.23,
+            "SMA_period20": 98.31
+          },
+          {
+            "date": "2026-03-01 00:00:00",
+            "price": 114.11,
+            "SMA_period5": 108.68,
+            "SMA_period20": 99.42
+          },
+          {
+            "date": "2026-03-02 00:00:00",
+            "price": 114.16,
+            "SMA_period5": 110.79,
+            "SMA_period20": 100.48
+          },
+          {
+            "date": "2026-03-03 00:00:00",
+            "price": 115.49,
+            "SMA_period5": 112.68,
+            "SMA_period20": 101.54
+          },
+          {
+            "date": "2026-03-04 00:00:00",
+            "price": 115.27,
+            "SMA_period5": 114.08,
+            "SMA_period20": 102.55
+          },
+          {
+            "date": "2026-03-05 00:00:00",
+            "price": 115.31,
+            "SMA_period5": 114.87,
+            "SMA_period20": 103.52
+          },
+          {
+            "date": "2026-03-06 00:00:00",
+            "price": 114.28,
+            "SMA_period5": 114.9,
+            "SMA_period20": 104.44
+          },
+          {
+            "date": "2026-03-07 00:00:00",
+            "price": 112.29,
+            "SMA_period5": 114.53,
+            "SMA_period20": 105.25
+          },
+          {
+            "date": "2026-03-08 00:00:00",
+            "price": 110.03,
+            "SMA_period5": 113.43,
+            "SMA_period20": 105.95
+          },
+          {
+            "date": "2026-03-09 00:00:00",
+            "price": 107.34,
+            "SMA_period5": 111.85,
+            "SMA_period20": 106.48
+          },
+          {
+            "date": "2026-03-10 00:00:00",
+            "price": 106.02,
+            "SMA_period5": 109.99,
+            "SMA_period20": 107.01
+          },
+          {
+            "date": "2026-03-11 00:00:00",
+            "price": 104.28,
+            "SMA_period5": 107.99,
+            "SMA_period20": 107.44
+          },
+          {
+            "date": "2026-03-12 00:00:00",
+            "price": 102.01,
+            "SMA_period5": 105.94,
+            "SMA_period20": 107.74
+          },
+          {
+            "date": "2026-03-13 00:00:00",
+            "price": 100.79,
+            "SMA_period5": 104.09,
+            "SMA_period20": 107.96
+          },
+          {
+            "date": "2026-03-14 00:00:00",
+            "price": 100.08,
+            "SMA_period5": 102.64,
+            "SMA_period20": 108.11
+          },
+          {
+            "date": "2026-03-15 00:00:00",
+            "price": 99.98,
+            "SMA_period5": 101.43,
+            "SMA_period20": 108.13
+          },
+          {
+            "date": "2026-03-16 00:00:00",
+            "price": 99.93,
+            "SMA_period5": 100.56,
+            "SMA_period20": 108.03
+          },
+          {
+            "date": "2026-03-17 00:00:00",
+            "price": 99.51,
+            "SMA_period5": 100.06,
+            "SMA_period20": 107.83
+          },
+          {
+            "date": "2026-03-18 00:00:00",
+            "price": 100.52,
+            "SMA_period5": 100.0,
+            "SMA_period20": 107.55
+          },
+          {
+            "date": "2026-03-19 00:00:00",
+            "price": 99.72,
+            "SMA_period5": 99.93,
+            "SMA_period20": 107.13
+          },
+          {
+            "date": "2026-03-20 00:00:00",
+            "price": 100.85,
+            "SMA_period5": 100.1,
+            "SMA_period20": 106.6
+          },
+          {
+            "date": "2026-03-21 00:00:00",
+            "price": 100.24,
+            "SMA_period5": 100.16,
+            "SMA_period20": 105.9
+          },
+          {
+            "date": "2026-03-22 00:00:00",
+            "price": 98.66,
+            "SMA_period5": 100.0,
+            "SMA_period20": 105.13
+          },
+          {
+            "date": "2026-03-23 00:00:00",
+            "price": 96.92,
+            "SMA_period5": 99.28,
+            "SMA_period20": 104.2
+          },
+          {
+            "date": "2026-03-24 00:00:00",
+            "price": 95.59,
+            "SMA_period5": 98.45,
+            "SMA_period20": 103.22
+          },
+          {
+            "date": "2026-03-25 00:00:00",
+            "price": 94.28,
+            "SMA_period5": 97.14,
+            "SMA_period20": 102.17
+          },
+          {
+            "date": "2026-03-26 00:00:00",
+            "price": 91.17,
+            "SMA_period5": 95.33,
+            "SMA_period20": 101.01
+          },
+          {
+            "date": "2026-03-27 00:00:00",
+            "price": 89.66,
+            "SMA_period5": 93.53,
+            "SMA_period20": 99.88
+          },
+          {
+            "date": "2026-03-28 00:00:00",
+            "price": 87.06,
+            "SMA_period5": 91.55,
+            "SMA_period20": 98.73
+          },
+          {
+            "date": "2026-03-29 00:00:00",
+            "price": 85.27,
+            "SMA_period5": 89.49,
+            "SMA_period20": 97.63
+          },
+          {
+            "date": "2026-03-30 00:00:00",
+            "price": 83.98,
+            "SMA_period5": 87.43,
+            "SMA_period20": 96.52
+          },
+          {
+            "date": "2026-03-31 00:00:00",
+            "price": 84.13,
+            "SMA_period5": 86.02,
+            "SMA_period20": 95.52
+          },
+          {
+            "date": "2026-04-01 00:00:00",
+            "price": 84.71,
+            "SMA_period5": 85.03,
+            "SMA_period20": 94.65
+          },
+          {
+            "date": "2026-04-02 00:00:00",
+            "price": 86.12,
+            "SMA_period5": 84.84,
+            "SMA_period20": 93.92
+          },
+          {
+            "date": "2026-04-03 00:00:00",
+            "price": 87.69,
+            "SMA_period5": 85.33,
+            "SMA_period20": 93.3
+          },
+          {
+            "date": "2026-04-04 00:00:00",
+            "price": 88.76,
+            "SMA_period5": 86.28,
+            "SMA_period20": 92.74
+          },
+          {
+            "date": "2026-04-05 00:00:00",
+            "price": 91.39,
+            "SMA_period5": 87.74,
+            "SMA_period20": 92.31
+          },
+          {
+            "date": "2026-04-06 00:00:00",
+            "price": 93.43,
+            "SMA_period5": 89.48,
+            "SMA_period20": 92.01
+          },
+          {
+            "date": "2026-04-07 00:00:00",
+            "price": 96.86,
+            "SMA_period5": 91.63,
+            "SMA_period20": 91.82
+          },
+          {
+            "date": "2026-04-08 00:00:00",
+            "price": 99.58,
+            "SMA_period5": 94.0,
+            "SMA_period20": 91.82
+          },
+          {
+            "date": "2026-04-09 00:00:00",
+            "price": 100.71,
+            "SMA_period5": 96.39,
+            "SMA_period20": 91.81
+          },
+          {
+            "date": "2026-04-10 00:00:00",
+            "price": 103.28,
+            "SMA_period5": 98.77,
+            "SMA_period20": 91.96
+          },
+          {
+            "date": "2026-04-11 00:00:00",
+            "price": 103.46,
+            "SMA_period5": 100.78,
+            "SMA_period20": 92.2
+          },
+          {
+            "date": "2026-04-12 00:00:00",
+            "price": 104.19,
+            "SMA_period5": 102.24,
+            "SMA_period20": 92.57
+          },
+          {
+            "date": "2026-04-13 00:00:00",
+            "price": 104.26,
+            "SMA_period5": 103.18,
+            "SMA_period20": 93.0
+          },
+          {
+            "date": "2026-04-14 00:00:00",
+            "price": 104.6,
+            "SMA_period5": 103.96,
+            "SMA_period20": 93.52
+          },
+          {
+            "date": "2026-04-15 00:00:00",
+            "price": 104.68,
+            "SMA_period5": 104.24,
+            "SMA_period20": 94.19
+          },
+          {
+            "date": "2026-04-16 00:00:00",
+            "price": 104.28,
+            "SMA_period5": 104.4,
+            "SMA_period20": 94.92
+          },
+          {
+            "date": "2026-04-17 00:00:00",
+            "price": 103.92,
+            "SMA_period5": 104.35,
+            "SMA_period20": 95.76
+          },
+          {
+            "date": "2026-04-18 00:00:00",
+            "price": 103.68,
+            "SMA_period5": 104.23,
+            "SMA_period20": 96.69
+          },
+          {
+            "date": "2026-04-19 00:00:00",
+            "price": 104.57,
+            "SMA_period5": 104.23,
+            "SMA_period20": 97.71
+          },
+          {
+            "date": "2026-04-20 00:00:00",
+            "price": 104.45,
+            "SMA_period5": 104.18,
+            "SMA_period20": 98.73
+          },
+          {
+            "date": "2026-04-21 00:00:00",
+            "price": 106.24,
+            "SMA_period5": 104.57,
+            "SMA_period20": 99.81
+          },
+          {
+            "date": "2026-04-22 00:00:00",
+            "price": 107.76,
+            "SMA_period5": 105.34,
+            "SMA_period20": 100.89
+          },
+          {
+            "date": "2026-04-23 00:00:00",
+            "price": 109.73,
+            "SMA_period5": 106.55,
+            "SMA_period20": 101.99
+          },
+          {
+            "date": "2026-04-24 00:00:00",
+            "price": 111.42,
+            "SMA_period5": 107.92,
+            "SMA_period20": 103.12
+          },
+          {
+            "date": "2026-04-25 00:00:00",
+            "price": 112.96,
+            "SMA_period5": 109.62,
+            "SMA_period20": 104.2
+          },
+          {
+            "date": "2026-04-26 00:00:00",
+            "price": 114.2,
+            "SMA_period5": 111.21,
+            "SMA_period20": 105.24
+          },
+          {
+            "date": "2026-04-27 00:00:00",
+            "price": 114.7,
+            "SMA_period5": 112.6,
+            "SMA_period20": 106.13
+          },
+          {
+            "date": "2026-04-28 00:00:00",
+            "price": 114.87,
+            "SMA_period5": 113.63,
+            "SMA_period20": 106.9
+          },
+          {
+            "date": "2026-04-29 00:00:00",
+            "price": 113.28,
+            "SMA_period5": 114.0,
+            "SMA_period20": 107.53
+          },
+          {
+            "date": "2026-04-30 00:00:00",
+            "price": 113.44,
+            "SMA_period5": 114.1,
+            "SMA_period20": 108.03
+          },
+          {
+            "date": "2026-05-01 00:00:00",
+            "price": 111.59,
+            "SMA_period5": 113.58,
+            "SMA_period20": 108.44
+          },
+          {
+            "date": "2026-05-02 00:00:00",
+            "price": 109.17,
+            "SMA_period5": 112.47,
+            "SMA_period20": 108.69
+          },
+          {
+            "date": "2026-05-03 00:00:00",
+            "price": 105.1,
+            "SMA_period5": 110.51,
+            "SMA_period20": 108.73
+          },
+          {
+            "date": "2026-05-04 00:00:00",
+            "price": 102.59,
+            "SMA_period5": 108.38,
+            "SMA_period20": 108.63
+          },
+          {
+            "date": "2026-05-05 00:00:00",
+            "price": 100.31,
+            "SMA_period5": 105.75,
+            "SMA_period20": 108.41
+          },
+          {
+            "date": "2026-05-06 00:00:00",
+            "price": 97.71,
+            "SMA_period5": 102.98,
+            "SMA_period20": 108.08
+          },
+          {
+            "date": "2026-05-07 00:00:00",
+            "price": 94.53,
+            "SMA_period5": 100.05,
+            "SMA_period20": 107.62
+          },
+          {
+            "date": "2026-05-08 00:00:00",
+            "price": 93.25,
+            "SMA_period5": 97.68,
+            "SMA_period20": 107.09
+          },
+          {
+            "date": "2026-05-09 00:00:00",
+            "price": 92.22,
+            "SMA_period5": 95.61,
+            "SMA_period20": 106.48
+          },
+          {
+            "date": "2026-05-10 00:00:00",
+            "price": 91.66,
+            "SMA_period5": 93.87,
+            "SMA_period20": 105.84
+          },
+          {
+            "date": "2026-05-11 00:00:00",
+            "price": 91.38,
+            "SMA_period5": 92.61,
+            "SMA_period20": 105.09
+          },
+          {
+            "date": "2026-05-12 00:00:00",
+            "price": 92.31,
+            "SMA_period5": 92.16,
+            "SMA_period20": 104.32
+          },
+          {
+            "date": "2026-05-13 00:00:00",
+            "price": 92.56,
+            "SMA_period5": 92.02,
+            "SMA_period20": 103.46
+          },
+          {
+            "date": "2026-05-14 00:00:00",
+            "price": 93.46,
+            "SMA_period5": 92.27,
+            "SMA_period20": 102.56
+          },
+          {
+            "date": "2026-05-15 00:00:00",
+            "price": 94.03,
+            "SMA_period5": 92.75,
+            "SMA_period20": 101.62
+          },
+          {
+            "date": "2026-05-16 00:00:00",
+            "price": 94.09,
+            "SMA_period5": 93.29,
+            "SMA_period20": 100.61
+          },
+          {
+            "date": "2026-05-17 00:00:00",
+            "price": 94.83,
+            "SMA_period5": 93.79,
+            "SMA_period20": 99.62
+          },
+          {
+            "date": "2026-05-18 00:00:00",
+            "price": 94.79,
+            "SMA_period5": 94.24,
+            "SMA_period20": 98.61
+          },
+          {
+            "date": "2026-05-19 00:00:00",
+            "price": 92.89,
+            "SMA_period5": 94.13,
+            "SMA_period20": 97.6
+          },
+          {
+            "date": "2026-05-20 00:00:00",
+            "price": 92.86,
+            "SMA_period5": 93.89,
+            "SMA_period20": 96.57
+          },
+          {
+            "date": "2026-05-21 00:00:00",
+            "price": 92.11,
+            "SMA_period5": 93.5,
+            "SMA_period20": 95.59
+          },
+          {
+            "date": "2026-05-22 00:00:00",
+            "price": 90.71,
+            "SMA_period5": 92.67,
+            "SMA_period20": 94.67
+          },
+          {
+            "date": "2026-05-23 00:00:00",
+            "price": 89.3,
+            "SMA_period5": 91.57,
+            "SMA_period20": 93.88
+          },
+          {
+            "date": "2026-05-24 00:00:00",
+            "price": 87.75,
+            "SMA_period5": 90.55,
+            "SMA_period20": 93.14
+          },
+          {
+            "date": "2026-05-25 00:00:00",
+            "price": 88.13,
+            "SMA_period5": 89.6,
+            "SMA_period20": 92.53
+          },
+          {
+            "date": "2026-05-26 00:00:00",
+            "price": 87.72,
+            "SMA_period5": 88.72,
+            "SMA_period20": 92.03
+          },
+          {
+            "date": "2026-05-27 00:00:00",
+            "price": 88.81,
+            "SMA_period5": 88.34,
+            "SMA_period20": 91.74
+          },
+          {
+            "date": "2026-05-28 00:00:00",
+            "price": 89.55,
+            "SMA_period5": 88.39,
+            "SMA_period20": 91.56
+          },
+          {
+            "date": "2026-05-29 00:00:00",
+            "price": 92.31,
+            "SMA_period5": 89.3,
+            "SMA_period20": 91.56
+          },
+          {
+            "date": "2026-05-30 00:00:00",
+            "price": 94.81,
+            "SMA_period5": 90.64,
+            "SMA_period20": 91.72
+          },
+          {
+            "date": "2026-05-31 00:00:00",
+            "price": 97.35,
+            "SMA_period5": 92.57,
+            "SMA_period20": 92.02
+          },
+          {
+            "date": "2026-06-01 00:00:00",
+            "price": 100.46,
+            "SMA_period5": 94.9,
+            "SMA_period20": 92.43
+          },
+          {
+            "date": "2026-06-02 00:00:00",
+            "price": 103.81,
+            "SMA_period5": 97.75,
+            "SMA_period20": 92.99
+          },
+          {
+            "date": "2026-06-03 00:00:00",
+            "price": 106.28,
+            "SMA_period5": 100.54,
+            "SMA_period20": 93.63
+          },
+          {
+            "date": "2026-06-04 00:00:00",
+            "price": 108.87,
+            "SMA_period5": 103.36,
+            "SMA_period20": 94.37
+          },
+          {
+            "date": "2026-06-05 00:00:00",
+            "price": 110.49,
+            "SMA_period5": 105.98,
+            "SMA_period20": 95.19
+          },
+          {
+            "date": "2026-06-06 00:00:00",
+            "price": 112.15,
+            "SMA_period5": 108.32,
+            "SMA_period20": 96.06
+          },
+          {
+            "date": "2026-06-07 00:00:00",
+            "price": 112.76,
+            "SMA_period5": 110.11,
+            "SMA_period20": 96.96
+          },
+          {
+            "date": "2026-06-08 00:00:00",
+            "price": 112.15,
+            "SMA_period5": 111.28,
+            "SMA_period20": 97.92
+          },
+          {
+            "date": "2026-06-09 00:00:00",
+            "price": 111.39,
+            "SMA_period5": 111.79,
+            "SMA_period20": 98.85
+          },
+          {
+            "date": "2026-06-10 00:00:00",
+            "price": 110.28,
+            "SMA_period5": 111.74,
+            "SMA_period20": 99.75
+          },
+          {
+            "date": "2026-06-11 00:00:00",
+            "price": 109.02,
+            "SMA_period5": 111.12,
+            "SMA_period20": 100.67
+          },
+          {
+            "date": "2026-06-12 00:00:00",
+            "price": 108.12,
+            "SMA_period5": 110.19,
+            "SMA_period20": 101.61
+          },
+          {
+            "date": "2026-06-13 00:00:00",
+            "price": 107.72,
+            "SMA_period5": 109.31,
+            "SMA_period20": 102.61
+          },
+          {
+            "date": "2026-06-14 00:00:00",
+            "price": 106.56,
+            "SMA_period5": 108.34,
+            "SMA_period20": 103.53
+          },
+          {
+            "date": "2026-06-15 00:00:00",
+            "price": 106.22,
+            "SMA_period5": 107.53,
+            "SMA_period20": 104.46
+          },
+          {
+            "date": "2026-06-16 00:00:00",
+            "price": 106.44,
+            "SMA_period5": 107.01,
+            "SMA_period20": 105.34
+          },
+          {
+            "date": "2026-06-17 00:00:00",
+            "price": 105.77,
+            "SMA_period5": 106.54,
+            "SMA_period20": 106.15
+          },
+          {
+            "date": "2026-06-18 00:00:00",
+            "price": 106.42,
+            "SMA_period5": 106.28,
+            "SMA_period20": 106.85
+          },
+          {
+            "date": "2026-06-19 00:00:00",
+            "price": 106.81,
+            "SMA_period5": 106.33,
+            "SMA_period20": 107.45
+          },
+          {
+            "date": "2026-06-20 00:00:00",
+            "price": 108.7,
+            "SMA_period5": 106.83,
+            "SMA_period20": 108.02
+          },
+          {
+            "date": "2026-06-21 00:00:00",
+            "price": 108.12,
+            "SMA_period5": 107.17,
+            "SMA_period20": 108.4
+          },
+          {
+            "date": "2026-06-22 00:00:00",
+            "price": 109.44,
+            "SMA_period5": 107.9,
+            "SMA_period20": 108.69
+          },
+          {
+            "date": "2026-06-23 00:00:00",
+            "price": 109.01,
+            "SMA_period5": 108.42,
+            "SMA_period20": 108.82
+          },
+          {
+            "date": "2026-06-24 00:00:00",
+            "price": 108.28,
+            "SMA_period5": 108.71,
+            "SMA_period20": 108.79
+          },
+          {
+            "date": "2026-06-25 00:00:00",
+            "price": 106.01,
+            "SMA_period5": 108.17,
+            "SMA_period20": 108.57
+          },
+          {
+            "date": "2026-06-26 00:00:00",
+            "price": 104.0,
+            "SMA_period5": 107.35,
+            "SMA_period20": 108.16
+          },
+          {
+            "date": "2026-06-27 00:00:00",
+            "price": 101.27,
+            "SMA_period5": 105.71,
+            "SMA_period20": 107.59
+          },
+          {
+            "date": "2026-06-28 00:00:00",
+            "price": 99.22,
+            "SMA_period5": 103.75,
+            "SMA_period20": 106.94
+          },
+          {
+            "date": "2026-06-29 00:00:00",
+            "price": 95.92,
+            "SMA_period5": 101.28,
+            "SMA_period20": 106.17
+          },
+          {
+            "date": "2026-06-30 00:00:00",
+            "price": 92.42,
+            "SMA_period5": 98.57,
+            "SMA_period20": 105.27
+          },
+          {
+            "date": "2026-07-01 00:00:00",
+            "price": 90.91,
+            "SMA_period5": 95.95,
+            "SMA_period20": 104.37
+          },
+          {
+            "date": "2026-07-02 00:00:00",
+            "price": 88.69,
+            "SMA_period5": 93.43,
+            "SMA_period20": 103.4
+          },
+          {
+            "date": "2026-07-03 00:00:00",
+            "price": 86.72,
+            "SMA_period5": 90.93,
+            "SMA_period20": 102.35
+          },
+          {
+            "date": "2026-07-04 00:00:00",
+            "price": 85.7,
+            "SMA_period5": 88.89,
+            "SMA_period20": 101.3
+          },
+          {
+            "date": "2026-07-05 00:00:00",
+            "price": 85.97,
+            "SMA_period5": 87.6,
+            "SMA_period20": 100.29
+          },
+          {
+            "date": "2026-07-06 00:00:00",
+            "price": 85.65,
+            "SMA_period5": 86.54,
+            "SMA_period20": 99.25
+          },
+          {
+            "date": "2026-07-07 00:00:00",
+            "price": 86.62,
+            "SMA_period5": 86.13,
+            "SMA_period20": 98.29
+          },
+          {
+            "date": "2026-07-08 00:00:00",
+            "price": 88.08,
+            "SMA_period5": 86.4,
+            "SMA_period20": 97.38
+          },
+          {
+            "date": "2026-07-09 00:00:00",
+            "price": 90.11,
+            "SMA_period5": 87.28,
+            "SMA_period20": 96.54
+          },
+          {
+            "date": "2026-07-10 00:00:00",
+            "price": 92.28,
+            "SMA_period5": 88.54,
+            "SMA_period20": 95.72
+          },
+          {
+            "date": "2026-07-11 00:00:00",
+            "price": 93.78,
+            "SMA_period5": 90.17,
+            "SMA_period20": 95.0
+          },
+          {
+            "date": "2026-07-12 00:00:00",
+            "price": 95.24,
+            "SMA_period5": 91.9,
+            "SMA_period20": 94.29
+          },
+          {
+            "date": "2026-07-13 00:00:00",
+            "price": 95.46,
+            "SMA_period5": 93.37,
+            "SMA_period20": 93.62
+          },
+          {
+            "date": "2026-07-14 00:00:00",
+            "price": 97.09,
+            "SMA_period5": 94.77,
+            "SMA_period20": 93.06
+          },
+          {
+            "date": "2026-07-15 00:00:00",
+            "price": 96.36,
+            "SMA_period5": 95.59,
+            "SMA_period20": 92.57
+          },
+          {
+            "date": "2026-07-16 00:00:00",
+            "price": 96.22,
+            "SMA_period5": 96.08,
+            "SMA_period20": 92.19
+          },
+          {
+            "date": "2026-07-17 00:00:00",
+            "price": 95.51,
+            "SMA_period5": 96.13,
+            "SMA_period20": 91.9
+          },
+          {
+            "date": "2026-07-18 00:00:00",
+            "price": 95.94,
+            "SMA_period5": 96.23,
+            "SMA_period20": 91.73
+          },
+          {
+            "date": "2026-07-19 00:00:00",
+            "price": 95.64,
+            "SMA_period5": 95.93,
+            "SMA_period20": 91.72
+          },
+          {
+            "date": "2026-07-20 00:00:00",
+            "price": 96.14,
+            "SMA_period5": 95.89,
+            "SMA_period20": 91.9
+          },
+          {
+            "date": "2026-07-21 00:00:00",
+            "price": 94.93,
+            "SMA_period5": 95.63,
+            "SMA_period20": 92.11
+          },
+          {
+            "date": "2026-07-22 00:00:00",
+            "price": 97.09,
+            "SMA_period5": 95.95,
+            "SMA_period20": 92.53
+          },
+          {
+            "date": "2026-07-23 00:00:00",
+            "price": 98.33,
+            "SMA_period5": 96.43,
+            "SMA_period20": 93.11
+          },
+          {
+            "date": "2026-07-24 00:00:00",
+            "price": 99.89,
+            "SMA_period5": 97.28,
+            "SMA_period20": 93.82
+          },
+          {
+            "date": "2026-07-25 00:00:00",
+            "price": 101.63,
+            "SMA_period5": 98.37,
+            "SMA_period20": 94.6
+          },
+          {
+            "date": "2026-07-26 00:00:00",
+            "price": 104.74,
+            "SMA_period5": 100.34,
+            "SMA_period20": 95.55
+          },
+          {
+            "date": "2026-07-27 00:00:00",
+            "price": 106.48,
+            "SMA_period5": 102.21,
+            "SMA_period20": 96.55
+          },
+          {
+            "date": "2026-07-28 00:00:00",
+            "price": 110.2,
+            "SMA_period5": 104.59,
+            "SMA_period20": 97.65
+          },
+          {
+            "date": "2026-07-29 00:00:00",
+            "price": 112.48,
+            "SMA_period5": 107.11,
+            "SMA_period20": 98.77
+          },
+          {
+            "date": "2026-07-30 00:00:00",
+            "price": 114.15,
+            "SMA_period5": 109.61,
+            "SMA_period20": 99.87
+          },
+          {
+            "date": "2026-07-31 00:00:00",
+            "price": 115.6,
+            "SMA_period5": 111.78,
+            "SMA_period20": 100.96
+          },
+          {
+            "date": "2026-08-01 00:00:00",
+            "price": 116.52,
+            "SMA_period5": 113.79,
+            "SMA_period20": 102.02
+          },
+          {
+            "date": "2026-08-02 00:00:00",
+            "price": 115.76,
+            "SMA_period5": 114.9,
+            "SMA_period20": 103.04
+          },
+          {
+            "date": "2026-08-03 00:00:00",
+            "price": 114.65,
+            "SMA_period5": 115.34,
+            "SMA_period20": 103.91
+          },
+          {
+            "date": "2026-08-04 00:00:00",
+            "price": 114.3,
+            "SMA_period5": 115.37,
+            "SMA_period20": 104.81
+          },
+          {
+            "date": "2026-08-05 00:00:00",
+            "price": 112.03,
+            "SMA_period5": 114.65,
+            "SMA_period20": 105.6
+          },
+          {
+            "date": "2026-08-06 00:00:00",
+            "price": 110.1,
+            "SMA_period5": 113.37,
+            "SMA_period20": 106.33
+          },
+          {
+            "date": "2026-08-07 00:00:00",
+            "price": 107.08,
+            "SMA_period5": 111.63,
+            "SMA_period20": 106.89
+          },
+          {
+            "date": "2026-08-08 00:00:00",
+            "price": 104.67,
+            "SMA_period5": 109.64,
+            "SMA_period20": 107.34
+          },
+          {
+            "date": "2026-08-09 00:00:00",
+            "price": 103.79,
+            "SMA_period5": 107.54,
+            "SMA_period20": 107.72
+          },
+          {
+            "date": "2026-08-10 00:00:00",
+            "price": 102.35,
+            "SMA_period5": 105.6,
+            "SMA_period20": 108.09
+          },
+          {
+            "date": "2026-08-11 00:00:00",
+            "price": 100.26,
+            "SMA_period5": 103.63,
+            "SMA_period20": 108.25
+          },
+          {
+            "date": "2026-08-12 00:00:00",
+            "price": 100.53,
+            "SMA_period5": 102.32,
+            "SMA_period20": 108.36
+          },
+          {
+            "date": "2026-08-13 00:00:00",
+            "price": 99.09,
+            "SMA_period5": 101.2,
+            "SMA_period20": 108.32
+          },
+          {
+            "date": "2026-08-14 00:00:00",
+            "price": 99.23,
+            "SMA_period5": 100.29,
+            "SMA_period20": 108.2
+          },
+          {
+            "date": "2026-08-15 00:00:00",
+            "price": 99.59,
+            "SMA_period5": 99.74,
+            "SMA_period20": 107.94
+          },
+          {
+            "date": "2026-08-16 00:00:00",
+            "price": 99.57,
+            "SMA_period5": 99.6,
+            "SMA_period20": 107.6
+          },
+          {
+            "date": "2026-08-17 00:00:00",
+            "price": 99.59,
+            "SMA_period5": 99.41,
+            "SMA_period20": 107.07
+          },
+          {
+            "date": "2026-08-18 00:00:00",
+            "price": 100.09,
+            "SMA_period5": 99.62,
+            "SMA_period20": 106.45
+          },
+          {
+            "date": "2026-08-19 00:00:00",
+            "price": 99.89,
+            "SMA_period5": 99.75,
+            "SMA_period20": 105.73
+          },
+          {
+            "date": "2026-08-20 00:00:00",
+            "price": 98.98,
+            "SMA_period5": 99.63,
+            "SMA_period20": 104.9
+          },
+          {
+            "date": "2026-08-21 00:00:00",
+            "price": 97.26,
+            "SMA_period5": 99.16,
+            "SMA_period20": 103.94
+          },
+          {
+            "date": "2026-08-22 00:00:00",
+            "price": 94.8,
+            "SMA_period5": 98.2,
+            "SMA_period20": 102.89
+          },
+          {
+            "date": "2026-08-23 00:00:00",
+            "price": 93.41,
+            "SMA_period5": 96.87,
+            "SMA_period20": 101.83
+          },
+          {
+            "date": "2026-08-24 00:00:00",
+            "price": 91.65,
+            "SMA_period5": 95.22,
+            "SMA_period20": 100.7
+          },
+          {
+            "date": "2026-08-25 00:00:00",
+            "price": 89.46,
+            "SMA_period5": 93.32,
+            "SMA_period20": 99.57
+          },
+          {
+            "date": "2026-08-26 00:00:00",
+            "price": 86.35,
+            "SMA_period5": 91.13,
+            "SMA_period20": 98.38
+          },
+          {
+            "date": "2026-08-27 00:00:00",
+            "price": 84.82,
+            "SMA_period5": 89.14,
+            "SMA_period20": 97.27
+          },
+          {
+            "date": "2026-08-28 00:00:00",
+            "price": 83.93,
+            "SMA_period5": 87.24,
+            "SMA_period20": 96.23
+          },
+          {
+            "date": "2026-08-29 00:00:00",
+            "price": 84.26,
+            "SMA_period5": 85.77,
+            "SMA_period20": 95.26
+          },
+          {
+            "date": "2026-08-30 00:00:00",
+            "price": 85.26,
+            "SMA_period5": 84.92,
+            "SMA_period20": 94.4
+          },
+          {
+            "date": "2026-08-31 00:00:00",
+            "price": 86.26,
+            "SMA_period5": 84.91,
+            "SMA_period20": 93.7
+          },
+          {
+            "date": "2026-09-01 00:00:00",
+            "price": 87.34,
+            "SMA_period5": 85.41,
+            "SMA_period20": 93.04
+          },
+          {
+            "date": "2026-09-02 00:00:00",
+            "price": 90.13,
+            "SMA_period5": 86.65,
+            "SMA_period20": 92.59
+          },
+          {
+            "date": "2026-09-03 00:00:00",
+            "price": 92.84,
+            "SMA_period5": 88.37,
+            "SMA_period20": 92.27
+          },
+          {
+            "date": "2026-09-04 00:00:00",
+            "price": 95.46,
+            "SMA_period5": 90.41,
+            "SMA_period20": 92.07
+          },
+          {
+            "date": "2026-09-05 00:00:00",
+            "price": 96.76,
+            "SMA_period5": 92.51,
+            "SMA_period20": 91.93
+          },
+          {
+            "date": "2026-09-06 00:00:00",
+            "price": 100.47,
+            "SMA_period5": 95.13,
+            "SMA_period20": 91.97
+          },
+          {
+            "date": "2026-09-07 00:00:00",
+            "price": 102.01,
+            "SMA_period5": 97.51,
+            "SMA_period20": 92.07
+          },
+          {
+            "date": "2026-09-08 00:00:00",
+            "price": 102.47,
+            "SMA_period5": 99.44,
+            "SMA_period20": 92.2
+          },
+          {
+            "date": "2026-09-09 00:00:00",
+            "price": 104.9,
+            "SMA_period5": 101.32,
+            "SMA_period20": 92.49
+          },
+          {
+            "date": "2026-09-10 00:00:00",
+            "price": 104.36,
+            "SMA_period5": 102.84,
+            "SMA_period20": 92.85
+          },
+          {
+            "date": "2026-09-11 00:00:00",
+            "price": 104.16,
+            "SMA_period5": 103.58,
+            "SMA_period20": 93.32
+          },
+          {
+            "date": "2026-09-12 00:00:00",
+            "price": 104.36,
+            "SMA_period5": 104.05,
+            "SMA_period20": 93.86
+          },
+          {
+            "date": "2026-09-13 00:00:00",
+            "price": 104.67,
+            "SMA_period5": 104.49,
+            "SMA_period20": 94.51
+          },
+          {
+            "date": "2026-09-14 00:00:00",
+            "price": 103.65,
+            "SMA_period5": 104.24,
+            "SMA_period20": 95.22
+          },
+          {
+            "date": "2026-09-15 00:00:00",
+            "price": 103.91,
+            "SMA_period5": 104.15,
+            "SMA_period20": 96.1
+          },
+          {
+            "date": "2026-09-16 00:00:00",
+            "price": 103.4,
+            "SMA_period5": 104.0,
+            "SMA_period20": 97.03
+          },
+          {
+            "date": "2026-09-17 00:00:00",
+            "price": 103.63,
+            "SMA_period5": 103.85,
+            "SMA_period20": 98.02
+          },
+          {
+            "date": "2026-09-18 00:00:00",
+            "price": 105.27,
+            "SMA_period5": 103.97,
+            "SMA_period20": 99.07
+          },
+          {
+            "date": "2026-09-19 00:00:00",
+            "price": 106.08,
+            "SMA_period5": 104.46,
+            "SMA_period20": 100.11
+          },
+          {
+            "date": "2026-09-20 00:00:00",
+            "price": 107.83,
+            "SMA_period5": 105.24,
+            "SMA_period20": 101.19
+          },
+          {
+            "date": "2026-09-21 00:00:00",
+            "price": 109.23,
+            "SMA_period5": 106.41,
+            "SMA_period20": 102.28
+          },
+          {
+            "date": "2026-09-22 00:00:00",
+            "price": 111.15,
+            "SMA_period5": 107.91,
+            "SMA_period20": 103.33
+          },
+          {
+            "date": "2026-09-23 00:00:00",
+            "price": 112.36,
+            "SMA_period5": 109.33,
+            "SMA_period20": 104.31
+          },
+          {
+            "date": "2026-09-24 00:00:00",
+            "price": 113.4,
+            "SMA_period5": 110.79,
+            "SMA_period20": 105.2
+          },
+          {
+            "date": "2026-09-25 00:00:00",
+            "price": 113.99,
+            "SMA_period5": 112.03,
+            "SMA_period20": 106.07
+          },
+          {
+            "date": "2026-09-26 00:00:00",
+            "price": 113.89,
+            "SMA_period5": 112.96,
+            "SMA_period20": 106.74
+          },
+          {
+            "date": "2026-09-27 00:00:00",
+            "price": 114.43,
+            "SMA_period5": 113.61,
+            "SMA_period20": 107.36
+          },
+          {
+            "date": "2026-09-28 00:00:00",
+            "price": 112.19,
+            "SMA_period5": 113.58,
+            "SMA_period20": 107.84
+          },
+          {
+            "date": "2026-09-29 00:00:00",
+            "price": 110.27,
+            "SMA_period5": 112.95,
+            "SMA_period20": 108.11
+          },
+          {
+            "date": "2026-09-30 00:00:00",
+            "price": 108.23,
+            "SMA_period5": 111.8,
+            "SMA_period20": 108.31
+          },
+          {
+            "date": "2026-10-01 00:00:00",
+            "price": 105.11,
+            "SMA_period5": 110.05,
+            "SMA_period20": 108.35
+          },
+          {
+            "date": "2026-10-02 00:00:00",
+            "price": 102.16,
+            "SMA_period5": 107.59,
+            "SMA_period20": 108.24
+          },
+          {
+            "date": "2026-10-03 00:00:00",
+            "price": 99.48,
+            "SMA_period5": 105.05,
+            "SMA_period20": 107.98
+          },
+          {
+            "date": "2026-10-04 00:00:00",
+            "price": 96.41,
+            "SMA_period5": 102.28,
+            "SMA_period20": 107.62
+          },
+          {
+            "date": "2026-10-05 00:00:00",
+            "price": 93.77,
+            "SMA_period5": 99.39,
+            "SMA_period20": 107.11
+          },
+          {
+            "date": "2026-10-06 00:00:00",
+            "price": 93.14,
+            "SMA_period5": 96.99,
+            "SMA_period20": 106.6
+          },
+          {
+            "date": "2026-10-07 00:00:00",
+            "price": 91.13,
+            "SMA_period5": 94.79,
+            "SMA_period20": 105.98
+          }
+        ]
+      }
+    ]
+  },
+  "backtest_stdout": "",
+  "metrics": {
+    "id": "S09",
+    "category": "crossover",
+    "expect_rejection": false,
+    "generation_correctness": "not_measured",
+    "parameter_accuracy": "not_measured",
+    "provider_tokens": null,
+    "validator_accepts": false,
+    "validator_contract_pass": false,
+    "normalization_preserves_rules": false,
+    "signal_agreement": 0.5571428571428572,
+    "exact_signal_match": false,
+    "paper_decision_match": false,
+    "paper_end_to_end_match": false,
+    "backtest_ms": 13.740900001721457,
+    "backtest_success": true,
+    "backtest_contract_pass": true,
+    "offline_ms": 18.758299993351102,
+    "prompt_content_tokens": 20,
+    "expected_spec_tokens": 139
+  }
+}

@@ -1,0 +1,3762 @@
+{
+  "case": {
+    "id": "S40",
+    "category": "ambiguity",
+    "prompt": "TCS: compare Bollinger without choosing upper, middle or lower band.",
+    "expected": {
+      "name": "Fixture",
+      "tickers": [
+        "TCS.NS"
+      ],
+      "capital": 100000,
+      "timeframe": "1D",
+      "startDate": "2026-01-01",
+      "endDate": "2026-10-07",
+      "buyDsl": {
+        "operator": "AND",
+        "conditions": [
+          {
+            "indicator": "BOLLINGER",
+            "params": {
+              "period": 20,
+              "std_dev": 2
+            },
+            "comparison": ">",
+            "value": 100
+          }
+        ]
+      },
+      "sellDsl": {
+        "operator": "AND",
+        "conditions": [
+          {
+            "indicator": "Close",
+            "params": {},
+            "comparison": ">",
+            "value": 108
+          }
+        ]
+      },
+      "stopLossType": "none",
+      "stopLossPct": 0
+    },
+    "expect_rejection": true
+  },
+  "expectation": {
+    "reject": true
+  },
+  "llm_calls": 0,
+  "provider_tokens": null,
+  "validated": {
+    "name": "Fixture",
+    "tickers": [
+      "TCS.NS"
+    ],
+    "capital": 100000.0,
+    "timeframe": "1D",
+    "startDate": "2026-01-01",
+    "endDate": "2026-10-07",
+    "startTime": "09:15",
+    "endTime": "15:30",
+    "stopLossType": "none",
+    "stopLossPct": 0,
+    "buyDsl": {
+      "operator": "AND",
+      "conditions": [
+        {
+          "indicator": "BOLLINGER",
+          "params": {
+            "period": 20,
+            "std_dev": 2
+          },
+          "comparison": ">",
+          "value": 100
+        }
+      ]
+    },
+    "sellDsl": {
+      "operator": "AND",
+      "conditions": [
+        {
+          "indicator": "Close",
+          "params": {},
+          "comparison": ">",
+          "value": 108
+        }
+      ]
+    }
+  },
+  "normalized": {
+    "buy": {
+      "operator": "AND",
+      "conditions": [
+        {
+          "indicator": "BOLLINGER",
+          "params": {
+            "period": 20,
+            "std_dev": 2
+          },
+          "comparison": ">",
+          "value": 100.0
+        }
+      ]
+    },
+    "sell": {
+      "operator": "AND",
+      "conditions": [
+        {
+          "indicator": "Close",
+          "params": {},
+          "comparison": ">",
+          "value": 108.0
+        }
+      ]
+    }
+  },
+  "actual_signals": {
+    "buy": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "sell": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "backtest": {
+    "success": true,
+    "portfolio_summary": {
+      "tickers": "TCS.NS",
+      "trades": 30,
+      "initial_capital": 100000.0,
+      "final_capital": 87182.13,
+      "total_pnl": -12817.87,
+      "roi": -12.82,
+      "max_drawdown": -25.98
+    },
+    "stock_reports": [
+      {
+        "ticker": "TCS.NS",
+        "summary": {
+          "trades": 30,
+          "initial_capital": 100000.0,
+          "final_capital": 87182.13,
+          "total_pnl": -12817.87,
+          "roi": -12.82,
+          "max_drawdown": -25.98
+        },
+        "trade_log": [
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-01-20 00:00:00",
+            "price": 108.08,
+            "shares": 925,
+            "cost": 99970.58,
+            "reason": "BOLLINGER(period=20,std_dev=2)=113.72 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-01-21 00:00:00",
+            "price": 108.53,
+            "shares": 925,
+            "pnl": 421.45,
+            "capital": 100421.45,
+            "reason": "Close()=108.53 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-01-22 00:00:00",
+            "price": 108.56,
+            "shares": 925,
+            "cost": 100419.21,
+            "reason": "BOLLINGER(period=20,std_dev=2)=112.83 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-02-27 00:00:00",
+            "price": 108.25,
+            "shares": 925,
+            "pnl": -290.61,
+            "capital": 100130.84,
+            "reason": "Close()=108.25 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-02-28 00:00:00",
+            "price": 111.41,
+            "shares": 898,
+            "cost": 100042.05,
+            "reason": "BOLLINGER(period=20,std_dev=2)=108.75 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-03-01 00:00:00",
+            "price": 114.11,
+            "shares": 898,
+            "pnl": 2425.31,
+            "capital": 102556.15,
+            "reason": "Close()=114.11 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-03-02 00:00:00",
+            "price": 114.16,
+            "shares": 898,
+            "cost": 102515.1,
+            "reason": "BOLLINGER(period=20,std_dev=2)=113.9 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-03-03 00:00:00",
+            "price": 115.49,
+            "shares": 898,
+            "pnl": 1191.04,
+            "capital": 103747.19,
+            "reason": "Close()=115.49 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-03-04 00:00:00",
+            "price": 115.27,
+            "shares": 900,
+            "cost": 103741.4,
+            "reason": "BOLLINGER(period=20,std_dev=2)=118.08 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-03-05 00:00:00",
+            "price": 115.31,
+            "shares": 900,
+            "pnl": 39.1,
+            "capital": 103786.28,
+            "reason": "Close()=115.31 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-03-06 00:00:00",
+            "price": 114.28,
+            "shares": 908,
+            "cost": 103765.32,
+            "reason": "BOLLINGER(period=20,std_dev=2)=120.89 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-03-07 00:00:00",
+            "price": 112.29,
+            "shares": 908,
+            "pnl": -1808.63,
+            "capital": 101977.65,
+            "reason": "Close()=112.29 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-03-08 00:00:00",
+            "price": 110.03,
+            "shares": 926,
+            "cost": 101885.36,
+            "reason": "BOLLINGER(period=20,std_dev=2)=121.8 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-04-23 00:00:00",
+            "price": 109.73,
+            "shares": 926,
+            "pnl": -279.63,
+            "capital": 101698.02,
+            "reason": "Close()=109.73 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-04-24 00:00:00",
+            "price": 111.42,
+            "shares": 912,
+            "cost": 101612.38,
+            "reason": "BOLLINGER(period=20,std_dev=2)=112.82 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-04-25 00:00:00",
+            "price": 112.96,
+            "shares": 912,
+            "pnl": 1409.91,
+            "capital": 103107.93,
+            "reason": "Close()=112.96 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-04-26 00:00:00",
+            "price": 114.2,
+            "shares": 902,
+            "cost": 103005.79,
+            "reason": "BOLLINGER(period=20,std_dev=2)=113.75 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-04-27 00:00:00",
+            "price": 114.7,
+            "shares": 902,
+            "pnl": 455.06,
+            "capital": 103563.0,
+            "reason": "Close()=114.7 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-04-28 00:00:00",
+            "price": 114.87,
+            "shares": 901,
+            "cost": 103499.86,
+            "reason": "BOLLINGER(period=20,std_dev=2)=115.72 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-04-29 00:00:00",
+            "price": 113.28,
+            "shares": 901,
+            "pnl": -1437.74,
+            "capital": 102125.26,
+            "reason": "Close()=113.28 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-04-30 00:00:00",
+            "price": 113.44,
+            "shares": 900,
+            "cost": 102100.4,
+            "reason": "BOLLINGER(period=20,std_dev=2)=116.93 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-05-01 00:00:00",
+            "price": 111.59,
+            "shares": 900,
+            "pnl": -1673.51,
+            "capital": 100451.75,
+            "reason": "Close()=111.59 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-05-02 00:00:00",
+            "price": 109.17,
+            "shares": 920,
+            "cost": 100433.82,
+            "reason": "BOLLINGER(period=20,std_dev=2)=117.22 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-06-04 00:00:00",
+            "price": 108.87,
+            "shares": 920,
+            "pnl": -272.99,
+            "capital": 100178.76,
+            "reason": "Close()=108.87 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-06-05 00:00:00",
+            "price": 110.49,
+            "shares": 906,
+            "cost": 100106.54,
+            "reason": "BOLLINGER(period=20,std_dev=2)=109.47 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-06-06 00:00:00",
+            "price": 112.15,
+            "shares": 906,
+            "pnl": 1502.27,
+            "capital": 101681.03,
+            "reason": "Close()=112.15 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-06-07 00:00:00",
+            "price": 112.76,
+            "shares": 901,
+            "cost": 101594.44,
+            "reason": "BOLLINGER(period=20,std_dev=2)=114.74 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-06-08 00:00:00",
+            "price": 112.15,
+            "shares": 901,
+            "pnl": -545.44,
+            "capital": 101135.59,
+            "reason": "Close()=112.15 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-06-09 00:00:00",
+            "price": 111.39,
+            "shares": 907,
+            "cost": 101027.11,
+            "reason": "BOLLINGER(period=20,std_dev=2)=118.51 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-06-10 00:00:00",
+            "price": 110.28,
+            "shares": 907,
+            "pnl": -1004.95,
+            "capital": 100130.64,
+            "reason": "Close()=110.28 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-06-11 00:00:00",
+            "price": 109.02,
+            "shares": 918,
+            "cost": 100081.38,
+            "reason": "BOLLINGER(period=20,std_dev=2)=120.63 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-06-12 00:00:00",
+            "price": 108.12,
+            "shares": 918,
+            "pnl": -826.6,
+            "capital": 99304.03,
+            "reason": "Close()=108.12 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-06-13 00:00:00",
+            "price": 107.72,
+            "shares": 921,
+            "cost": 99214.46,
+            "reason": "BOLLINGER(period=20,std_dev=2)=121.11 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-06-20 00:00:00",
+            "price": 108.7,
+            "shares": 921,
+            "pnl": 897.43,
+            "capital": 100201.47,
+            "reason": "Close()=108.7 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-06-21 00:00:00",
+            "price": 108.12,
+            "shares": 926,
+            "cost": 100114.91,
+            "reason": "BOLLINGER(period=20,std_dev=2)=113.35 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-06-22 00:00:00",
+            "price": 109.44,
+            "shares": 926,
+            "pnl": 1227.22,
+            "capital": 101428.69,
+            "reason": "Close()=109.44 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-06-23 00:00:00",
+            "price": 109.01,
+            "shares": 930,
+            "cost": 101374.89,
+            "reason": "BOLLINGER(period=20,std_dev=2)=113.14 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-06-24 00:00:00",
+            "price": 108.28,
+            "shares": 930,
+            "pnl": -676.18,
+            "capital": 100752.51,
+            "reason": "Close()=108.28 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-06-25 00:00:00",
+            "price": 106.01,
+            "shares": 950,
+            "cost": 100707.02,
+            "reason": "BOLLINGER(period=20,std_dev=2)=112.98 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-07-28 00:00:00",
+            "price": 110.2,
+            "shares": 950,
+            "pnl": 3980.52,
+            "capital": 104733.03,
+            "reason": "Close()=110.2 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-07-29 00:00:00",
+            "price": 112.48,
+            "shares": 931,
+            "cost": 104721.22,
+            "reason": "BOLLINGER(period=20,std_dev=2)=109.84 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-07-30 00:00:00",
+            "price": 114.15,
+            "shares": 931,
+            "pnl": 1552.22,
+            "capital": 106285.25,
+            "reason": "Close()=114.15 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-07-31 00:00:00",
+            "price": 115.6,
+            "shares": 919,
+            "cost": 106239.24,
+            "reason": "BOLLINGER(period=20,std_dev=2)=115.02 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-08-01 00:00:00",
+            "price": 116.52,
+            "shares": 919,
+            "pnl": 841.29,
+            "capital": 107126.54,
+            "reason": "Close()=116.52 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-08-02 00:00:00",
+            "price": 115.76,
+            "shares": 925,
+            "cost": 107078.32,
+            "reason": "BOLLINGER(period=20,std_dev=2)=119.26 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-08-03 00:00:00",
+            "price": 114.65,
+            "shares": 925,
+            "pnl": -1027.05,
+            "capital": 106099.48,
+            "reason": "Close()=114.65 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-08-04 00:00:00",
+            "price": 114.3,
+            "shares": 928,
+            "cost": 106069.08,
+            "reason": "BOLLINGER(period=20,std_dev=2)=121.79 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-08-05 00:00:00",
+            "price": 112.03,
+            "shares": 928,
+            "pnl": -2104.43,
+            "capital": 103995.06,
+            "reason": "Close()=112.03 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-08-06 00:00:00",
+            "price": 110.1,
+            "shares": 944,
+            "cost": 103936.94,
+            "reason": "BOLLINGER(period=20,std_dev=2)=122.51 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-09-21 00:00:00",
+            "price": 109.23,
+            "shares": 944,
+            "pnl": -825.52,
+            "capital": 103169.54,
+            "reason": "Close()=109.23 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-09-22 00:00:00",
+            "price": 111.15,
+            "shares": 928,
+            "cost": 103143.25,
+            "reason": "BOLLINGER(period=20,std_dev=2)=112.05 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-09-23 00:00:00",
+            "price": 112.36,
+            "shares": 928,
+            "pnl": 1129.02,
+            "capital": 104298.56,
+            "reason": "Close()=112.36 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-09-24 00:00:00",
+            "price": 113.4,
+            "shares": 919,
+            "cost": 104214.18,
+            "reason": "BOLLINGER(period=20,std_dev=2)=113.17 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-09-25 00:00:00",
+            "price": 113.99,
+            "shares": 919,
+            "pnl": 543.13,
+            "capital": 104841.69,
+            "reason": "Close()=113.99 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-09-26 00:00:00",
+            "price": 113.89,
+            "shares": 920,
+            "cost": 104776.38,
+            "reason": "BOLLINGER(period=20,std_dev=2)=114.86 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-09-27 00:00:00",
+            "price": 114.43,
+            "shares": 920,
+            "pnl": 494.79,
+            "capital": 105336.48,
+            "reason": "Close()=114.43 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-09-28 00:00:00",
+            "price": 112.19,
+            "shares": 938,
+            "cost": 105237.04,
+            "reason": "BOLLINGER(period=20,std_dev=2)=116.27 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-09-29 00:00:00",
+            "price": 110.27,
+            "shares": 938,
+            "pnl": -1807.7,
+            "capital": 103528.78,
+            "reason": "Close()=110.27 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-09-30 00:00:00",
+            "price": 108.23,
+            "shares": 956,
+            "cost": 103470.96,
+            "reason": "BOLLINGER(period=20,std_dev=2)=116.49 > 100.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "AUTO_CLOSE",
+            "date": "2026-10-07 00:00:00",
+            "price": 91.13,
+            "shares": 956,
+            "pnl": -16346.64,
+            "capital": 87182.13,
+            "reason": "Backtest Period Ended"
+          }
+        ],
+        "price_history": [
+          {
+            "date": "2026-01-01 00:00:00",
+            "price": 100.79,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-02 00:00:00",
+            "price": 103.62,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-03 00:00:00",
+            "price": 105.67,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-04 00:00:00",
+            "price": 108.17,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-05 00:00:00",
+            "price": 110.4,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-06 00:00:00",
+            "price": 110.91,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-07 00:00:00",
+            "price": 111.71,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-08 00:00:00",
+            "price": 111.84,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-09 00:00:00",
+            "price": 112.13,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-10 00:00:00",
+            "price": 110.16,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-11 00:00:00",
+            "price": 110.01,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-12 00:00:00",
+            "price": 107.73,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-13 00:00:00",
+            "price": 107.56,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-14 00:00:00",
+            "price": 106.34,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-15 00:00:00",
+            "price": 106.01,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-16 00:00:00",
+            "price": 105.49,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-17 00:00:00",
+            "price": 105.7,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-18 00:00:00",
+            "price": 106.76,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-19 00:00:00",
+            "price": 107.58,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-20 00:00:00",
+            "price": 108.08,
+            "BOLLINGER_period20_std_dev2_upper": 113.72,
+            "BOLLINGER_period20_std_dev2_mid": 107.83,
+            "BOLLINGER_period20_std_dev2_lower": 101.94,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-21 00:00:00",
+            "price": 108.53,
+            "BOLLINGER_period20_std_dev2_upper": 113.09,
+            "BOLLINGER_period20_std_dev2_mid": 108.22,
+            "BOLLINGER_period20_std_dev2_lower": 103.35,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-22 00:00:00",
+            "price": 108.56,
+            "BOLLINGER_period20_std_dev2_upper": 112.83,
+            "BOLLINGER_period20_std_dev2_mid": 108.47,
+            "BOLLINGER_period20_std_dev2_lower": 104.1,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-23 00:00:00",
+            "price": 107.83,
+            "BOLLINGER_period20_std_dev2_upper": 112.75,
+            "BOLLINGER_period20_std_dev2_mid": 108.58,
+            "BOLLINGER_period20_std_dev2_lower": 104.4,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-24 00:00:00",
+            "price": 107.09,
+            "BOLLINGER_period20_std_dev2_upper": 112.75,
+            "BOLLINGER_period20_std_dev2_mid": 108.52,
+            "BOLLINGER_period20_std_dev2_lower": 104.3,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-25 00:00:00",
+            "price": 107.12,
+            "BOLLINGER_period20_std_dev2_upper": 112.53,
+            "BOLLINGER_period20_std_dev2_mid": 108.36,
+            "BOLLINGER_period20_std_dev2_lower": 104.19,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-26 00:00:00",
+            "price": 104.79,
+            "BOLLINGER_period20_std_dev2_upper": 112.33,
+            "BOLLINGER_period20_std_dev2_mid": 108.05,
+            "BOLLINGER_period20_std_dev2_lower": 103.77,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-27 00:00:00",
+            "price": 102.95,
+            "BOLLINGER_period20_std_dev2_upper": 112.1,
+            "BOLLINGER_period20_std_dev2_mid": 107.61,
+            "BOLLINGER_period20_std_dev2_lower": 103.12,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-28 00:00:00",
+            "price": 100.28,
+            "BOLLINGER_period20_std_dev2_upper": 112.17,
+            "BOLLINGER_period20_std_dev2_mid": 107.04,
+            "BOLLINGER_period20_std_dev2_lower": 101.91,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-29 00:00:00",
+            "price": 97.27,
+            "BOLLINGER_period20_std_dev2_upper": 112.51,
+            "BOLLINGER_period20_std_dev2_mid": 106.29,
+            "BOLLINGER_period20_std_dev2_lower": 100.08,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-30 00:00:00",
+            "price": 94.32,
+            "BOLLINGER_period20_std_dev2_upper": 113.44,
+            "BOLLINGER_period20_std_dev2_mid": 105.5,
+            "BOLLINGER_period20_std_dev2_lower": 97.57,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-31 00:00:00",
+            "price": 91.16,
+            "BOLLINGER_period20_std_dev2_upper": 114.47,
+            "BOLLINGER_period20_std_dev2_mid": 104.56,
+            "BOLLINGER_period20_std_dev2_lower": 94.65,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-01 00:00:00",
+            "price": 89.41,
+            "BOLLINGER_period20_std_dev2_upper": 115.51,
+            "BOLLINGER_period20_std_dev2_mid": 103.64,
+            "BOLLINGER_period20_std_dev2_lower": 91.77,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-02 00:00:00",
+            "price": 87.69,
+            "BOLLINGER_period20_std_dev2_upper": 116.33,
+            "BOLLINGER_period20_std_dev2_mid": 102.65,
+            "BOLLINGER_period20_std_dev2_lower": 88.97,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-03 00:00:00",
+            "price": 85.61,
+            "BOLLINGER_period20_std_dev2_upper": 117.13,
+            "BOLLINGER_period20_std_dev2_mid": 101.61,
+            "BOLLINGER_period20_std_dev2_lower": 86.09,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-04 00:00:00",
+            "price": 86.16,
+            "BOLLINGER_period20_std_dev2_upper": 117.44,
+            "BOLLINGER_period20_std_dev2_mid": 100.62,
+            "BOLLINGER_period20_std_dev2_lower": 83.8,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-05 00:00:00",
+            "price": 85.81,
+            "BOLLINGER_period20_std_dev2_upper": 117.52,
+            "BOLLINGER_period20_std_dev2_mid": 99.64,
+            "BOLLINGER_period20_std_dev2_lower": 81.75,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-06 00:00:00",
+            "price": 86.68,
+            "BOLLINGER_period20_std_dev2_upper": 117.23,
+            "BOLLINGER_period20_std_dev2_mid": 98.68,
+            "BOLLINGER_period20_std_dev2_lower": 80.14,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-07 00:00:00",
+            "price": 88.64,
+            "BOLLINGER_period20_std_dev2_upper": 116.43,
+            "BOLLINGER_period20_std_dev2_mid": 97.78,
+            "BOLLINGER_period20_std_dev2_lower": 79.13,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-08 00:00:00",
+            "price": 89.44,
+            "BOLLINGER_period20_std_dev2_upper": 115.28,
+            "BOLLINGER_period20_std_dev2_mid": 96.87,
+            "BOLLINGER_period20_std_dev2_lower": 78.47,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-09 00:00:00",
+            "price": 91.98,
+            "BOLLINGER_period20_std_dev2_upper": 113.8,
+            "BOLLINGER_period20_std_dev2_mid": 96.07,
+            "BOLLINGER_period20_std_dev2_lower": 78.33,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-10 00:00:00",
+            "price": 92.89,
+            "BOLLINGER_period20_std_dev2_upper": 112.06,
+            "BOLLINGER_period20_std_dev2_mid": 95.28,
+            "BOLLINGER_period20_std_dev2_lower": 78.51,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-11 00:00:00",
+            "price": 94.3,
+            "BOLLINGER_period20_std_dev2_upper": 110.14,
+            "BOLLINGER_period20_std_dev2_mid": 94.57,
+            "BOLLINGER_period20_std_dev2_lower": 79.0,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-12 00:00:00",
+            "price": 95.08,
+            "BOLLINGER_period20_std_dev2_upper": 108.21,
+            "BOLLINGER_period20_std_dev2_mid": 93.93,
+            "BOLLINGER_period20_std_dev2_lower": 79.66,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-13 00:00:00",
+            "price": 95.87,
+            "BOLLINGER_period20_std_dev2_upper": 106.29,
+            "BOLLINGER_period20_std_dev2_mid": 93.37,
+            "BOLLINGER_period20_std_dev2_lower": 80.46,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-14 00:00:00",
+            "price": 95.93,
+            "BOLLINGER_period20_std_dev2_upper": 104.09,
+            "BOLLINGER_period20_std_dev2_mid": 92.81,
+            "BOLLINGER_period20_std_dev2_lower": 81.54,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-15 00:00:00",
+            "price": 96.06,
+            "BOLLINGER_period20_std_dev2_upper": 102.29,
+            "BOLLINGER_period20_std_dev2_mid": 92.38,
+            "BOLLINGER_period20_std_dev2_lower": 82.46,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-16 00:00:00",
+            "price": 96.17,
+            "BOLLINGER_period20_std_dev2_upper": 100.83,
+            "BOLLINGER_period20_std_dev2_mid": 92.04,
+            "BOLLINGER_period20_std_dev2_lower": 83.25,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-17 00:00:00",
+            "price": 96.57,
+            "BOLLINGER_period20_std_dev2_upper": 100.05,
+            "BOLLINGER_period20_std_dev2_mid": 91.85,
+            "BOLLINGER_period20_std_dev2_lower": 83.66,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-18 00:00:00",
+            "price": 95.43,
+            "BOLLINGER_period20_std_dev2_upper": 99.74,
+            "BOLLINGER_period20_std_dev2_mid": 91.76,
+            "BOLLINGER_period20_std_dev2_lower": 83.78,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-19 00:00:00",
+            "price": 95.66,
+            "BOLLINGER_period20_std_dev2_upper": 99.92,
+            "BOLLINGER_period20_std_dev2_mid": 91.83,
+            "BOLLINGER_period20_std_dev2_lower": 83.74,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-20 00:00:00",
+            "price": 96.13,
+            "BOLLINGER_period20_std_dev2_upper": 100.38,
+            "BOLLINGER_period20_std_dev2_mid": 92.08,
+            "BOLLINGER_period20_std_dev2_lower": 83.77,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-21 00:00:00",
+            "price": 96.44,
+            "BOLLINGER_period20_std_dev2_upper": 100.85,
+            "BOLLINGER_period20_std_dev2_mid": 92.43,
+            "BOLLINGER_period20_std_dev2_lower": 84.0,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-22 00:00:00",
+            "price": 97.01,
+            "BOLLINGER_period20_std_dev2_upper": 101.24,
+            "BOLLINGER_period20_std_dev2_mid": 92.89,
+            "BOLLINGER_period20_std_dev2_lower": 84.54,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-23 00:00:00",
+            "price": 99.59,
+            "BOLLINGER_period20_std_dev2_upper": 101.71,
+            "BOLLINGER_period20_std_dev2_mid": 93.59,
+            "BOLLINGER_period20_std_dev2_lower": 85.47,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-24 00:00:00",
+            "price": 101.88,
+            "BOLLINGER_period20_std_dev2_upper": 102.51,
+            "BOLLINGER_period20_std_dev2_mid": 94.38,
+            "BOLLINGER_period20_std_dev2_lower": 86.24,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-25 00:00:00",
+            "price": 103.59,
+            "BOLLINGER_period20_std_dev2_upper": 103.34,
+            "BOLLINGER_period20_std_dev2_mid": 95.27,
+            "BOLLINGER_period20_std_dev2_lower": 87.19,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-26 00:00:00",
+            "price": 106.04,
+            "BOLLINGER_period20_std_dev2_upper": 104.61,
+            "BOLLINGER_period20_std_dev2_mid": 96.23,
+            "BOLLINGER_period20_std_dev2_lower": 87.86,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-27 00:00:00",
+            "price": 108.25,
+            "BOLLINGER_period20_std_dev2_upper": 106.4,
+            "BOLLINGER_period20_std_dev2_mid": 97.22,
+            "BOLLINGER_period20_std_dev2_lower": 88.03,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-28 00:00:00",
+            "price": 111.41,
+            "BOLLINGER_period20_std_dev2_upper": 108.75,
+            "BOLLINGER_period20_std_dev2_mid": 98.31,
+            "BOLLINGER_period20_std_dev2_lower": 87.87,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-01 00:00:00",
+            "price": 114.11,
+            "BOLLINGER_period20_std_dev2_upper": 111.58,
+            "BOLLINGER_period20_std_dev2_mid": 99.42,
+            "BOLLINGER_period20_std_dev2_lower": 87.26,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-02 00:00:00",
+            "price": 114.16,
+            "BOLLINGER_period20_std_dev2_upper": 113.9,
+            "BOLLINGER_period20_std_dev2_mid": 100.48,
+            "BOLLINGER_period20_std_dev2_lower": 87.07,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-03 00:00:00",
+            "price": 115.49,
+            "BOLLINGER_period20_std_dev2_upper": 116.19,
+            "BOLLINGER_period20_std_dev2_mid": 101.54,
+            "BOLLINGER_period20_std_dev2_lower": 86.9,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-04 00:00:00",
+            "price": 115.27,
+            "BOLLINGER_period20_std_dev2_upper": 118.08,
+            "BOLLINGER_period20_std_dev2_mid": 102.55,
+            "BOLLINGER_period20_std_dev2_lower": 87.03,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-05 00:00:00",
+            "price": 115.31,
+            "BOLLINGER_period20_std_dev2_upper": 119.71,
+            "BOLLINGER_period20_std_dev2_mid": 103.52,
+            "BOLLINGER_period20_std_dev2_lower": 87.34,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-06 00:00:00",
+            "price": 114.28,
+            "BOLLINGER_period20_std_dev2_upper": 120.89,
+            "BOLLINGER_period20_std_dev2_mid": 104.44,
+            "BOLLINGER_period20_std_dev2_lower": 87.99,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-07 00:00:00",
+            "price": 112.29,
+            "BOLLINGER_period20_std_dev2_upper": 121.56,
+            "BOLLINGER_period20_std_dev2_mid": 105.25,
+            "BOLLINGER_period20_std_dev2_lower": 88.94,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-08 00:00:00",
+            "price": 110.03,
+            "BOLLINGER_period20_std_dev2_upper": 121.8,
+            "BOLLINGER_period20_std_dev2_mid": 105.95,
+            "BOLLINGER_period20_std_dev2_lower": 90.09,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-09 00:00:00",
+            "price": 107.34,
+            "BOLLINGER_period20_std_dev2_upper": 121.72,
+            "BOLLINGER_period20_std_dev2_mid": 106.48,
+            "BOLLINGER_period20_std_dev2_lower": 91.25,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-10 00:00:00",
+            "price": 106.02,
+            "BOLLINGER_period20_std_dev2_upper": 121.34,
+            "BOLLINGER_period20_std_dev2_mid": 107.01,
+            "BOLLINGER_period20_std_dev2_lower": 92.69,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-11 00:00:00",
+            "price": 104.28,
+            "BOLLINGER_period20_std_dev2_upper": 120.82,
+            "BOLLINGER_period20_std_dev2_mid": 107.44,
+            "BOLLINGER_period20_std_dev2_lower": 94.07,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-12 00:00:00",
+            "price": 102.01,
+            "BOLLINGER_period20_std_dev2_upper": 120.3,
+            "BOLLINGER_period20_std_dev2_mid": 107.74,
+            "BOLLINGER_period20_std_dev2_lower": 95.18,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-13 00:00:00",
+            "price": 100.79,
+            "BOLLINGER_period20_std_dev2_upper": 119.83,
+            "BOLLINGER_period20_std_dev2_mid": 107.96,
+            "BOLLINGER_period20_std_dev2_lower": 96.09,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-14 00:00:00",
+            "price": 100.08,
+            "BOLLINGER_period20_std_dev2_upper": 119.45,
+            "BOLLINGER_period20_std_dev2_mid": 108.11,
+            "BOLLINGER_period20_std_dev2_lower": 96.77,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-15 00:00:00",
+            "price": 99.98,
+            "BOLLINGER_period20_std_dev2_upper": 119.41,
+            "BOLLINGER_period20_std_dev2_mid": 108.13,
+            "BOLLINGER_period20_std_dev2_lower": 96.85,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-16 00:00:00",
+            "price": 99.93,
+            "BOLLINGER_period20_std_dev2_upper": 119.57,
+            "BOLLINGER_period20_std_dev2_mid": 108.03,
+            "BOLLINGER_period20_std_dev2_lower": 96.49,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-17 00:00:00",
+            "price": 99.51,
+            "BOLLINGER_period20_std_dev2_upper": 119.83,
+            "BOLLINGER_period20_std_dev2_mid": 107.83,
+            "BOLLINGER_period20_std_dev2_lower": 95.82,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-18 00:00:00",
+            "price": 100.52,
+            "BOLLINGER_period20_std_dev2_upper": 119.98,
+            "BOLLINGER_period20_std_dev2_mid": 107.55,
+            "BOLLINGER_period20_std_dev2_lower": 95.13,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-19 00:00:00",
+            "price": 99.72,
+            "BOLLINGER_period20_std_dev2_upper": 120.03,
+            "BOLLINGER_period20_std_dev2_mid": 107.13,
+            "BOLLINGER_period20_std_dev2_lower": 94.22,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-20 00:00:00",
+            "price": 100.85,
+            "BOLLINGER_period20_std_dev2_upper": 119.63,
+            "BOLLINGER_period20_std_dev2_mid": 106.6,
+            "BOLLINGER_period20_std_dev2_lower": 93.57,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-21 00:00:00",
+            "price": 100.24,
+            "BOLLINGER_period20_std_dev2_upper": 118.72,
+            "BOLLINGER_period20_std_dev2_mid": 105.9,
+            "BOLLINGER_period20_std_dev2_lower": 93.08,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-22 00:00:00",
+            "price": 98.66,
+            "BOLLINGER_period20_std_dev2_upper": 117.72,
+            "BOLLINGER_period20_std_dev2_mid": 105.13,
+            "BOLLINGER_period20_std_dev2_lower": 92.54,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-23 00:00:00",
+            "price": 96.92,
+            "BOLLINGER_period20_std_dev2_upper": 116.3,
+            "BOLLINGER_period20_std_dev2_mid": 104.2,
+            "BOLLINGER_period20_std_dev2_lower": 92.1,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-24 00:00:00",
+            "price": 95.59,
+            "BOLLINGER_period20_std_dev2_upper": 114.72,
+            "BOLLINGER_period20_std_dev2_mid": 103.22,
+            "BOLLINGER_period20_std_dev2_lower": 91.72,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-25 00:00:00",
+            "price": 94.28,
+            "BOLLINGER_period20_std_dev2_upper": 112.82,
+            "BOLLINGER_period20_std_dev2_mid": 102.17,
+            "BOLLINGER_period20_std_dev2_lower": 91.51,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-26 00:00:00",
+            "price": 91.17,
+            "BOLLINGER_period20_std_dev2_upper": 111.14,
+            "BOLLINGER_period20_std_dev2_mid": 101.01,
+            "BOLLINGER_period20_std_dev2_lower": 90.88,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-27 00:00:00",
+            "price": 89.66,
+            "BOLLINGER_period20_std_dev2_upper": 109.75,
+            "BOLLINGER_period20_std_dev2_mid": 99.88,
+            "BOLLINGER_period20_std_dev2_lower": 90.01,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-28 00:00:00",
+            "price": 87.06,
+            "BOLLINGER_period20_std_dev2_upper": 108.97,
+            "BOLLINGER_period20_std_dev2_mid": 98.73,
+            "BOLLINGER_period20_std_dev2_lower": 88.49,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-29 00:00:00",
+            "price": 85.27,
+            "BOLLINGER_period20_std_dev2_upper": 108.68,
+            "BOLLINGER_period20_std_dev2_mid": 97.63,
+            "BOLLINGER_period20_std_dev2_lower": 86.57,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-30 00:00:00",
+            "price": 83.98,
+            "BOLLINGER_period20_std_dev2_upper": 108.42,
+            "BOLLINGER_period20_std_dev2_mid": 96.52,
+            "BOLLINGER_period20_std_dev2_lower": 84.63,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-31 00:00:00",
+            "price": 84.13,
+            "BOLLINGER_period20_std_dev2_upper": 108.04,
+            "BOLLINGER_period20_std_dev2_mid": 95.52,
+            "BOLLINGER_period20_std_dev2_lower": 82.99,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-01 00:00:00",
+            "price": 84.71,
+            "BOLLINGER_period20_std_dev2_upper": 107.67,
+            "BOLLINGER_period20_std_dev2_mid": 94.65,
+            "BOLLINGER_period20_std_dev2_lower": 81.63,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-02 00:00:00",
+            "price": 86.12,
+            "BOLLINGER_period20_std_dev2_upper": 107.13,
+            "BOLLINGER_period20_std_dev2_mid": 93.92,
+            "BOLLINGER_period20_std_dev2_lower": 80.7,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-03 00:00:00",
+            "price": 87.69,
+            "BOLLINGER_period20_std_dev2_upper": 106.46,
+            "BOLLINGER_period20_std_dev2_mid": 93.3,
+            "BOLLINGER_period20_std_dev2_lower": 80.14,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-04 00:00:00",
+            "price": 88.76,
+            "BOLLINGER_period20_std_dev2_upper": 105.65,
+            "BOLLINGER_period20_std_dev2_mid": 92.74,
+            "BOLLINGER_period20_std_dev2_lower": 79.82,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-05 00:00:00",
+            "price": 91.39,
+            "BOLLINGER_period20_std_dev2_upper": 104.78,
+            "BOLLINGER_period20_std_dev2_mid": 92.31,
+            "BOLLINGER_period20_std_dev2_lower": 79.84,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-06 00:00:00",
+            "price": 93.43,
+            "BOLLINGER_period20_std_dev2_upper": 104.03,
+            "BOLLINGER_period20_std_dev2_mid": 92.01,
+            "BOLLINGER_period20_std_dev2_lower": 79.99,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-07 00:00:00",
+            "price": 96.86,
+            "BOLLINGER_period20_std_dev2_upper": 103.4,
+            "BOLLINGER_period20_std_dev2_mid": 91.82,
+            "BOLLINGER_period20_std_dev2_lower": 80.25,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-08 00:00:00",
+            "price": 99.58,
+            "BOLLINGER_period20_std_dev2_upper": 103.37,
+            "BOLLINGER_period20_std_dev2_mid": 91.82,
+            "BOLLINGER_period20_std_dev2_lower": 80.26,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-09 00:00:00",
+            "price": 100.71,
+            "BOLLINGER_period20_std_dev2_upper": 103.35,
+            "BOLLINGER_period20_std_dev2_mid": 91.81,
+            "BOLLINGER_period20_std_dev2_lower": 80.27,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-10 00:00:00",
+            "price": 103.28,
+            "BOLLINGER_period20_std_dev2_upper": 104.03,
+            "BOLLINGER_period20_std_dev2_mid": 91.96,
+            "BOLLINGER_period20_std_dev2_lower": 79.89,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-11 00:00:00",
+            "price": 103.46,
+            "BOLLINGER_period20_std_dev2_upper": 105.0,
+            "BOLLINGER_period20_std_dev2_mid": 92.2,
+            "BOLLINGER_period20_std_dev2_lower": 79.4,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-12 00:00:00",
+            "price": 104.19,
+            "BOLLINGER_period20_std_dev2_upper": 106.31,
+            "BOLLINGER_period20_std_dev2_mid": 92.57,
+            "BOLLINGER_period20_std_dev2_lower": 78.82,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-13 00:00:00",
+            "price": 104.26,
+            "BOLLINGER_period20_std_dev2_upper": 107.66,
+            "BOLLINGER_period20_std_dev2_mid": 93.0,
+            "BOLLINGER_period20_std_dev2_lower": 78.34,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-14 00:00:00",
+            "price": 104.6,
+            "BOLLINGER_period20_std_dev2_upper": 109.06,
+            "BOLLINGER_period20_std_dev2_mid": 93.52,
+            "BOLLINGER_period20_std_dev2_lower": 77.97,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-15 00:00:00",
+            "price": 104.68,
+            "BOLLINGER_period20_std_dev2_upper": 110.47,
+            "BOLLINGER_period20_std_dev2_mid": 94.19,
+            "BOLLINGER_period20_std_dev2_lower": 77.91,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-16 00:00:00",
+            "price": 104.28,
+            "BOLLINGER_period20_std_dev2_upper": 111.65,
+            "BOLLINGER_period20_std_dev2_mid": 94.92,
+            "BOLLINGER_period20_std_dev2_lower": 78.19,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-17 00:00:00",
+            "price": 103.92,
+            "BOLLINGER_period20_std_dev2_upper": 112.52,
+            "BOLLINGER_period20_std_dev2_mid": 95.76,
+            "BOLLINGER_period20_std_dev2_lower": 79.01,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-18 00:00:00",
+            "price": 103.68,
+            "BOLLINGER_period20_std_dev2_upper": 113.03,
+            "BOLLINGER_period20_std_dev2_mid": 96.69,
+            "BOLLINGER_period20_std_dev2_lower": 80.34,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-19 00:00:00",
+            "price": 104.57,
+            "BOLLINGER_period20_std_dev2_upper": 113.27,
+            "BOLLINGER_period20_std_dev2_mid": 97.71,
+            "BOLLINGER_period20_std_dev2_lower": 82.16,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-20 00:00:00",
+            "price": 104.45,
+            "BOLLINGER_period20_std_dev2_upper": 113.16,
+            "BOLLINGER_period20_std_dev2_mid": 98.73,
+            "BOLLINGER_period20_std_dev2_lower": 84.3,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-21 00:00:00",
+            "price": 106.24,
+            "BOLLINGER_period20_std_dev2_upper": 112.99,
+            "BOLLINGER_period20_std_dev2_mid": 99.81,
+            "BOLLINGER_period20_std_dev2_lower": 86.62,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-22 00:00:00",
+            "price": 107.76,
+            "BOLLINGER_period20_std_dev2_upper": 112.84,
+            "BOLLINGER_period20_std_dev2_mid": 100.89,
+            "BOLLINGER_period20_std_dev2_lower": 88.94,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-23 00:00:00",
+            "price": 109.73,
+            "BOLLINGER_period20_std_dev2_upper": 112.83,
+            "BOLLINGER_period20_std_dev2_mid": 101.99,
+            "BOLLINGER_period20_std_dev2_lower": 91.15,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-24 00:00:00",
+            "price": 111.42,
+            "BOLLINGER_period20_std_dev2_upper": 112.82,
+            "BOLLINGER_period20_std_dev2_mid": 103.12,
+            "BOLLINGER_period20_std_dev2_lower": 93.43,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-25 00:00:00",
+            "price": 112.96,
+            "BOLLINGER_period20_std_dev2_upper": 113.17,
+            "BOLLINGER_period20_std_dev2_mid": 104.2,
+            "BOLLINGER_period20_std_dev2_lower": 95.23,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-26 00:00:00",
+            "price": 114.2,
+            "BOLLINGER_period20_std_dev2_upper": 113.75,
+            "BOLLINGER_period20_std_dev2_mid": 105.24,
+            "BOLLINGER_period20_std_dev2_lower": 96.73,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-27 00:00:00",
+            "price": 114.7,
+            "BOLLINGER_period20_std_dev2_upper": 114.69,
+            "BOLLINGER_period20_std_dev2_mid": 106.13,
+            "BOLLINGER_period20_std_dev2_lower": 97.58,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-28 00:00:00",
+            "price": 114.87,
+            "BOLLINGER_period20_std_dev2_upper": 115.72,
+            "BOLLINGER_period20_std_dev2_mid": 106.9,
+            "BOLLINGER_period20_std_dev2_lower": 98.08,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-29 00:00:00",
+            "price": 113.28,
+            "BOLLINGER_period20_std_dev2_upper": 116.28,
+            "BOLLINGER_period20_std_dev2_mid": 107.53,
+            "BOLLINGER_period20_std_dev2_lower": 98.77,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-30 00:00:00",
+            "price": 113.44,
+            "BOLLINGER_period20_std_dev2_upper": 116.93,
+            "BOLLINGER_period20_std_dev2_mid": 108.03,
+            "BOLLINGER_period20_std_dev2_lower": 99.14,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-01 00:00:00",
+            "price": 111.59,
+            "BOLLINGER_period20_std_dev2_upper": 117.2,
+            "BOLLINGER_period20_std_dev2_mid": 108.44,
+            "BOLLINGER_period20_std_dev2_lower": 99.69,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-02 00:00:00",
+            "price": 109.17,
+            "BOLLINGER_period20_std_dev2_upper": 117.22,
+            "BOLLINGER_period20_std_dev2_mid": 108.69,
+            "BOLLINGER_period20_std_dev2_lower": 100.16,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-03 00:00:00",
+            "price": 105.1,
+            "BOLLINGER_period20_std_dev2_upper": 117.17,
+            "BOLLINGER_period20_std_dev2_mid": 108.73,
+            "BOLLINGER_period20_std_dev2_lower": 100.29,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-04 00:00:00",
+            "price": 102.59,
+            "BOLLINGER_period20_std_dev2_upper": 117.32,
+            "BOLLINGER_period20_std_dev2_mid": 108.63,
+            "BOLLINGER_period20_std_dev2_lower": 99.94,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-05 00:00:00",
+            "price": 100.31,
+            "BOLLINGER_period20_std_dev2_upper": 117.72,
+            "BOLLINGER_period20_std_dev2_mid": 108.41,
+            "BOLLINGER_period20_std_dev2_lower": 99.1,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-06 00:00:00",
+            "price": 97.71,
+            "BOLLINGER_period20_std_dev2_upper": 118.41,
+            "BOLLINGER_period20_std_dev2_mid": 108.08,
+            "BOLLINGER_period20_std_dev2_lower": 97.75,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-07 00:00:00",
+            "price": 94.53,
+            "BOLLINGER_period20_std_dev2_upper": 119.48,
+            "BOLLINGER_period20_std_dev2_mid": 107.62,
+            "BOLLINGER_period20_std_dev2_lower": 95.75,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-08 00:00:00",
+            "price": 93.25,
+            "BOLLINGER_period20_std_dev2_upper": 120.5,
+            "BOLLINGER_period20_std_dev2_mid": 107.09,
+            "BOLLINGER_period20_std_dev2_lower": 93.68,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-09 00:00:00",
+            "price": 92.22,
+            "BOLLINGER_period20_std_dev2_upper": 121.42,
+            "BOLLINGER_period20_std_dev2_mid": 106.48,
+            "BOLLINGER_period20_std_dev2_lower": 91.53,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-10 00:00:00",
+            "price": 91.66,
+            "BOLLINGER_period20_std_dev2_upper": 122.18,
+            "BOLLINGER_period20_std_dev2_mid": 105.84,
+            "BOLLINGER_period20_std_dev2_lower": 89.49,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-11 00:00:00",
+            "price": 91.38,
+            "BOLLINGER_period20_std_dev2_upper": 122.66,
+            "BOLLINGER_period20_std_dev2_mid": 105.09,
+            "BOLLINGER_period20_std_dev2_lower": 87.52,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-12 00:00:00",
+            "price": 92.31,
+            "BOLLINGER_period20_std_dev2_upper": 122.74,
+            "BOLLINGER_period20_std_dev2_mid": 104.32,
+            "BOLLINGER_period20_std_dev2_lower": 85.9,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-13 00:00:00",
+            "price": 92.56,
+            "BOLLINGER_period20_std_dev2_upper": 122.41,
+            "BOLLINGER_period20_std_dev2_mid": 103.46,
+            "BOLLINGER_period20_std_dev2_lower": 84.51,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-14 00:00:00",
+            "price": 93.46,
+            "BOLLINGER_period20_std_dev2_upper": 121.63,
+            "BOLLINGER_period20_std_dev2_mid": 102.56,
+            "BOLLINGER_period20_std_dev2_lower": 83.5,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-15 00:00:00",
+            "price": 94.03,
+            "BOLLINGER_period20_std_dev2_upper": 120.38,
+            "BOLLINGER_period20_std_dev2_mid": 101.62,
+            "BOLLINGER_period20_std_dev2_lower": 82.85,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-16 00:00:00",
+            "price": 94.09,
+            "BOLLINGER_period20_std_dev2_upper": 118.68,
+            "BOLLINGER_period20_std_dev2_mid": 100.61,
+            "BOLLINGER_period20_std_dev2_lower": 82.54,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-17 00:00:00",
+            "price": 94.83,
+            "BOLLINGER_period20_std_dev2_upper": 116.58,
+            "BOLLINGER_period20_std_dev2_mid": 99.62,
+            "BOLLINGER_period20_std_dev2_lower": 82.66,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-18 00:00:00",
+            "price": 94.79,
+            "BOLLINGER_period20_std_dev2_upper": 114.08,
+            "BOLLINGER_period20_std_dev2_mid": 98.61,
+            "BOLLINGER_period20_std_dev2_lower": 83.15,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-19 00:00:00",
+            "price": 92.89,
+            "BOLLINGER_period20_std_dev2_upper": 111.61,
+            "BOLLINGER_period20_std_dev2_mid": 97.6,
+            "BOLLINGER_period20_std_dev2_lower": 83.58,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-20 00:00:00",
+            "price": 92.86,
+            "BOLLINGER_period20_std_dev2_upper": 108.56,
+            "BOLLINGER_period20_std_dev2_mid": 96.57,
+            "BOLLINGER_period20_std_dev2_lower": 84.57,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-21 00:00:00",
+            "price": 92.11,
+            "BOLLINGER_period20_std_dev2_upper": 105.42,
+            "BOLLINGER_period20_std_dev2_mid": 95.59,
+            "BOLLINGER_period20_std_dev2_lower": 85.76,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-22 00:00:00",
+            "price": 90.71,
+            "BOLLINGER_period20_std_dev2_upper": 102.37,
+            "BOLLINGER_period20_std_dev2_mid": 94.67,
+            "BOLLINGER_period20_std_dev2_lower": 86.97,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-23 00:00:00",
+            "price": 89.3,
+            "BOLLINGER_period20_std_dev2_upper": 100.19,
+            "BOLLINGER_period20_std_dev2_mid": 93.88,
+            "BOLLINGER_period20_std_dev2_lower": 87.57,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-24 00:00:00",
+            "price": 87.75,
+            "BOLLINGER_period20_std_dev2_upper": 98.56,
+            "BOLLINGER_period20_std_dev2_mid": 93.14,
+            "BOLLINGER_period20_std_dev2_lower": 87.71,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-25 00:00:00",
+            "price": 88.13,
+            "BOLLINGER_period20_std_dev2_upper": 97.25,
+            "BOLLINGER_period20_std_dev2_mid": 92.53,
+            "BOLLINGER_period20_std_dev2_lower": 87.81,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-26 00:00:00",
+            "price": 87.72,
+            "BOLLINGER_period20_std_dev2_upper": 96.55,
+            "BOLLINGER_period20_std_dev2_mid": 92.03,
+            "BOLLINGER_period20_std_dev2_lower": 87.5,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-27 00:00:00",
+            "price": 88.81,
+            "BOLLINGER_period20_std_dev2_upper": 96.32,
+            "BOLLINGER_period20_std_dev2_mid": 91.74,
+            "BOLLINGER_period20_std_dev2_lower": 87.16,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-28 00:00:00",
+            "price": 89.55,
+            "BOLLINGER_period20_std_dev2_upper": 96.18,
+            "BOLLINGER_period20_std_dev2_mid": 91.56,
+            "BOLLINGER_period20_std_dev2_lower": 86.93,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-29 00:00:00",
+            "price": 92.31,
+            "BOLLINGER_period20_std_dev2_upper": 96.19,
+            "BOLLINGER_period20_std_dev2_mid": 91.56,
+            "BOLLINGER_period20_std_dev2_lower": 86.93,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-30 00:00:00",
+            "price": 94.81,
+            "BOLLINGER_period20_std_dev2_upper": 96.57,
+            "BOLLINGER_period20_std_dev2_mid": 91.72,
+            "BOLLINGER_period20_std_dev2_lower": 86.87,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-31 00:00:00",
+            "price": 97.35,
+            "BOLLINGER_period20_std_dev2_upper": 97.48,
+            "BOLLINGER_period20_std_dev2_mid": 92.02,
+            "BOLLINGER_period20_std_dev2_lower": 86.56,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-01 00:00:00",
+            "price": 100.46,
+            "BOLLINGER_period20_std_dev2_upper": 99.07,
+            "BOLLINGER_period20_std_dev2_mid": 92.43,
+            "BOLLINGER_period20_std_dev2_lower": 85.79,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-02 00:00:00",
+            "price": 103.81,
+            "BOLLINGER_period20_std_dev2_upper": 101.36,
+            "BOLLINGER_period20_std_dev2_mid": 92.99,
+            "BOLLINGER_period20_std_dev2_lower": 84.62,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-03 00:00:00",
+            "price": 106.28,
+            "BOLLINGER_period20_std_dev2_upper": 103.9,
+            "BOLLINGER_period20_std_dev2_mid": 93.63,
+            "BOLLINGER_period20_std_dev2_lower": 83.36,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-04 00:00:00",
+            "price": 108.87,
+            "BOLLINGER_period20_std_dev2_upper": 106.7,
+            "BOLLINGER_period20_std_dev2_mid": 94.37,
+            "BOLLINGER_period20_std_dev2_lower": 82.04,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-05 00:00:00",
+            "price": 110.49,
+            "BOLLINGER_period20_std_dev2_upper": 109.47,
+            "BOLLINGER_period20_std_dev2_mid": 95.19,
+            "BOLLINGER_period20_std_dev2_lower": 80.91,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-06 00:00:00",
+            "price": 112.15,
+            "BOLLINGER_period20_std_dev2_upper": 112.22,
+            "BOLLINGER_period20_std_dev2_mid": 96.06,
+            "BOLLINGER_period20_std_dev2_lower": 79.9,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-07 00:00:00",
+            "price": 112.76,
+            "BOLLINGER_period20_std_dev2_upper": 114.74,
+            "BOLLINGER_period20_std_dev2_mid": 96.96,
+            "BOLLINGER_period20_std_dev2_lower": 79.17,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-08 00:00:00",
+            "price": 112.15,
+            "BOLLINGER_period20_std_dev2_upper": 116.83,
+            "BOLLINGER_period20_std_dev2_mid": 97.92,
+            "BOLLINGER_period20_std_dev2_lower": 79.01,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-09 00:00:00",
+            "price": 111.39,
+            "BOLLINGER_period20_std_dev2_upper": 118.51,
+            "BOLLINGER_period20_std_dev2_mid": 98.85,
+            "BOLLINGER_period20_std_dev2_lower": 79.18,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-10 00:00:00",
+            "price": 110.28,
+            "BOLLINGER_period20_std_dev2_upper": 119.78,
+            "BOLLINGER_period20_std_dev2_mid": 99.75,
+            "BOLLINGER_period20_std_dev2_lower": 79.73,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-11 00:00:00",
+            "price": 109.02,
+            "BOLLINGER_period20_std_dev2_upper": 120.63,
+            "BOLLINGER_period20_std_dev2_mid": 100.67,
+            "BOLLINGER_period20_std_dev2_lower": 80.71,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-12 00:00:00",
+            "price": 108.12,
+            "BOLLINGER_period20_std_dev2_upper": 121.08,
+            "BOLLINGER_period20_std_dev2_mid": 101.61,
+            "BOLLINGER_period20_std_dev2_lower": 82.14,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-13 00:00:00",
+            "price": 107.72,
+            "BOLLINGER_period20_std_dev2_upper": 121.11,
+            "BOLLINGER_period20_std_dev2_mid": 102.61,
+            "BOLLINGER_period20_std_dev2_lower": 84.11,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-14 00:00:00",
+            "price": 106.56,
+            "BOLLINGER_period20_std_dev2_upper": 120.79,
+            "BOLLINGER_period20_std_dev2_mid": 103.53,
+            "BOLLINGER_period20_std_dev2_lower": 86.27,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-15 00:00:00",
+            "price": 106.22,
+            "BOLLINGER_period20_std_dev2_upper": 120.05,
+            "BOLLINGER_period20_std_dev2_mid": 104.46,
+            "BOLLINGER_period20_std_dev2_lower": 88.86,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-16 00:00:00",
+            "price": 106.44,
+            "BOLLINGER_period20_std_dev2_upper": 119.1,
+            "BOLLINGER_period20_std_dev2_mid": 105.34,
+            "BOLLINGER_period20_std_dev2_lower": 91.58,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-17 00:00:00",
+            "price": 105.77,
+            "BOLLINGER_period20_std_dev2_upper": 117.73,
+            "BOLLINGER_period20_std_dev2_mid": 106.15,
+            "BOLLINGER_period20_std_dev2_lower": 94.57,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-18 00:00:00",
+            "price": 106.42,
+            "BOLLINGER_period20_std_dev2_upper": 116.43,
+            "BOLLINGER_period20_std_dev2_mid": 106.85,
+            "BOLLINGER_period20_std_dev2_lower": 97.28,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-19 00:00:00",
+            "price": 106.81,
+            "BOLLINGER_period20_std_dev2_upper": 115.17,
+            "BOLLINGER_period20_std_dev2_mid": 107.45,
+            "BOLLINGER_period20_std_dev2_lower": 99.73,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-20 00:00:00",
+            "price": 108.7,
+            "BOLLINGER_period20_std_dev2_upper": 114.11,
+            "BOLLINGER_period20_std_dev2_mid": 108.02,
+            "BOLLINGER_period20_std_dev2_lower": 101.93,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-21 00:00:00",
+            "price": 108.12,
+            "BOLLINGER_period20_std_dev2_upper": 113.35,
+            "BOLLINGER_period20_std_dev2_mid": 108.4,
+            "BOLLINGER_period20_std_dev2_lower": 103.46,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-22 00:00:00",
+            "price": 109.44,
+            "BOLLINGER_period20_std_dev2_upper": 113.15,
+            "BOLLINGER_period20_std_dev2_mid": 108.69,
+            "BOLLINGER_period20_std_dev2_lower": 104.23,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-23 00:00:00",
+            "price": 109.01,
+            "BOLLINGER_period20_std_dev2_upper": 113.14,
+            "BOLLINGER_period20_std_dev2_mid": 108.82,
+            "BOLLINGER_period20_std_dev2_lower": 104.51,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-24 00:00:00",
+            "price": 108.28,
+            "BOLLINGER_period20_std_dev2_upper": 113.11,
+            "BOLLINGER_period20_std_dev2_mid": 108.79,
+            "BOLLINGER_period20_std_dev2_lower": 104.47,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-25 00:00:00",
+            "price": 106.01,
+            "BOLLINGER_period20_std_dev2_upper": 112.98,
+            "BOLLINGER_period20_std_dev2_mid": 108.57,
+            "BOLLINGER_period20_std_dev2_lower": 104.15,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-26 00:00:00",
+            "price": 104.0,
+            "BOLLINGER_period20_std_dev2_upper": 112.69,
+            "BOLLINGER_period20_std_dev2_mid": 108.16,
+            "BOLLINGER_period20_std_dev2_lower": 103.63,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-27 00:00:00",
+            "price": 101.27,
+            "BOLLINGER_period20_std_dev2_upper": 112.55,
+            "BOLLINGER_period20_std_dev2_mid": 107.59,
+            "BOLLINGER_period20_std_dev2_lower": 102.62,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-28 00:00:00",
+            "price": 99.22,
+            "BOLLINGER_period20_std_dev2_upper": 112.71,
+            "BOLLINGER_period20_std_dev2_mid": 106.94,
+            "BOLLINGER_period20_std_dev2_lower": 101.17,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-29 00:00:00",
+            "price": 95.92,
+            "BOLLINGER_period20_std_dev2_upper": 113.39,
+            "BOLLINGER_period20_std_dev2_mid": 106.17,
+            "BOLLINGER_period20_std_dev2_lower": 98.95,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-30 00:00:00",
+            "price": 92.42,
+            "BOLLINGER_period20_std_dev2_upper": 114.49,
+            "BOLLINGER_period20_std_dev2_mid": 105.27,
+            "BOLLINGER_period20_std_dev2_lower": 96.06,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-01 00:00:00",
+            "price": 90.91,
+            "BOLLINGER_period20_std_dev2_upper": 115.41,
+            "BOLLINGER_period20_std_dev2_mid": 104.37,
+            "BOLLINGER_period20_std_dev2_lower": 93.32,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-02 00:00:00",
+            "price": 88.69,
+            "BOLLINGER_period20_std_dev2_upper": 116.31,
+            "BOLLINGER_period20_std_dev2_mid": 103.4,
+            "BOLLINGER_period20_std_dev2_lower": 90.48,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-03 00:00:00",
+            "price": 86.72,
+            "BOLLINGER_period20_std_dev2_upper": 117.07,
+            "BOLLINGER_period20_std_dev2_mid": 102.35,
+            "BOLLINGER_period20_std_dev2_lower": 87.62,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-04 00:00:00",
+            "price": 85.7,
+            "BOLLINGER_period20_std_dev2_upper": 117.64,
+            "BOLLINGER_period20_std_dev2_mid": 101.3,
+            "BOLLINGER_period20_std_dev2_lower": 84.97,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-05 00:00:00",
+            "price": 85.97,
+            "BOLLINGER_period20_std_dev2_upper": 117.81,
+            "BOLLINGER_period20_std_dev2_mid": 100.29,
+            "BOLLINGER_period20_std_dev2_lower": 82.77,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-06 00:00:00",
+            "price": 85.65,
+            "BOLLINGER_period20_std_dev2_upper": 117.68,
+            "BOLLINGER_period20_std_dev2_mid": 99.25,
+            "BOLLINGER_period20_std_dev2_lower": 80.83,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-07 00:00:00",
+            "price": 86.62,
+            "BOLLINGER_period20_std_dev2_upper": 117.28,
+            "BOLLINGER_period20_std_dev2_mid": 98.29,
+            "BOLLINGER_period20_std_dev2_lower": 79.31,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-08 00:00:00",
+            "price": 88.08,
+            "BOLLINGER_period20_std_dev2_upper": 116.48,
+            "BOLLINGER_period20_std_dev2_mid": 97.38,
+            "BOLLINGER_period20_std_dev2_lower": 78.28,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-09 00:00:00",
+            "price": 90.11,
+            "BOLLINGER_period20_std_dev2_upper": 115.36,
+            "BOLLINGER_period20_std_dev2_mid": 96.54,
+            "BOLLINGER_period20_std_dev2_lower": 77.72,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-10 00:00:00",
+            "price": 92.28,
+            "BOLLINGER_period20_std_dev2_upper": 113.72,
+            "BOLLINGER_period20_std_dev2_mid": 95.72,
+            "BOLLINGER_period20_std_dev2_lower": 77.72,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-11 00:00:00",
+            "price": 93.78,
+            "BOLLINGER_period20_std_dev2_upper": 112.04,
+            "BOLLINGER_period20_std_dev2_mid": 95.0,
+            "BOLLINGER_period20_std_dev2_lower": 77.96,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-12 00:00:00",
+            "price": 95.24,
+            "BOLLINGER_period20_std_dev2_upper": 109.93,
+            "BOLLINGER_period20_std_dev2_mid": 94.29,
+            "BOLLINGER_period20_std_dev2_lower": 78.66,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-13 00:00:00",
+            "price": 95.46,
+            "BOLLINGER_period20_std_dev2_upper": 107.66,
+            "BOLLINGER_period20_std_dev2_mid": 93.62,
+            "BOLLINGER_period20_std_dev2_lower": 79.57,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-14 00:00:00",
+            "price": 97.09,
+            "BOLLINGER_period20_std_dev2_upper": 105.43,
+            "BOLLINGER_period20_std_dev2_mid": 93.06,
+            "BOLLINGER_period20_std_dev2_lower": 80.68,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-15 00:00:00",
+            "price": 96.36,
+            "BOLLINGER_period20_std_dev2_upper": 103.49,
+            "BOLLINGER_period20_std_dev2_mid": 92.57,
+            "BOLLINGER_period20_std_dev2_lower": 81.66,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-16 00:00:00",
+            "price": 96.22,
+            "BOLLINGER_period20_std_dev2_upper": 101.87,
+            "BOLLINGER_period20_std_dev2_mid": 92.19,
+            "BOLLINGER_period20_std_dev2_lower": 82.5,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-17 00:00:00",
+            "price": 95.51,
+            "BOLLINGER_period20_std_dev2_upper": 100.76,
+            "BOLLINGER_period20_std_dev2_mid": 91.9,
+            "BOLLINGER_period20_std_dev2_lower": 83.04,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-18 00:00:00",
+            "price": 95.94,
+            "BOLLINGER_period20_std_dev2_upper": 100.13,
+            "BOLLINGER_period20_std_dev2_mid": 91.73,
+            "BOLLINGER_period20_std_dev2_lower": 83.34,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-19 00:00:00",
+            "price": 95.64,
+            "BOLLINGER_period20_std_dev2_upper": 100.09,
+            "BOLLINGER_period20_std_dev2_mid": 91.72,
+            "BOLLINGER_period20_std_dev2_lower": 83.35,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-20 00:00:00",
+            "price": 96.14,
+            "BOLLINGER_period20_std_dev2_upper": 100.5,
+            "BOLLINGER_period20_std_dev2_mid": 91.9,
+            "BOLLINGER_period20_std_dev2_lower": 83.31,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-21 00:00:00",
+            "price": 94.93,
+            "BOLLINGER_period20_std_dev2_upper": 100.79,
+            "BOLLINGER_period20_std_dev2_mid": 92.11,
+            "BOLLINGER_period20_std_dev2_lower": 83.42,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-22 00:00:00",
+            "price": 97.09,
+            "BOLLINGER_period20_std_dev2_upper": 101.33,
+            "BOLLINGER_period20_std_dev2_mid": 92.53,
+            "BOLLINGER_period20_std_dev2_lower": 83.72,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-23 00:00:00",
+            "price": 98.33,
+            "BOLLINGER_period20_std_dev2_upper": 101.83,
+            "BOLLINGER_period20_std_dev2_mid": 93.11,
+            "BOLLINGER_period20_std_dev2_lower": 84.39,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-24 00:00:00",
+            "price": 99.89,
+            "BOLLINGER_period20_std_dev2_upper": 102.3,
+            "BOLLINGER_period20_std_dev2_mid": 93.82,
+            "BOLLINGER_period20_std_dev2_lower": 85.33,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-25 00:00:00",
+            "price": 101.63,
+            "BOLLINGER_period20_std_dev2_upper": 102.93,
+            "BOLLINGER_period20_std_dev2_mid": 94.6,
+            "BOLLINGER_period20_std_dev2_lower": 86.27,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-26 00:00:00",
+            "price": 104.74,
+            "BOLLINGER_period20_std_dev2_upper": 103.94,
+            "BOLLINGER_period20_std_dev2_mid": 95.55,
+            "BOLLINGER_period20_std_dev2_lower": 87.17,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-27 00:00:00",
+            "price": 106.48,
+            "BOLLINGER_period20_std_dev2_upper": 105.18,
+            "BOLLINGER_period20_std_dev2_mid": 96.55,
+            "BOLLINGER_period20_std_dev2_lower": 87.92,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-28 00:00:00",
+            "price": 110.2,
+            "BOLLINGER_period20_std_dev2_upper": 107.32,
+            "BOLLINGER_period20_std_dev2_mid": 97.65,
+            "BOLLINGER_period20_std_dev2_lower": 87.99,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-29 00:00:00",
+            "price": 112.48,
+            "BOLLINGER_period20_std_dev2_upper": 109.84,
+            "BOLLINGER_period20_std_dev2_mid": 98.77,
+            "BOLLINGER_period20_std_dev2_lower": 87.7,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-30 00:00:00",
+            "price": 114.15,
+            "BOLLINGER_period20_std_dev2_upper": 112.45,
+            "BOLLINGER_period20_std_dev2_mid": 99.87,
+            "BOLLINGER_period20_std_dev2_lower": 87.28,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-31 00:00:00",
+            "price": 115.6,
+            "BOLLINGER_period20_std_dev2_upper": 115.02,
+            "BOLLINGER_period20_std_dev2_mid": 100.96,
+            "BOLLINGER_period20_std_dev2_lower": 86.9,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-01 00:00:00",
+            "price": 116.52,
+            "BOLLINGER_period20_std_dev2_upper": 117.42,
+            "BOLLINGER_period20_std_dev2_mid": 102.02,
+            "BOLLINGER_period20_std_dev2_lower": 86.62,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-02 00:00:00",
+            "price": 115.76,
+            "BOLLINGER_period20_std_dev2_upper": 119.26,
+            "BOLLINGER_period20_std_dev2_mid": 103.04,
+            "BOLLINGER_period20_std_dev2_lower": 86.81,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-03 00:00:00",
+            "price": 114.65,
+            "BOLLINGER_period20_std_dev2_upper": 120.68,
+            "BOLLINGER_period20_std_dev2_mid": 103.91,
+            "BOLLINGER_period20_std_dev2_lower": 87.15,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-04 00:00:00",
+            "price": 114.3,
+            "BOLLINGER_period20_std_dev2_upper": 121.79,
+            "BOLLINGER_period20_std_dev2_mid": 104.81,
+            "BOLLINGER_period20_std_dev2_lower": 87.83,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-05 00:00:00",
+            "price": 112.03,
+            "BOLLINGER_period20_std_dev2_upper": 122.37,
+            "BOLLINGER_period20_std_dev2_mid": 105.6,
+            "BOLLINGER_period20_std_dev2_lower": 88.83,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-06 00:00:00",
+            "price": 110.1,
+            "BOLLINGER_period20_std_dev2_upper": 122.51,
+            "BOLLINGER_period20_std_dev2_mid": 106.33,
+            "BOLLINGER_period20_std_dev2_lower": 90.15,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-07 00:00:00",
+            "price": 107.08,
+            "BOLLINGER_period20_std_dev2_upper": 122.31,
+            "BOLLINGER_period20_std_dev2_mid": 106.89,
+            "BOLLINGER_period20_std_dev2_lower": 91.46,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-08 00:00:00",
+            "price": 104.67,
+            "BOLLINGER_period20_std_dev2_upper": 121.88,
+            "BOLLINGER_period20_std_dev2_mid": 107.34,
+            "BOLLINGER_period20_std_dev2_lower": 92.8,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-09 00:00:00",
+            "price": 103.79,
+            "BOLLINGER_period20_std_dev2_upper": 121.4,
+            "BOLLINGER_period20_std_dev2_mid": 107.72,
+            "BOLLINGER_period20_std_dev2_lower": 94.04,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-10 00:00:00",
+            "price": 102.35,
+            "BOLLINGER_period20_std_dev2_upper": 120.67,
+            "BOLLINGER_period20_std_dev2_mid": 108.09,
+            "BOLLINGER_period20_std_dev2_lower": 95.52,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-11 00:00:00",
+            "price": 100.26,
+            "BOLLINGER_period20_std_dev2_upper": 120.31,
+            "BOLLINGER_period20_std_dev2_mid": 108.25,
+            "BOLLINGER_period20_std_dev2_lower": 96.19,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-12 00:00:00",
+            "price": 100.53,
+            "BOLLINGER_period20_std_dev2_upper": 120.08,
+            "BOLLINGER_period20_std_dev2_mid": 108.36,
+            "BOLLINGER_period20_std_dev2_lower": 96.64,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-13 00:00:00",
+            "price": 99.09,
+            "BOLLINGER_period20_std_dev2_upper": 120.16,
+            "BOLLINGER_period20_std_dev2_mid": 108.32,
+            "BOLLINGER_period20_std_dev2_lower": 96.48,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-14 00:00:00",
+            "price": 99.23,
+            "BOLLINGER_period20_std_dev2_upper": 120.37,
+            "BOLLINGER_period20_std_dev2_mid": 108.2,
+            "BOLLINGER_period20_std_dev2_lower": 96.03,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-15 00:00:00",
+            "price": 99.59,
+            "BOLLINGER_period20_std_dev2_upper": 120.63,
+            "BOLLINGER_period20_std_dev2_mid": 107.94,
+            "BOLLINGER_period20_std_dev2_lower": 95.26,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-16 00:00:00",
+            "price": 99.57,
+            "BOLLINGER_period20_std_dev2_upper": 120.82,
+            "BOLLINGER_period20_std_dev2_mid": 107.6,
+            "BOLLINGER_period20_std_dev2_lower": 94.38,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-17 00:00:00",
+            "price": 99.59,
+            "BOLLINGER_period20_std_dev2_upper": 120.69,
+            "BOLLINGER_period20_std_dev2_mid": 107.07,
+            "BOLLINGER_period20_std_dev2_lower": 93.44,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-18 00:00:00",
+            "price": 100.09,
+            "BOLLINGER_period20_std_dev2_upper": 120.16,
+            "BOLLINGER_period20_std_dev2_mid": 106.45,
+            "BOLLINGER_period20_std_dev2_lower": 92.73,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-19 00:00:00",
+            "price": 99.89,
+            "BOLLINGER_period20_std_dev2_upper": 119.25,
+            "BOLLINGER_period20_std_dev2_mid": 105.73,
+            "BOLLINGER_period20_std_dev2_lower": 92.22,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-20 00:00:00",
+            "price": 98.98,
+            "BOLLINGER_period20_std_dev2_upper": 117.89,
+            "BOLLINGER_period20_std_dev2_mid": 104.9,
+            "BOLLINGER_period20_std_dev2_lower": 91.91,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-21 00:00:00",
+            "price": 97.26,
+            "BOLLINGER_period20_std_dev2_upper": 116.14,
+            "BOLLINGER_period20_std_dev2_mid": 103.94,
+            "BOLLINGER_period20_std_dev2_lower": 91.75,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-22 00:00:00",
+            "price": 94.8,
+            "BOLLINGER_period20_std_dev2_upper": 114.39,
+            "BOLLINGER_period20_std_dev2_mid": 102.89,
+            "BOLLINGER_period20_std_dev2_lower": 91.39,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-23 00:00:00",
+            "price": 93.41,
+            "BOLLINGER_period20_std_dev2_upper": 112.66,
+            "BOLLINGER_period20_std_dev2_mid": 101.83,
+            "BOLLINGER_period20_std_dev2_lower": 91.0,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-24 00:00:00",
+            "price": 91.65,
+            "BOLLINGER_period20_std_dev2_upper": 110.75,
+            "BOLLINGER_period20_std_dev2_mid": 100.7,
+            "BOLLINGER_period20_std_dev2_lower": 90.65,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-25 00:00:00",
+            "price": 89.46,
+            "BOLLINGER_period20_std_dev2_upper": 109.33,
+            "BOLLINGER_period20_std_dev2_mid": 99.57,
+            "BOLLINGER_period20_std_dev2_lower": 89.81,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-26 00:00:00",
+            "price": 86.35,
+            "BOLLINGER_period20_std_dev2_upper": 108.52,
+            "BOLLINGER_period20_std_dev2_mid": 98.38,
+            "BOLLINGER_period20_std_dev2_lower": 88.25,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-27 00:00:00",
+            "price": 84.82,
+            "BOLLINGER_period20_std_dev2_upper": 108.24,
+            "BOLLINGER_period20_std_dev2_mid": 97.27,
+            "BOLLINGER_period20_std_dev2_lower": 86.3,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-28 00:00:00",
+            "price": 83.93,
+            "BOLLINGER_period20_std_dev2_upper": 108.13,
+            "BOLLINGER_period20_std_dev2_mid": 96.23,
+            "BOLLINGER_period20_std_dev2_lower": 84.33,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-29 00:00:00",
+            "price": 84.26,
+            "BOLLINGER_period20_std_dev2_upper": 107.74,
+            "BOLLINGER_period20_std_dev2_mid": 95.26,
+            "BOLLINGER_period20_std_dev2_lower": 82.77,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-30 00:00:00",
+            "price": 85.26,
+            "BOLLINGER_period20_std_dev2_upper": 107.18,
+            "BOLLINGER_period20_std_dev2_mid": 94.4,
+            "BOLLINGER_period20_std_dev2_lower": 81.63,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-31 00:00:00",
+            "price": 86.26,
+            "BOLLINGER_period20_std_dev2_upper": 106.66,
+            "BOLLINGER_period20_std_dev2_mid": 93.7,
+            "BOLLINGER_period20_std_dev2_lower": 80.75,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-01 00:00:00",
+            "price": 87.34,
+            "BOLLINGER_period20_std_dev2_upper": 105.88,
+            "BOLLINGER_period20_std_dev2_mid": 93.04,
+            "BOLLINGER_period20_std_dev2_lower": 80.21,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-02 00:00:00",
+            "price": 90.13,
+            "BOLLINGER_period20_std_dev2_upper": 105.16,
+            "BOLLINGER_period20_std_dev2_mid": 92.59,
+            "BOLLINGER_period20_std_dev2_lower": 80.03,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-03 00:00:00",
+            "price": 92.84,
+            "BOLLINGER_period20_std_dev2_upper": 104.45,
+            "BOLLINGER_period20_std_dev2_mid": 92.27,
+            "BOLLINGER_period20_std_dev2_lower": 80.1,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-04 00:00:00",
+            "price": 95.46,
+            "BOLLINGER_period20_std_dev2_upper": 103.86,
+            "BOLLINGER_period20_std_dev2_mid": 92.07,
+            "BOLLINGER_period20_std_dev2_lower": 80.28,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-05 00:00:00",
+            "price": 96.76,
+            "BOLLINGER_period20_std_dev2_upper": 103.4,
+            "BOLLINGER_period20_std_dev2_mid": 91.93,
+            "BOLLINGER_period20_std_dev2_lower": 80.45,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-06 00:00:00",
+            "price": 100.47,
+            "BOLLINGER_period20_std_dev2_upper": 103.58,
+            "BOLLINGER_period20_std_dev2_mid": 91.97,
+            "BOLLINGER_period20_std_dev2_lower": 80.37,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-07 00:00:00",
+            "price": 102.01,
+            "BOLLINGER_period20_std_dev2_upper": 103.98,
+            "BOLLINGER_period20_std_dev2_mid": 92.07,
+            "BOLLINGER_period20_std_dev2_lower": 80.15,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-08 00:00:00",
+            "price": 102.47,
+            "BOLLINGER_period20_std_dev2_upper": 104.52,
+            "BOLLINGER_period20_std_dev2_mid": 92.2,
+            "BOLLINGER_period20_std_dev2_lower": 79.88,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-09 00:00:00",
+            "price": 104.9,
+            "BOLLINGER_period20_std_dev2_upper": 105.75,
+            "BOLLINGER_period20_std_dev2_mid": 92.49,
+            "BOLLINGER_period20_std_dev2_lower": 79.24,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-10 00:00:00",
+            "price": 104.36,
+            "BOLLINGER_period20_std_dev2_upper": 106.99,
+            "BOLLINGER_period20_std_dev2_mid": 92.85,
+            "BOLLINGER_period20_std_dev2_lower": 78.7,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-11 00:00:00",
+            "price": 104.16,
+            "BOLLINGER_period20_std_dev2_upper": 108.33,
+            "BOLLINGER_period20_std_dev2_mid": 93.32,
+            "BOLLINGER_period20_std_dev2_lower": 78.31,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-12 00:00:00",
+            "price": 104.36,
+            "BOLLINGER_period20_std_dev2_upper": 109.67,
+            "BOLLINGER_period20_std_dev2_mid": 93.86,
+            "BOLLINGER_period20_std_dev2_lower": 78.06,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-13 00:00:00",
+            "price": 104.67,
+            "BOLLINGER_period20_std_dev2_upper": 110.99,
+            "BOLLINGER_period20_std_dev2_mid": 94.51,
+            "BOLLINGER_period20_std_dev2_lower": 78.04,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-14 00:00:00",
+            "price": 103.65,
+            "BOLLINGER_period20_std_dev2_upper": 112.0,
+            "BOLLINGER_period20_std_dev2_mid": 95.22,
+            "BOLLINGER_period20_std_dev2_lower": 78.44,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-15 00:00:00",
+            "price": 103.91,
+            "BOLLINGER_period20_std_dev2_upper": 112.77,
+            "BOLLINGER_period20_std_dev2_mid": 96.1,
+            "BOLLINGER_period20_std_dev2_lower": 79.44,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-16 00:00:00",
+            "price": 103.4,
+            "BOLLINGER_period20_std_dev2_upper": 113.11,
+            "BOLLINGER_period20_std_dev2_mid": 97.03,
+            "BOLLINGER_period20_std_dev2_lower": 80.96,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-17 00:00:00",
+            "price": 103.63,
+            "BOLLINGER_period20_std_dev2_upper": 113.1,
+            "BOLLINGER_period20_std_dev2_mid": 98.02,
+            "BOLLINGER_period20_std_dev2_lower": 82.94,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-18 00:00:00",
+            "price": 105.27,
+            "BOLLINGER_period20_std_dev2_upper": 113.0,
+            "BOLLINGER_period20_std_dev2_mid": 99.07,
+            "BOLLINGER_period20_std_dev2_lower": 85.14,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-19 00:00:00",
+            "price": 106.08,
+            "BOLLINGER_period20_std_dev2_upper": 112.74,
+            "BOLLINGER_period20_std_dev2_mid": 100.11,
+            "BOLLINGER_period20_std_dev2_lower": 87.47,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-20 00:00:00",
+            "price": 107.83,
+            "BOLLINGER_period20_std_dev2_upper": 112.45,
+            "BOLLINGER_period20_std_dev2_mid": 101.19,
+            "BOLLINGER_period20_std_dev2_lower": 89.92,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-21 00:00:00",
+            "price": 109.23,
+            "BOLLINGER_period20_std_dev2_upper": 112.04,
+            "BOLLINGER_period20_std_dev2_mid": 102.28,
+            "BOLLINGER_period20_std_dev2_lower": 92.52,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-22 00:00:00",
+            "price": 111.15,
+            "BOLLINGER_period20_std_dev2_upper": 112.05,
+            "BOLLINGER_period20_std_dev2_mid": 103.33,
+            "BOLLINGER_period20_std_dev2_lower": 94.62,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-23 00:00:00",
+            "price": 112.36,
+            "BOLLINGER_period20_std_dev2_upper": 112.43,
+            "BOLLINGER_period20_std_dev2_mid": 104.31,
+            "BOLLINGER_period20_std_dev2_lower": 96.19,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-24 00:00:00",
+            "price": 113.4,
+            "BOLLINGER_period20_std_dev2_upper": 113.17,
+            "BOLLINGER_period20_std_dev2_mid": 105.2,
+            "BOLLINGER_period20_std_dev2_lower": 97.24,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-25 00:00:00",
+            "price": 113.99,
+            "BOLLINGER_period20_std_dev2_upper": 113.92,
+            "BOLLINGER_period20_std_dev2_mid": 106.07,
+            "BOLLINGER_period20_std_dev2_lower": 98.22,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-26 00:00:00",
+            "price": 113.89,
+            "BOLLINGER_period20_std_dev2_upper": 114.86,
+            "BOLLINGER_period20_std_dev2_mid": 106.74,
+            "BOLLINGER_period20_std_dev2_lower": 98.61,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-27 00:00:00",
+            "price": 114.43,
+            "BOLLINGER_period20_std_dev2_upper": 115.85,
+            "BOLLINGER_period20_std_dev2_mid": 107.36,
+            "BOLLINGER_period20_std_dev2_lower": 98.86,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-28 00:00:00",
+            "price": 112.19,
+            "BOLLINGER_period20_std_dev2_upper": 116.27,
+            "BOLLINGER_period20_std_dev2_mid": 107.84,
+            "BOLLINGER_period20_std_dev2_lower": 99.42,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-29 00:00:00",
+            "price": 110.27,
+            "BOLLINGER_period20_std_dev2_upper": 116.49,
+            "BOLLINGER_period20_std_dev2_mid": 108.11,
+            "BOLLINGER_period20_std_dev2_lower": 99.74,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-30 00:00:00",
+            "price": 108.23,
+            "BOLLINGER_period20_std_dev2_upper": 116.49,
+            "BOLLINGER_period20_std_dev2_mid": 108.31,
+            "BOLLINGER_period20_std_dev2_lower": 100.12,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-10-01 00:00:00",
+            "price": 105.11,
+            "BOLLINGER_period20_std_dev2_upper": 116.45,
+            "BOLLINGER_period20_std_dev2_mid": 108.35,
+            "BOLLINGER_period20_std_dev2_lower": 100.26,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-10-02 00:00:00",
+            "price": 102.16,
+            "BOLLINGER_period20_std_dev2_upper": 116.62,
+            "BOLLINGER_period20_std_dev2_mid": 108.24,
+            "BOLLINGER_period20_std_dev2_lower": 99.86,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-10-03 00:00:00",
+            "price": 99.48,
+            "BOLLINGER_period20_std_dev2_upper": 117.12,
+            "BOLLINGER_period20_std_dev2_mid": 107.98,
+            "BOLLINGER_period20_std_dev2_lower": 98.85,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-10-04 00:00:00",
+            "price": 96.41,
+            "BOLLINGER_period20_std_dev2_upper": 117.97,
+            "BOLLINGER_period20_std_dev2_mid": 107.62,
+            "BOLLINGER_period20_std_dev2_lower": 97.27,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-10-05 00:00:00",
+            "price": 93.77,
+            "BOLLINGER_period20_std_dev2_upper": 119.09,
+            "BOLLINGER_period20_std_dev2_mid": 107.11,
+            "BOLLINGER_period20_std_dev2_lower": 95.14,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-10-06 00:00:00",
+            "price": 93.14,
+            "BOLLINGER_period20_std_dev2_upper": 120.04,
+            "BOLLINGER_period20_std_dev2_mid": 106.6,
+            "BOLLINGER_period20_std_dev2_lower": 93.16,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-10-07 00:00:00",
+            "price": 91.13,
+            "BOLLINGER_period20_std_dev2_upper": 121.06,
+            "BOLLINGER_period20_std_dev2_mid": 105.98,
+            "BOLLINGER_period20_std_dev2_lower": 90.89,
+            "Threshold_100.0": 100.0,
+            "Threshold_108.0": 108.0
+          }
+        ]
+      }
+    ]
+  },
+  "backtest_stdout": "",
+  "metrics": {
+    "id": "S40",
+    "category": "ambiguity",
+    "expect_rejection": true,
+    "generation_correctness": "not_measured",
+    "parameter_accuracy": "not_measured",
+    "provider_tokens": null,
+    "validator_accepts": true,
+    "validator_contract_pass": false,
+    "normalization_preserves_rules": true,
+    "backtest_ms": 15.09749999968335,
+    "backtest_success": true,
+    "backtest_contract_pass": false,
+    "offline_ms": 18.00589999766089,
+    "prompt_content_tokens": 16,
+    "expected_spec_tokens": 120
+  }
+}

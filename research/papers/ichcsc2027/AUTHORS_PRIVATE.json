@@ -1,0 +1,48 @@
+{
+  "source": "C:/Users/shash/OneDrive/Documents/PaperBull Docs/PaperBull_IEEE_Conference_Paper.docx",
+  "initial_manuscript_anonymous": true,
+  "corresponding_author": null,
+  "corresponding_author_note": "Not established from the supplied paper. Do not infer from author order.",
+  "authors": [
+    {
+      "order": 1,
+      "name": "Shashank Janagam",
+      "department": "Computer Science and Engineering",
+      "institution": "CVR College of Engineering",
+      "city": "Hyderabad",
+      "country": "India",
+      "email": "shashankjanagam04@gmail.com"
+    },
+    {
+      "order": 2,
+      "name": "Sai Teja Dasari",
+      "department": "Computer Science and Engineering",
+      "institution": "CVR College of Engineering",
+      "city": "Hyderabad",
+      "country": "India",
+      "email": "saitejadasari1212@gmail.com"
+    },
+    {
+      "order": 3,
+      "name": "Jashwanth Reddy Madugula",
+      "department": "Computer Science and Engineering",
+      "institution": "CVR College of Engineering",
+      "city": "Hyderabad",
+      "country": "India",
+      "email": "rmadugula81@gmail.com"
+    },
+    {
+      "order": 4,
+      "name": "Moligi Sangeetha",
+      "role": "Guide",
+      "role_source": "User instruction",
+      "department": "Computer Science and Engineering",
+      "institution": "CVR College of Engineering",
+      "city": "Hyderabad",
+      "country": "India",
+      "email": "moligisangeetha@cvr.ac.in",
+      "designation": null,
+      "designation_note": "No academic rank or honorific was supplied. Do not invent one."
+    }
+  ]
+}

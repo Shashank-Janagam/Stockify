@@ -44,17 +44,32 @@ export default async function requireAuth(req, res, next) {
     }
 
     const sessionCookie = req.cookies?.session;
+    const authHeader = req.headers.authorization;
 
-    if (!sessionCookie) {
-      return res.status(401).send("Unauthorized");
+    if (sessionCookie) {
+      try {
+        const decoded = await admin
+          .auth()
+          .verifySessionCookie(sessionCookie, true);
+        res.locals.firebaseVerified = true;
+        req.user = decoded;
+        return next();
+      } catch (cookieErr) {
+        // Fall back to Bearer token if session cookie failed verification
+      }
     }
 
-    const decoded = await admin
-      .auth()
-      .verifySessionCookie(sessionCookie, true);
+    if (authHeader && authHeader.startsWith("Bearer ")) {
+      const idToken = authHeader.split("Bearer ")[1]?.trim();
+      if (idToken) {
+        const decoded = await admin.auth().verifyIdToken(idToken);
+        res.locals.firebaseVerified = true;
+        req.user = decoded;
+        return next();
+      }
+    }
 
-    req.user = decoded;
-    next();
+    return res.status(401).send("Unauthorized");
 
   } catch(err) {
     res.status(401).send("Unauthorized");

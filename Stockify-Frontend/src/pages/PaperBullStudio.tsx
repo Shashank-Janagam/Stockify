@@ -1,10 +1,12 @@
 // @ts-nocheck
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { persistStrategy } from '../components/studio/strategyPersistence';
 
 import '../Styles/PaperBullStudio.css';
 import '../Styles/stock.css';
 import { AlgoBacktestChart } from '../components/charts/AlgoBacktestChart';
+import { StudioResultsView } from '../components/studio/StudioResultsView';
 import { RecursiveBuilder } from '../components/NestedBuilder';
 import StockLogo from '../components/common/StockLogo';
 import SearchOverlay from '../components/layout/SearchOverlay';
@@ -571,7 +573,7 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
                         window.dispatchEvent(new CustomEvent('wallet-refetch', {}));
                         // 3. Refresh sidebar to remove stopped session
                         setTimeout(() => {
-                          fetch(`${ALGO_API_URL}/live/sessions`)
+                          fetch(`${ALGO_API_URL}/live/sessions`, { credentials: 'include' })
                             .then(r => r.json())
                             .then(d => { if (d?.sessions) window.dispatchEvent(new CustomEvent('sessions-updated', { detail: d.sessions })); })
                             .catch(() => { });
@@ -730,7 +732,7 @@ export default function PaperBullStudio() {
   const [timeframe, setTimeframe] = useState('1D');
   const [capital, setCapital] = useState(100000);
   const [stopLossPct, setStopLossPct] = useState(5.0);
-  const [stopLossType, setStopLossType] = useState('fixed');
+  const [stopLossType, setStopLossType] = useState('none');
   const [datePreset, setDatePreset] = useState('1Y');
   const [capitalPreset, setCapitalPreset] = useState('1L');
   const [stockCategory, setStockCategory] = useState('Popular');
@@ -869,6 +871,8 @@ export default function PaperBullStudio() {
         ];
     }
   };
+  const location = useLocation();
+  const saveInFlight = useRef(false);
   const [loadedStrategyId, setLoadedStrategyId] = useState<string | null>(null);
   const [saveAsMode, setSaveAsMode] = useState<boolean>(false);
   const [buyDsl, setBuyDsl] = useState(`{
@@ -974,7 +978,7 @@ export default function PaperBullStudio() {
 
   // Fetch active sessions once on mount and whenever the tab becomes visible
   const fetchActiveSessions = () => {
-    fetch(`${ALGO_API_URL}/live/sessions`)
+    fetch(`${ALGO_API_URL}/live/sessions`, { credentials: 'include' })
       .then(res => res.json())
       .then(data => { if (data?.sessions) setActiveSessions(data.sessions); })
       .catch(() => { });
@@ -999,7 +1003,9 @@ export default function PaperBullStudio() {
     fetch(`${HOST}/api/paperbull/strategies`, { credentials: 'include' })
       .then(res => res.json())
       .then(data => {
-        if (Array.isArray(data)) setSavedStrategies(data);
+        if (Array.isArray(data)) setSavedStrategies(current => [
+          ...current, ...data.filter(item => !current.some(saved => saved._id === item._id))
+        ]);
       })
       .catch(console.error);
   }, [HOST]);
@@ -1021,6 +1027,7 @@ export default function PaperBullStudio() {
   };
 
   const executeSaveStrategy = async (nameToSave: string, asNew: boolean) => {
+    if (saveInFlight.current) return;
     if (!nameToSave.trim()) {
       setSaveStatus({ message: 'Please enter a strategy name.', type: 'error' });
       return;
@@ -1032,6 +1039,7 @@ export default function PaperBullStudio() {
       return;
     }
 
+    saveInFlight.current = true;
     setIsSavingStrategy(true);
     setSaveStatus({ message: '', type: '' });
     try {
@@ -1051,37 +1059,19 @@ export default function PaperBullStudio() {
       };
 
       const isUpdate = !asNew && loadedStrategyId;
-      const endpoint = isUpdate
-        ? `${HOST}/api/paperbull/strategy/${loadedStrategyId}`
-        : `${HOST}/api/paperbull/strategy`;
-
-      const res = await fetch(endpoint, {
-        method: isUpdate ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-        credentials: 'include'
+      const saved = await persistStrategy(HOST, payload, isUpdate ? loadedStrategyId : null);
+      setLoadedStrategyId(saved._id);
+      setStrategyName(payload.name);
+      setSavedStrategies(current => {
+        const previous = current.find(s => s._id === saved._id);
+        return [{ ...previous, ...saved }, ...current.filter(s => s._id !== saved._id)];
       });
-      const data = await res.json();
-      if (data.success) {
-        setSaveStatus({ message: isUpdate ? 'Strategy updated successfully!' : 'Strategy saved successfully!', type: 'success' });
-        if (!isUpdate && data.id) {
-          setLoadedStrategyId(data.id);
-          setStrategyName(nameToSave.trim());
-        }
-        const stratsRes = await fetch(`${HOST}/api/paperbull/strategies`, { credentials: 'include' });
-        const stratsData = await stratsRes.json();
-        if (Array.isArray(stratsData)) setSavedStrategies(stratsData);
-        setTimeout(() => {
-          setShowSaveModal(false);
-          if (isUpdate) setSaveStatus({ message: '', type: '' });
-        }, 1500);
-      } else {
-        setSaveStatus({ message: 'Failed to save strategy: ' + data.message, type: 'error' });
-      }
+      setShowSaveModal(false);
+      setSaveStatus({ message: isUpdate ? 'Strategy updated successfully!' : 'Strategy saved successfully!', type: 'success' });
     } catch (err) {
-      console.error(err);
-      setSaveStatus({ message: 'Failed to save strategy', type: 'error' });
+      setSaveStatus({ message: err.message || 'Failed to save strategy', type: 'error' });
     } finally {
+      saveInFlight.current = false;
       setIsSavingStrategy(false);
     }
   };
@@ -1089,8 +1079,11 @@ export default function PaperBullStudio() {
   const loadSavedStrategy = (strat: any) => {
     setLoadedStrategyId(strat._id || null);
     setStrategyName(strat.name || 'Loaded Strategy');
-    if (strat.buyDsl != null) { setBuyDsl(strat.buyDsl); }
-    if (strat.sellDsl != null) { setSellDsl(strat.sellDsl); }
+    for (const [rules, setRules] of [[strat.buyDsl, setBuyDsl], [strat.sellDsl, setSellDsl]]) {
+      if (rules != null) setRules(typeof rules === 'string' ? rules : JSON.stringify(rules, null, 2));
+    }
+    setResults(null);
+    setSaveStatus({ message: '', type: '' });
     if (strat.startDate != null) setStartDate(strat.startDate);
     if (strat.startTime != null) setStartTime(strat.startTime);
     if (strat.endDate != null) setEndDate(strat.endDate);
@@ -1101,6 +1094,14 @@ export default function PaperBullStudio() {
     if (strat.stopLossPct != null) setStopLossPct(strat.stopLossPct);
     if (strat.stopLossType != null) setStopLossType(strat.stopLossType);
   };
+
+  useEffect(() => {
+    const draft = location.state?.strategy;
+    if (draft?.config) {
+      loadSavedStrategy({ ...draft.config, _id: draft._id });
+      setActiveTab('strategy');
+    }
+  }, [location.key]);
 
   useEffect(() => {
     const q = searchInput.trim();
@@ -1210,7 +1211,7 @@ export default function PaperBullStudio() {
         buy_strategy: parsedBuy,
         sell_strategy: parsedSell,
         initial_capital: Number(capital),
-        stop_loss_pct: stopLossPct / 100.0,
+        stop_loss_pct: stopLossType === 'none' ? 0 : stopLossPct / 100.0,
         stop_loss_type: stopLossType,
         timeframe: timeframe
       };
@@ -1534,7 +1535,7 @@ export default function PaperBullStudio() {
           </div>
         </div>
 
-        <button className="studio-new-btn" onClick={() => { setResults(null); setActiveTab('setup'); setJoinedSession(null); }}>
+        <button className="studio-new-btn" onClick={() => { setResults(null); setLoadedStrategyId(null); setStrategyName('My Custom Strategy'); setActiveTab('setup'); setJoinedSession(null); }}>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
           <span className="btn-text">New backtest</span>
         </button>
@@ -1879,7 +1880,7 @@ export default function PaperBullStudio() {
                 <div className="studio-form-group">
                   <div className="studio-form-label">Timeframe</div>
                   <div className="studio-pill-row">
-                    {[{ label: '1 Day', val: '1D' }, { label: '1 Hour', val: '1h' }, { label: '15m', val: '15m' }].map(tf => (
+                    {[{ label: '1 Day', val: '1D' }, { label: '1 Hour', val: '1h' }, { label: '15m', val: '15m' }, { label: '5m', val: '5m' }, { label: '1m', val: '1m' }, { label: '1W', val: '1W' }].map(tf => (
                       <button key={tf.val} className={`studio-pill ${timeframe === tf.val ? 'active' : ''}`} onClick={() => setTimeframe(tf.val)}>{tf.label}</button>
                     ))}
                   </div>
@@ -1887,11 +1888,14 @@ export default function PaperBullStudio() {
                 <div className="studio-form-group">
                   <div className="studio-form-label">Stop-Loss (%)</div>
                   <div style={{ display: 'flex', gap: '8px' }}>
-                    <select className="studio-strategy-name-input" style={{ width: '90px' }} value={stopLossType} onChange={e => setStopLossType(e.target.value)}>
+                    <select className="studio-strategy-name-input" style={{ width: '95px' }} value={stopLossType} onChange={e => setStopLossType(e.target.value)}>
+                      <option value="none">None</option>
                       <option value="fixed">Fixed</option>
                       <option value="trailing">Trailing</option>
                     </select>
-                    <input type="number" className="studio-strategy-name-input" style={{ width: '70px', textAlign: 'center' }} value={stopLossPct} onChange={e => setStopLossPct(parseFloat(e.target.value) || 0)} min={0.1} max={100} step={0.1} />
+                    {stopLossType !== 'none' && (
+                      <input type="number" className="studio-strategy-name-input" style={{ width: '70px', textAlign: 'center' }} value={stopLossPct} onChange={e => setStopLossPct(parseFloat(e.target.value) || 0)} min={0} max={100} step={0.1} />
+                    )}
                   </div>
                 </div>
               </div>
@@ -1949,242 +1953,15 @@ export default function PaperBullStudio() {
                 <button className="studio-cta-btn" style={{ marginTop: '8px' }} onClick={() => setActiveTab('setup')}>Start Setup -&gt;</button>
               </div>
             ) : (
-              <div className="studio-results">
-                {/* Unified Performance Summaries */}
-                {(() => {
-                  const activeReport = results.stock_reports?.find((r: any) => r.ticker === selectedChartTicker) || results.stock_reports?.[0];
-                  return (
-                    <div className="studio-unified-perf-card">
-                      <div className="studio-unified-perf-split">
-                        {/* Left: Overall Portfolio */}
-                        <div className="studio-unified-perf-half">
-                          <div className="studio-unified-perf-header">Overall Portfolio Summary</div>
-                          <div className="studio-unified-perf-grid">
-                            <div className="studio-u-stat">
-                              <span className="studio-u-stat-lbl">Total return</span>
-                              <span className={`studio-u-stat-val ${results?.portfolio_summary?.roi >= 0 ? 'green' : 'red'}`}>
-                                {results?.portfolio_summary ? (results.portfolio_summary.roi > 0 ? '+' : '') + results.portfolio_summary.roi + '%' : '---'}
-                              </span>
-                            </div>
-                            <div className="studio-u-stat">
-                              <span className="studio-u-stat-lbl">Final value</span>
-                              <span className="studio-u-stat-val">{results?.portfolio_summary ? 'INR ' + results.portfolio_summary.final_capital.toLocaleString() : '---'}</span>
-                            </div>
-                            <div className="studio-u-stat">
-                              <span className="studio-u-stat-lbl">Max drawdown</span>
-                              <span className="studio-u-stat-val red">-12.3%</span>
-                            </div>
-                            <div className="studio-u-stat">
-                              <span className="studio-u-stat-lbl">Win rate</span>
-                              <span className="studio-u-stat-val">58.1%</span>
-                            </div>
-                            <div className="studio-u-stat">
-                              <span className="studio-u-stat-lbl">Total trades</span>
-                              <span className="studio-u-stat-val">{results?.portfolio_summary ? results.portfolio_summary.trades : '---'}</span>
-                            </div>
-                            <div className="studio-u-stat">
-                              <span className="studio-u-stat-lbl">Total P&amp;L</span>
-                              <span className={`studio-u-stat-val ${(results?.portfolio_summary?.total_pnl ?? 0) >= 0 ? 'green' : 'red'}`}>
-                                {results?.portfolio_summary ? (results.portfolio_summary.total_pnl >= 0 ? '+' : '') + 'INR ' + results.portfolio_summary.total_pnl.toLocaleString() : '---'}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="studio-unified-perf-divider" />
-
-                        {/* Right: Individual Stock (Selected) */}
-                        <div className="studio-unified-perf-half">
-                          <div className="studio-unified-perf-header">Individual Summary: {activeReport?.ticker?.replace('.NS', '').replace('.BO', '').replace('^', '') || 'N/A'}</div>
-                          <div className="studio-unified-perf-grid">
-                            <div className="studio-u-stat">
-                              <span className="studio-u-stat-lbl">Total return</span>
-                              <span className={`studio-u-stat-val ${(activeReport?.summary?.roi ?? 0) >= 0 ? 'green' : 'red'}`}>
-                                {activeReport?.summary ? (activeReport.summary.roi > 0 ? '+' : '') + (activeReport.summary.roi || 0) + '%' : '---'}
-                              </span>
-                            </div>
-                            <div className="studio-u-stat">
-                              <span className="studio-u-stat-lbl">Final value</span>
-                              <span className="studio-u-stat-val">{activeReport?.summary ? 'INR ' + (activeReport.summary.final_capital || 0).toLocaleString() : '---'}</span>
-                            </div>
-                            <div className="studio-u-stat">
-                              <span className="studio-u-stat-lbl">Max drawdown</span>
-                              <span className="studio-u-stat-val red">-10.1%</span>
-                            </div>
-                            <div className="studio-u-stat">
-                              <span className="studio-u-stat-lbl">Win rate</span>
-                              <span className="studio-u-stat-val">{activeReport?.summary?.win_rate ? activeReport.summary.win_rate + '%' : '55.4%'}</span>
-                            </div>
-                            <div className="studio-u-stat">
-                              <span className="studio-u-stat-lbl">Total trades</span>
-                              <span className="studio-u-stat-val">{activeReport?.summary ? (activeReport.summary.trades || 0) : '---'}</span>
-                            </div>
-                            <div className="studio-u-stat">
-                              <span className="studio-u-stat-lbl">Total P&amp;L</span>
-                              <span className={`studio-u-stat-val ${(replayPnl !== null ? replayPnl : activeReport?.summary?.total_pnl ?? 0) >= 0 ? 'green' : 'red'}`}>
-                                {replayPnl !== null ? (replayPnl >= 0 ? '+' : '') + 'INR ' + replayPnl.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : (activeReport?.summary ? (activeReport.summary.total_pnl >= 0 ? '+' : '') + 'INR ' + (activeReport.summary.total_pnl || 0).toLocaleString() : '---')}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })()}
-
-                {/* Chart and Trades Split */}
-                <div className="studio-split-view">
-                  {/* Left Column: Chart */}
-                  <div className="studio-chart-side">
-                    <div className="studio-equity-section">
-                      {results.stock_reports && results.stock_reports.length > 1 && (
-                        <div className="studio-chart-ticker-tabs">
-                          {results.stock_reports.map((r: any) => (
-                            <button key={r.ticker} className={`studio-chart-ticker-btn ${selectedChartTicker === r.ticker ? 'active' : ''}`} onClick={() => setSelectedChartTicker(r.ticker)}>
-                              <StockLogo symbol={r.ticker} fallbackToAvatar style={{ width: '14px', height: '14px', borderRadius: '50%' }} />
-                              {r.ticker.replace('.NS', '').replace('.BO', '').replace('^', '')}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                      {(() => {
-                        const activeReport = results.stock_reports?.find((r: any) => r.ticker === selectedChartTicker) || results.stock_reports?.[0];
-                        const indicatorKeySet = new Set<string>();
-                        (activeReport?.price_history || []).forEach((d: any) => { Object.keys(d).forEach(k => { if (k !== 'date' && k !== 'price') indicatorKeySet.add(k); }); });
-                        const indKeys = Array.from(indicatorKeySet);
-                        const lblParts = indKeys.slice(0, 3).map(k => k.replace(/^indicator_/i, '').replace(/period(\d+)/i, '($1)').replace(/_/g, ' ').trim());
-                        return (
-                          <div className="studio-equity-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingRight: '12px' }}>
-                            <div>
-                              Equity curve
-                              {activeReport?.ticker && <span className="studio-equity-subtitle"> vs {activeReport.ticker}{lblParts.length > 0 ? ': ' + lblParts.join(', ') : ''}</span>}
-                            </div>
-                            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                              <button className="studio-cta-btn" style={{ background: 'var(--s-card)', color: '#10b981', border: '1px solid #10b981', padding: '6px 14px', fontSize: '11px', gap: '6px', minHeight: '26px', borderRadius: '6px', fontWeight: 600, transition: 'all 0.2s', boxShadow: '0 1px 2px rgba(16,185,129,0.1)' }} onClick={() => setShowDeployModal(true)} disabled={isRunning}>
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
-                                Deploy Live
-                              </button>
-                              <button className="studio-cta-btn" style={{ background: 'var(--s-card)', color: 'var(--s-primary)', border: '1px solid var(--s-primary)', padding: '6px 14px', fontSize: '11px', gap: '6px', minHeight: '26px', borderRadius: '6px', fontWeight: 600, transition: 'all 0.2s' }} onClick={handleRunOnChart} disabled={isRunning}>
-                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
-                                {isRunning ? 'Running...' : 'Re-run'}
-                              </button>
-                              <button className="pb-btn" onClick={() => setShowTradeLedger(!showTradeLedger)} style={{ fontSize: '10px', padding: '4px 10px', background: showTradeLedger ? 'var(--s-card-hover)' : 'var(--s-primary-dim)', color: showTradeLedger ? 'var(--s-text)' : 'var(--s-primary)', height: '26px' }}>
-                                {showTradeLedger ? 'Hide Trade Ledger' : 'Show Trade Ledger'}
-                              </button>
-                            </div>
-                          </div>
-                        );
-                      })()}
-                      <div className="studio-chart-wrap">
-                        <div className="studio-chart-inner">
-                          {(() => {
-                            const activeReport = results.stock_reports?.find((r: any) => r.ticker === selectedChartTicker) || results.stock_reports?.[0];
-                            if (!activeReport) return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--s-text-muted)' }}>No chart data</div>;
-
-                            const indicatorKeySet = new Set<string>();
-                            (activeReport.price_history || []).forEach((d: any) => { Object.keys(d).forEach(k => { if (k !== 'date' && k !== 'price') indicatorKeySet.add(k); }); });
-                            const indicatorKeys = Array.from(indicatorKeySet);
-                            const hasRsi = indicatorKeys.some(k => k.toLowerCase().includes('rsi'));
-                            const hasThresholds = indicatorKeys.some(k => k.toLowerCase().startsWith('threshold'));
-                            const extendedKeys = [...indicatorKeys];
-                            if (hasRsi && !hasThresholds) extendedKeys.push('Threshold_70', 'Threshold_30');
-                            const indicatorSeries = extendedKeys.map((k, i) => {
-                              const colors = ['#6366f1', '#f59e0b', '#06b6d4', '#ec4899', '#8b5cf6', '#14b8a6', '#f97316', '#3b82f6'];
-                              const isThreshold = k.toLowerCase().startsWith('threshold');
-                              const threshMatch = k.match(/\d+(\.\d+)?/);
-                              const threshNum = threshMatch ? parseFloat(threshMatch[0]) : null;
-                              let color = colors[i % colors.length];
-                              if (isThreshold && threshNum != null) color = threshNum >= 50 ? '#ef4444' : '#10b981';
-                              const formattedLabel = isThreshold && threshNum != null
-                                ? `Threshold (${threshNum})`
-                                : k.replace(/^indicator_/i, '').replace(/period(\d+)/i, '($1)').replace(/_/g, ' ').trim();
-                              return {
-                                key: k, label: formattedLabel, color, width: isThreshold ? 1.5 : 2,
-                                values: activeReport.price_history.map((d: any) => ({
-                                  x: new Date(d.date).getTime(),
-                                  y: d[k] !== undefined && d[k] !== null ? d[k] : (isThreshold && threshNum != null ? threshNum : null)
-                                })).filter((d: any) => d.y !== undefined && d.y !== null)
-                              };
-                            });
-
-                            return (
-                              <AlgoBacktestChart
-                                indicatorSeries={indicatorSeries}
-                                lineData={activeReport.price_history.map((d: any) => ({ x: new Date(d.date).getTime(), y: d.price }))}
-                                timeframe="ALL"
-                                marketState="CLOSED"
-                                percent={activeReport.summary.roi.toString()}
-                                trades={activeReport.trade_log.map((t: any) => ({
-                                  side: t.type === 'BUY' ? 'BUY' : 'SELL',
-                                  quantity: t.shares || 1,
-                                  pricePerShare: t.price,
-                                  createdAtIST: new Date(t.date).getTime(),
-                                  pnl: t.pnl,
-                                  reason: t.reason
-                                }))}
-                                activeTrade={hoveredTrade}
-                                onReplayProgress={setReplayPnl}
-                              />
-                            );
-                          })()}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Right Column: Trade History */}
-                  <div className={`studio-trades-side ${showTradeLedger ? 'open' : 'collapsed'}`}>
-                    {(() => {
-                      const activeReport = results.stock_reports?.find((r: any) => r.ticker === selectedChartTicker) || results.stock_reports?.[0];
-                      if (!activeReport?.trade_log?.length) return (
-                        <div className="studio-trades-section">
-                          <div className="studio-trades-title">Trade Ledger</div>
-                          <div style={{ color: 'var(--s-text-muted)', fontSize: '12px', marginTop: '16px' }}>No trades taken.</div>
-                        </div>
-                      );
-                      return (
-                        <div className="studio-trades-section">
-                          <div className="studio-trades-title">Trade Ledger</div>
-                          <div className="studio-trade-timeline">
-                            {activeReport.trade_log.map((t: any, index: number) => (
-                              <div key={index} className="studio-timeline-item"
-                                onMouseEnter={() => setHoveredTrade({ x: new Date(t.date).getTime(), y: t.price, side: t.type === 'BUY' ? 'BUY' : 'SELL', quantity: t.shares || 1, pnl: t.pnl, reason: t.reason, originalIndex: index })}
-                                onMouseLeave={() => setHoveredTrade(null)}>
-                                <div className={`studio-timeline-node ${t.type.toLowerCase()}`} />
-                                <div className="studio-timeline-content">
-                                  <div className="studio-tl-header">
-                                    <span className={`studio-tl-badge ${t.type.toLowerCase()}`}>{t.type}</span>
-                                    <span className="studio-tl-date">{new Date(t.date).toLocaleString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
-                                  </div>
-                                  <div className="studio-tl-body">
-                                    <div className="studio-tl-stat">
-                                      <span className="studio-tl-lbl">Price</span>
-                                      <span className="studio-tl-val">INR {Number(t.price).toFixed(2)}</span>
-                                    </div>
-                                    <div className="studio-tl-stat">
-                                      <span className="studio-tl-lbl">Shares</span>
-                                      <span className="studio-tl-val">{t.shares || 1}</span>
-                                    </div>
-                                    {t.pnl != null && (
-                                      <div className="studio-tl-stat">
-                                        <span className="studio-tl-lbl">P&amp;L</span>
-                                        <span className={`studio-tl-val ${t.pnl >= 0 ? 'green' : 'red'}`}>{t.pnl >= 0 ? '+' : ''}INR {Number(t.pnl).toFixed(2)}</span>
-                                      </div>
-                                    )}
-                                  </div>
-                                  {t.reason && <div className="studio-tl-reason">{t.reason}</div>}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      );
-                    })()}
-                  </div>
-                </div>
-
-
-              </div>
+              <StudioResultsView
+                results={results}
+                isRunning={isRunning}
+                onRunAgain={handleRunOnChart}
+                onDeployLive={(ticker) => {
+                  if (ticker) setSelectedChartTicker(ticker);
+                  setShowDeployModal(true);
+                }}
+              />
             )
           )}
 

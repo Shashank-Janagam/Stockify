@@ -1,0 +1,2019 @@
+{
+  "protocol": "v1.0",
+  "seed": 1729,
+  "bars": 280,
+  "semantics": {
+    "crosses_above": "lhs[t]>rhs[t] AND lhs[t-1]<=rhs[t-1]",
+    "crosses_below": "lhs[t]<rhs[t] AND lhs[t-1]>=rhs[t-1]",
+    "rsi": "Wilder seeded with arithmetic mean of first period changes",
+    "warmup": "signals false until all referenced indicators valid",
+    "paper": "long only, floor cash/price, exit on sell signal or stop, no forced daily close",
+    "execution": "close-price synthetic fills, zero fees, explicit research assumption"
+  },
+  "cases": [
+    {
+      "id": "S01",
+      "category": "indicator",
+      "prompt": "TCS daily: buy RSI(14) below 30, sell above 70; capital 100000, no stop.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "RSI",
+              "params": {
+                "period": 14
+              },
+              "comparison": "<",
+              "value": 30
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "RSI",
+              "params": {
+                "period": 14
+              },
+              "comparison": ">",
+              "value": 70
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S02",
+      "category": "indicator",
+      "prompt": "TCS daily: buy RSI(7) below 25, sell above 75; capital 100000, no stop.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "RSI",
+              "params": {
+                "period": 7
+              },
+              "comparison": "<",
+              "value": 25
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "RSI",
+              "params": {
+                "period": 7
+              },
+              "comparison": ">",
+              "value": 75
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S03",
+      "category": "indicator",
+      "prompt": "TCS daily: buy RSI(21) below 40, sell above 60; capital 100000, no stop.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "RSI",
+              "params": {
+                "period": 21
+              },
+              "comparison": "<",
+              "value": 40
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "RSI",
+              "params": {
+                "period": 21
+              },
+              "comparison": ">",
+              "value": 60
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S04",
+      "category": "indicator",
+      "prompt": "TCS daily: buy SMA(10) below 95, sell above 105; capital 100000, no stop.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "SMA",
+              "params": {
+                "period": 10
+              },
+              "comparison": "<",
+              "value": 95
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "SMA",
+              "params": {
+                "period": 10
+              },
+              "comparison": ">",
+              "value": 105
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S05",
+      "category": "indicator",
+      "prompt": "TCS daily: buy EMA(12) below 98, sell above 102; capital 100000, no stop.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "EMA",
+              "params": {
+                "period": 12
+              },
+              "comparison": "<",
+              "value": 98
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "EMA",
+              "params": {
+                "period": 12
+              },
+              "comparison": ">",
+              "value": 102
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S06",
+      "category": "indicator",
+      "prompt": "TCS daily: buy Close(None) below 95, sell above 105; capital 100000, no stop.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": "<",
+              "value": 95
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": ">",
+              "value": 105
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S07",
+      "category": "indicator",
+      "prompt": "TCS daily: buy MACD macd above zero, sell below zero, 12/26/9, capital 100000.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "MACD",
+              "params": {
+                "fast": 12,
+                "slow": 26,
+                "signal": 9,
+                "column": "macd"
+              },
+              "comparison": ">",
+              "value": 0
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "MACD",
+              "params": {
+                "fast": 12,
+                "slow": 26,
+                "signal": 9,
+                "column": "macd"
+              },
+              "comparison": "<",
+              "value": 0
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S08",
+      "category": "indicator",
+      "prompt": "TCS daily: buy MACD macd_hist above zero, sell below zero, 12/26/9, capital 100000.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "MACD",
+              "params": {
+                "fast": 12,
+                "slow": 26,
+                "signal": 9,
+                "column": "macd_hist"
+              },
+              "comparison": ">",
+              "value": 0
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "MACD",
+              "params": {
+                "fast": 12,
+                "slow": 26,
+                "signal": 9,
+                "column": "macd_hist"
+              },
+              "comparison": "<",
+              "value": 0
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S09",
+      "category": "crossover",
+      "prompt": "TCS: buy only when SMA 5 crosses above 20; sell only on cross below.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "SMA",
+              "params": {
+                "period": 5
+              },
+              "comparison": "crosses_above",
+              "value": {
+                "indicator": "SMA",
+                "params": {
+                  "period": 20
+                }
+              }
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "SMA",
+              "params": {
+                "period": 5
+              },
+              "comparison": "crosses_below",
+              "value": {
+                "indicator": "SMA",
+                "params": {
+                  "period": 20
+                }
+              }
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S10",
+      "category": "crossover",
+      "prompt": "TCS: buy only when SMA 10 crosses above 30; sell only on cross below.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "SMA",
+              "params": {
+                "period": 10
+              },
+              "comparison": "crosses_above",
+              "value": {
+                "indicator": "SMA",
+                "params": {
+                  "period": 30
+                }
+              }
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "SMA",
+              "params": {
+                "period": 10
+              },
+              "comparison": "crosses_below",
+              "value": {
+                "indicator": "SMA",
+                "params": {
+                  "period": 30
+                }
+              }
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S11",
+      "category": "crossover",
+      "prompt": "TCS: buy only when EMA 9 crosses above 21; sell only on cross below.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "EMA",
+              "params": {
+                "period": 9
+              },
+              "comparison": "crosses_above",
+              "value": {
+                "indicator": "EMA",
+                "params": {
+                  "period": 21
+                }
+              }
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "EMA",
+              "params": {
+                "period": 9
+              },
+              "comparison": "crosses_below",
+              "value": {
+                "indicator": "EMA",
+                "params": {
+                  "period": 21
+                }
+              }
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S12",
+      "category": "crossover",
+      "prompt": "TCS: buy only when EMA 12 crosses above 26; sell only on cross below.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "EMA",
+              "params": {
+                "period": 12
+              },
+              "comparison": "crosses_above",
+              "value": {
+                "indicator": "EMA",
+                "params": {
+                  "period": 26
+                }
+              }
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "EMA",
+              "params": {
+                "period": 12
+              },
+              "comparison": "crosses_below",
+              "value": {
+                "indicator": "EMA",
+                "params": {
+                  "period": 26
+                }
+              }
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S13",
+      "category": "crossover",
+      "prompt": "TCS: buy only when RSI crosses above 50, sell on crossing below.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "RSI",
+              "params": {
+                "period": 14
+              },
+              "comparison": "crosses_above",
+              "value": 50
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "RSI",
+              "params": {
+                "period": 14
+              },
+              "comparison": "crosses_below",
+              "value": 50
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S14",
+      "category": "crossover",
+      "prompt": "TCS: buy only when MACD crosses above 0, sell on crossing below.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "MACD",
+              "params": {
+                "fast": 12,
+                "slow": 26,
+                "signal": 9,
+                "column": "macd"
+              },
+              "comparison": "crosses_above",
+              "value": 0
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "MACD",
+              "params": {
+                "fast": 12,
+                "slow": 26,
+                "signal": 9,
+                "column": "macd"
+              },
+              "comparison": "crosses_below",
+              "value": 0
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S15",
+      "category": "multi_indicator",
+      "prompt": "TCS: buy using AND: [{\"indicator\": \"RSI\", \"params\": {\"period\": 14}, \"comparison\": \"<\", \"value\": 45}, {\"indicator\": \"Close\", \"params\": {}, \"comparison\": \">\", \"value\": {\"indicator\": \"SMA\", \"params\": {\"period\": 20}}}]; sell RSI14 above 65.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "RSI",
+              "params": {
+                "period": 14
+              },
+              "comparison": "<",
+              "value": 45
+            },
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": ">",
+              "value": {
+                "indicator": "SMA",
+                "params": {
+                  "period": 20
+                }
+              }
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "RSI",
+              "params": {
+                "period": 14
+              },
+              "comparison": ">",
+              "value": 65
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S16",
+      "category": "multi_indicator",
+      "prompt": "TCS: buy using AND: [{\"indicator\": \"RSI\", \"params\": {\"period\": 14}, \"comparison\": \"<\", \"value\": 45}, {\"indicator\": \"Close\", \"params\": {}, \"comparison\": \">\", \"value\": {\"indicator\": \"SMA\", \"params\": {\"period\": 20}}}, {\"indicator\": \"MACD\", \"params\": {\"fast\": 12, \"slow\": 26, \"signal\": 9, \"column\": \"macd\"}, \"comparison\": \">\", \"value\": 0}]; sell RSI14 above 65.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "RSI",
+              "params": {
+                "period": 14
+              },
+              "comparison": "<",
+              "value": 45
+            },
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": ">",
+              "value": {
+                "indicator": "SMA",
+                "params": {
+                  "period": 20
+                }
+              }
+            },
+            {
+              "indicator": "MACD",
+              "params": {
+                "fast": 12,
+                "slow": 26,
+                "signal": 9,
+                "column": "macd"
+              },
+              "comparison": ">",
+              "value": 0
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "RSI",
+              "params": {
+                "period": 14
+              },
+              "comparison": ">",
+              "value": 65
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S17",
+      "category": "multi_indicator",
+      "prompt": "TCS: buy using AND: [{\"indicator\": \"RSI\", \"params\": {\"period\": 14}, \"comparison\": \"<\", \"value\": 45}, {\"indicator\": \"Close\", \"params\": {}, \"comparison\": \">\", \"value\": {\"indicator\": \"SMA\", \"params\": {\"period\": 20}}}, {\"indicator\": \"MACD\", \"params\": {\"fast\": 12, \"slow\": 26, \"signal\": 9, \"column\": \"macd\"}, \"comparison\": \">\", \"value\": 0}, {\"indicator\": \"Close\", \"params\": {}, \"comparison\": \"<\", \"value\": 110}]; sell RSI14 above 65.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "RSI",
+              "params": {
+                "period": 14
+              },
+              "comparison": "<",
+              "value": 45
+            },
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": ">",
+              "value": {
+                "indicator": "SMA",
+                "params": {
+                  "period": 20
+                }
+              }
+            },
+            {
+              "indicator": "MACD",
+              "params": {
+                "fast": 12,
+                "slow": 26,
+                "signal": 9,
+                "column": "macd"
+              },
+              "comparison": ">",
+              "value": 0
+            },
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": "<",
+              "value": 110
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "RSI",
+              "params": {
+                "period": 14
+              },
+              "comparison": ">",
+              "value": 65
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S18",
+      "category": "multi_indicator",
+      "prompt": "TCS: buy using AND: [{\"indicator\": \"RSI\", \"params\": {\"period\": 14}, \"comparison\": \"<\", \"value\": 45}, {\"indicator\": \"Close\", \"params\": {}, \"comparison\": \">\", \"value\": {\"indicator\": \"SMA\", \"params\": {\"period\": 20}}}, {\"indicator\": \"MACD\", \"params\": {\"fast\": 12, \"slow\": 26, \"signal\": 9, \"column\": \"macd\"}, \"comparison\": \">\", \"value\": 0}, {\"indicator\": \"Close\", \"params\": {}, \"comparison\": \"<\", \"value\": 110}, {\"indicator\": \"EMA\", \"params\": {\"period\": 9}, \"comparison\": \">\", \"value\": 100}]; sell RSI14 above 65.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "RSI",
+              "params": {
+                "period": 14
+              },
+              "comparison": "<",
+              "value": 45
+            },
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": ">",
+              "value": {
+                "indicator": "SMA",
+                "params": {
+                  "period": 20
+                }
+              }
+            },
+            {
+              "indicator": "MACD",
+              "params": {
+                "fast": 12,
+                "slow": 26,
+                "signal": 9,
+                "column": "macd"
+              },
+              "comparison": ">",
+              "value": 0
+            },
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": "<",
+              "value": 110
+            },
+            {
+              "indicator": "EMA",
+              "params": {
+                "period": 9
+              },
+              "comparison": ">",
+              "value": 100
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "RSI",
+              "params": {
+                "period": 14
+              },
+              "comparison": ">",
+              "value": 65
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S19",
+      "category": "multi_indicator",
+      "prompt": "TCS: buy using OR: [{\"indicator\": \"RSI\", \"params\": {\"period\": 14}, \"comparison\": \"<\", \"value\": 45}, {\"indicator\": \"Close\", \"params\": {}, \"comparison\": \">\", \"value\": {\"indicator\": \"SMA\", \"params\": {\"period\": 20}}}]; sell RSI14 above 65.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "OR",
+          "conditions": [
+            {
+              "indicator": "RSI",
+              "params": {
+                "period": 14
+              },
+              "comparison": "<",
+              "value": 45
+            },
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": ">",
+              "value": {
+                "indicator": "SMA",
+                "params": {
+                  "period": 20
+                }
+              }
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "RSI",
+              "params": {
+                "period": 14
+              },
+              "comparison": ">",
+              "value": 65
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S20",
+      "category": "multi_indicator",
+      "prompt": "TCS: buy using OR: [{\"indicator\": \"RSI\", \"params\": {\"period\": 14}, \"comparison\": \"<\", \"value\": 45}, {\"indicator\": \"Close\", \"params\": {}, \"comparison\": \">\", \"value\": {\"indicator\": \"SMA\", \"params\": {\"period\": 20}}}, {\"indicator\": \"MACD\", \"params\": {\"fast\": 12, \"slow\": 26, \"signal\": 9, \"column\": \"macd\"}, \"comparison\": \">\", \"value\": 0}]; sell RSI14 above 65.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "OR",
+          "conditions": [
+            {
+              "indicator": "RSI",
+              "params": {
+                "period": 14
+              },
+              "comparison": "<",
+              "value": 45
+            },
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": ">",
+              "value": {
+                "indicator": "SMA",
+                "params": {
+                  "period": 20
+                }
+              }
+            },
+            {
+              "indicator": "MACD",
+              "params": {
+                "fast": 12,
+                "slow": 26,
+                "signal": 9,
+                "column": "macd"
+              },
+              "comparison": ">",
+              "value": 0
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "RSI",
+              "params": {
+                "period": 14
+              },
+              "comparison": ">",
+              "value": 65
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S21",
+      "category": "multi_indicator",
+      "prompt": "TCS: buy using OR: [{\"indicator\": \"RSI\", \"params\": {\"period\": 14}, \"comparison\": \"<\", \"value\": 45}, {\"indicator\": \"Close\", \"params\": {}, \"comparison\": \">\", \"value\": {\"indicator\": \"SMA\", \"params\": {\"period\": 20}}}, {\"indicator\": \"MACD\", \"params\": {\"fast\": 12, \"slow\": 26, \"signal\": 9, \"column\": \"macd\"}, \"comparison\": \">\", \"value\": 0}, {\"indicator\": \"Close\", \"params\": {}, \"comparison\": \"<\", \"value\": 110}]; sell RSI14 above 65.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "OR",
+          "conditions": [
+            {
+              "indicator": "RSI",
+              "params": {
+                "period": 14
+              },
+              "comparison": "<",
+              "value": 45
+            },
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": ">",
+              "value": {
+                "indicator": "SMA",
+                "params": {
+                  "period": 20
+                }
+              }
+            },
+            {
+              "indicator": "MACD",
+              "params": {
+                "fast": 12,
+                "slow": 26,
+                "signal": 9,
+                "column": "macd"
+              },
+              "comparison": ">",
+              "value": 0
+            },
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": "<",
+              "value": 110
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "RSI",
+              "params": {
+                "period": 14
+              },
+              "comparison": ">",
+              "value": 65
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S22",
+      "category": "multi_indicator",
+      "prompt": "TCS: buy using OR: [{\"indicator\": \"RSI\", \"params\": {\"period\": 14}, \"comparison\": \"<\", \"value\": 45}, {\"indicator\": \"Close\", \"params\": {}, \"comparison\": \">\", \"value\": {\"indicator\": \"SMA\", \"params\": {\"period\": 20}}}, {\"indicator\": \"MACD\", \"params\": {\"fast\": 12, \"slow\": 26, \"signal\": 9, \"column\": \"macd\"}, \"comparison\": \">\", \"value\": 0}, {\"indicator\": \"Close\", \"params\": {}, \"comparison\": \"<\", \"value\": 110}, {\"indicator\": \"EMA\", \"params\": {\"period\": 9}, \"comparison\": \">\", \"value\": 100}]; sell RSI14 above 65.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "OR",
+          "conditions": [
+            {
+              "indicator": "RSI",
+              "params": {
+                "period": 14
+              },
+              "comparison": "<",
+              "value": 45
+            },
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": ">",
+              "value": {
+                "indicator": "SMA",
+                "params": {
+                  "period": 20
+                }
+              }
+            },
+            {
+              "indicator": "MACD",
+              "params": {
+                "fast": 12,
+                "slow": 26,
+                "signal": 9,
+                "column": "macd"
+              },
+              "comparison": ">",
+              "value": 0
+            },
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": "<",
+              "value": 110
+            },
+            {
+              "indicator": "EMA",
+              "params": {
+                "period": 9
+              },
+              "comparison": ">",
+              "value": 100
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "RSI",
+              "params": {
+                "period": 14
+              },
+              "comparison": ">",
+              "value": 65
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S23",
+      "category": "risk",
+      "prompt": "TCS: buy close below 98, sell above 108; 0.5% fixed stop; capital 100000.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": "<",
+              "value": 98
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": ">",
+              "value": 108
+            }
+          ]
+        },
+        "stopLossType": "fixed",
+        "stopLossPct": 0.5
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S24",
+      "category": "risk",
+      "prompt": "TCS: buy close below 98, sell above 108; 2% fixed stop; capital 100000.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": "<",
+              "value": 98
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": ">",
+              "value": 108
+            }
+          ]
+        },
+        "stopLossType": "fixed",
+        "stopLossPct": 2
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S25",
+      "category": "risk",
+      "prompt": "TCS: buy close below 98, sell above 108; 5% fixed stop; capital 100000.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": "<",
+              "value": 98
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": ">",
+              "value": 108
+            }
+          ]
+        },
+        "stopLossType": "fixed",
+        "stopLossPct": 5
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S26",
+      "category": "risk",
+      "prompt": "TCS: buy close below 98, sell above 108; 0.5% trailing stop; capital 100000.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": "<",
+              "value": 98
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": ">",
+              "value": 108
+            }
+          ]
+        },
+        "stopLossType": "trailing",
+        "stopLossPct": 0.5
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S27",
+      "category": "risk",
+      "prompt": "TCS: buy close below 98, sell above 108; 2% trailing stop; capital 100000.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": "<",
+              "value": 98
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": ">",
+              "value": 108
+            }
+          ]
+        },
+        "stopLossType": "trailing",
+        "stopLossPct": 2
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S28",
+      "category": "risk",
+      "prompt": "TCS: buy close below 98, sell above 108; 5% trailing stop; capital 100000.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": "<",
+              "value": 98
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": ">",
+              "value": 108
+            }
+          ]
+        },
+        "stopLossType": "trailing",
+        "stopLossPct": 5
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S29",
+      "category": "nested_logic",
+      "prompt": "TCS explicit nested buy rules {\"operator\": \"OR\", \"conditions\": [{\"operator\": \"AND\", \"conditions\": [{\"indicator\": \"Close\", \"params\": {}, \"comparison\": \"<\", \"value\": 98}, {\"indicator\": \"RSI\", \"params\": {\"period\": 14}, \"comparison\": \"<\", \"value\": 50}]}, {\"indicator\": \"EMA\", \"params\": {\"period\": 9}, \"comparison\": \">\", \"value\": 100}]}, sell close >=108.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "OR",
+          "conditions": [
+            {
+              "operator": "AND",
+              "conditions": [
+                {
+                  "indicator": "Close",
+                  "params": {},
+                  "comparison": "<",
+                  "value": 98
+                },
+                {
+                  "indicator": "RSI",
+                  "params": {
+                    "period": 14
+                  },
+                  "comparison": "<",
+                  "value": 50
+                }
+              ]
+            },
+            {
+              "indicator": "EMA",
+              "params": {
+                "period": 9
+              },
+              "comparison": ">",
+              "value": 100
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": ">=",
+              "value": 108
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S30",
+      "category": "nested_logic",
+      "prompt": "TCS explicit nested buy rules {\"operator\": \"AND\", \"conditions\": [{\"operator\": \"OR\", \"conditions\": [{\"indicator\": \"Close\", \"params\": {}, \"comparison\": \"<\", \"value\": 98}, {\"indicator\": \"RSI\", \"params\": {\"period\": 14}, \"comparison\": \"<\", \"value\": 50}]}, {\"indicator\": \"EMA\", \"params\": {\"period\": 9}, \"comparison\": \">\", \"value\": 100}]}, sell close >=108.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "operator": "OR",
+              "conditions": [
+                {
+                  "indicator": "Close",
+                  "params": {},
+                  "comparison": "<",
+                  "value": 98
+                },
+                {
+                  "indicator": "RSI",
+                  "params": {
+                    "period": 14
+                  },
+                  "comparison": "<",
+                  "value": 50
+                }
+              ]
+            },
+            {
+              "indicator": "EMA",
+              "params": {
+                "period": 9
+              },
+              "comparison": ">",
+              "value": 100
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": ">=",
+              "value": 108
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S31",
+      "category": "nested_logic",
+      "prompt": "TCS explicit nested buy rules {\"operator\": \"OR\", \"conditions\": [{\"operator\": \"AND\", \"conditions\": [{\"indicator\": \"Close\", \"params\": {}, \"comparison\": \"<\", \"value\": 98}, {\"indicator\": \"RSI\", \"params\": {\"period\": 14}, \"comparison\": \"<\", \"value\": 50}]}, {\"indicator\": \"EMA\", \"params\": {\"period\": 9}, \"comparison\": \">\", \"value\": 100}]}, sell close >=108.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "OR",
+          "conditions": [
+            {
+              "operator": "AND",
+              "conditions": [
+                {
+                  "indicator": "Close",
+                  "params": {},
+                  "comparison": "<",
+                  "value": 98
+                },
+                {
+                  "indicator": "RSI",
+                  "params": {
+                    "period": 14
+                  },
+                  "comparison": "<",
+                  "value": 50
+                }
+              ]
+            },
+            {
+              "indicator": "EMA",
+              "params": {
+                "period": 9
+              },
+              "comparison": ">",
+              "value": 100
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": ">=",
+              "value": 108
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S32",
+      "category": "nested_logic",
+      "prompt": "TCS explicit nested buy rules {\"operator\": \"AND\", \"conditions\": [{\"operator\": \"OR\", \"conditions\": [{\"indicator\": \"Close\", \"params\": {}, \"comparison\": \"<\", \"value\": 98}, {\"indicator\": \"RSI\", \"params\": {\"period\": 14}, \"comparison\": \"<\", \"value\": 50}]}, {\"indicator\": \"EMA\", \"params\": {\"period\": 9}, \"comparison\": \">\", \"value\": 100}]}, sell close >=108.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "operator": "OR",
+              "conditions": [
+                {
+                  "indicator": "Close",
+                  "params": {},
+                  "comparison": "<",
+                  "value": 98
+                },
+                {
+                  "indicator": "RSI",
+                  "params": {
+                    "period": 14
+                  },
+                  "comparison": "<",
+                  "value": 50
+                }
+              ]
+            },
+            {
+              "indicator": "EMA",
+              "params": {
+                "period": 9
+              },
+              "comparison": ">",
+              "value": 100
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": ">=",
+              "value": 108
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": false
+    },
+    {
+      "id": "S33",
+      "category": "ambiguity",
+      "prompt": "Create a profitable strategy.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {},
+        "sellDsl": {},
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": true
+    },
+    {
+      "id": "S34",
+      "category": "ambiguity",
+      "prompt": "Buy when RSI is low and sell when high.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "RSI",
+              "params": {
+                "period": 14
+              },
+              "comparison": "<",
+              "value": null
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "RSI",
+              "params": {
+                "period": 14
+              },
+              "comparison": ">",
+              "value": null
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": true
+    },
+    {
+      "id": "S35",
+      "category": "ambiguity",
+      "prompt": "TCS: buy with an empty AND group.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": []
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": ">",
+              "value": 108
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": true
+    },
+    {
+      "id": "S36",
+      "category": "ambiguity",
+      "prompt": "TCS: use XOR between conditions.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "XOR",
+          "conditions": [
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": "<",
+              "value": 98
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": ">",
+              "value": 108
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": true
+    },
+    {
+      "id": "S37",
+      "category": "ambiguity",
+      "prompt": "TCS: buy RSI with period minus two.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "RSI",
+              "params": {
+                "period": -2
+              },
+              "comparison": "<",
+              "value": 30
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": ">",
+              "value": 108
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": true
+    },
+    {
+      "id": "S38",
+      "category": "ambiguity",
+      "prompt": "TCS: buy on UNKNOWN_INDICATOR above 5.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "UNKNOWN_INDICATOR",
+              "params": {},
+              "comparison": ">",
+              "value": 5
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": ">",
+              "value": 108
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": true
+    },
+    {
+      "id": "S39",
+      "category": "ambiguity",
+      "prompt": "TCS: buy RSI14 less than the text 'cheap'.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "RSI",
+              "params": {
+                "period": 14
+              },
+              "comparison": "<",
+              "value": "cheap"
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": ">",
+              "value": 108
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": true
+    },
+    {
+      "id": "S40",
+      "category": "ambiguity",
+      "prompt": "TCS: compare Bollinger without choosing upper, middle or lower band.",
+      "expected": {
+        "name": "Fixture",
+        "tickers": [
+          "TCS.NS"
+        ],
+        "capital": 100000,
+        "timeframe": "1D",
+        "startDate": "2026-01-01",
+        "endDate": "2026-10-07",
+        "buyDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "BOLLINGER",
+              "params": {
+                "period": 20,
+                "std_dev": 2
+              },
+              "comparison": ">",
+              "value": 100
+            }
+          ]
+        },
+        "sellDsl": {
+          "operator": "AND",
+          "conditions": [
+            {
+              "indicator": "Close",
+              "params": {},
+              "comparison": ">",
+              "value": 108
+            }
+          ]
+        },
+        "stopLossType": "none",
+        "stopLossPct": 0
+      },
+      "expect_rejection": true
+    }
+  ]
+}

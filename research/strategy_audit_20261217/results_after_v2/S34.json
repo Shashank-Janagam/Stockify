@@ -1,0 +1,88 @@
+{
+  "case": {
+    "id": "S34",
+    "category": "ambiguity",
+    "prompt": "Buy when RSI is low and sell when high.",
+    "expected": {
+      "name": "Fixture",
+      "tickers": [
+        "TCS.NS"
+      ],
+      "capital": 100000,
+      "timeframe": "1D",
+      "startDate": "2026-01-01",
+      "endDate": "2026-10-07",
+      "buyDsl": {
+        "operator": "AND",
+        "conditions": [
+          {
+            "indicator": "RSI",
+            "params": {
+              "period": 14
+            },
+            "comparison": "<",
+            "value": null
+          }
+        ]
+      },
+      "sellDsl": {
+        "operator": "AND",
+        "conditions": [
+          {
+            "indicator": "RSI",
+            "params": {
+              "period": 14
+            },
+            "comparison": ">",
+            "value": null
+          }
+        ]
+      },
+      "stopLossType": "none",
+      "stopLossPct": 0
+    },
+    "expect_rejection": true
+  },
+  "expectation": {
+    "reject": true
+  },
+  "llm_calls": 0,
+  "provider_tokens": null,
+  "validation_error": {
+    "type": "ValueError",
+    "message": "Comparison needs a number or indicator"
+  },
+  "normalization_error": {
+    "type": "ValidationError",
+    "message": "3 validation errors for ComparisonCondition\nvalue.float\n  Input should be a valid number [type=float_type, input_value=None, input_type=NoneType]\n    For further information visit https://errors.pydantic.dev/2.12/v/float_type\nvalue.int\n  Input should be a valid integer [type=int_type, input_value=None, input_type=NoneType]\n    For further information visit https://errors.pydantic.dev/2.12/v/int_type\nvalue.function-after[validate_indicator(), IndicatorRef]\n  Input should be a valid dictionary or instance of IndicatorRef [type=model_type, input_value=None, input_type=NoneType]\n    For further information visit https://errors.pydantic.dev/2.12/v/model_type"
+  },
+  "normalized": {},
+  "signal_error": {
+    "type": "KeyError",
+    "message": "'buy'"
+  },
+  "backtest": {
+    "success": false,
+    "error": "3 validation errors for ComparisonCondition\nvalue.float\n  Input should be a valid number [type=float_type, input_value=None, input_type=NoneType]\n    For further information visit https://errors.pydantic.dev/2.12/v/float_type\nvalue.int\n  Input should be a valid integer [type=int_type, input_value=None, input_type=NoneType]\n    For further information visit https://errors.pydantic.dev/2.12/v/int_type\nvalue.function-after[validate_indicator(), IndicatorRef]\n  Input should be a valid dictionary or instance of IndicatorRef [type=model_type, input_value=None, input_type=NoneType]\n    For further information visit https://errors.pydantic.dev/2.12/v/model_type",
+    "status": "invalid_or_insufficient_data"
+  },
+  "backtest_stdout": "",
+  "metrics": {
+    "id": "S34",
+    "category": "ambiguity",
+    "expect_rejection": true,
+    "generation_correctness": "not_measured",
+    "parameter_accuracy": "not_measured",
+    "provider_tokens": null,
+    "validator_accepts": false,
+    "validator_contract_pass": true,
+    "normalization_preserves_rules": true,
+    "signal_error": true,
+    "backtest_ms": 1.905800003441982,
+    "backtest_success": false,
+    "backtest_contract_pass": true,
+    "offline_ms": 7.950400002300739,
+    "prompt_content_tokens": 11,
+    "expected_spec_tokens": 117
+  }
+}

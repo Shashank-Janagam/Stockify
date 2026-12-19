@@ -1,0 +1,453 @@
+/* ═══════════════════════════════════════════════════════════
+   ACTIVE ALERTS MODAL  —  PaperBull Light Theme
+   Clean, modern stock-grouped watcher management modal.
+═══════════════════════════════════════════════════════════ */
+
+.aam-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  animation: aamFadeIn 0.2s ease-out;
+}
+
+@keyframes aamFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.aam-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  width: 100%;
+  max-width: 580px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 45px -10px rgba(15, 23, 42, 0.2), 0 0 1px 1px rgba(15, 23, 42, 0.05);
+  overflow: hidden;
+  animation: aamScaleUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes aamScaleUp {
+  from { opacity: 0; transform: scale(0.96) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* ── HEADER ── */
+.aam-header {
+  padding: 18px 22px;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #ffffff;
+}
+
+.aam-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.aam-header-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: rgba(5, 150, 105, 0.1);
+  color: #059669;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.aam-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.aam-count-badge {
+  font-size: 11px;
+  font-weight: 700;
+  background: #f1f5f9;
+  color: #475569;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  border: 1px solid #e2e8f0;
+}
+
+.aam-subtitle {
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 1px;
+}
+
+.aam-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.aam-btn-icon {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.aam-btn-icon:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+/* ── BODY ── */
+.aam-body {
+  padding: 16px 20px;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* ── LOADING & EMPTY STATES ── */
+.aam-state-box {
+  padding: 48px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: #64748b;
+}
+
+.aam-state-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+  border: 1px dashed #cbd5e1;
+}
+
+.aam-state-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+}
+
+.aam-state-desc {
+  font-size: 13px;
+  color: #64748b;
+  max-width: 320px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.aam-spinner {
+  animation: aamSpin 0.8s linear infinite;
+}
+
+@keyframes aamSpin {
+  100% { transform: rotate(360deg); }
+}
+
+/* ── STOCK ACCORDION ITEM ── */
+.aam-stock-group {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+  overflow: hidden;
+  transition: border-color 0.18s, box-shadow 0.18s;
+}
+
+.aam-stock-group:hover {
+  border-color: #cbd5e1;
+}
+
+.aam-stock-group.expanded {
+  border-color: #059669;
+  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.08);
+}
+
+.aam-stock-trigger {
+  width: 100%;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #ffffff;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s;
+}
+
+.aam-stock-trigger:hover {
+  background: #f8fafc;
+}
+
+.aam-stock-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.aam-stock-logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  object-fit: contain;
+  background: #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: #0f172a;
+  border: 1px solid #e2e8f0;
+}
+
+.aam-stock-meta {
+  display: flex;
+  flex-direction: column;
+}
+
+.aam-stock-sym {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.aam-stock-name {
+  font-size: 11px;
+  color: #64748b;
+  margin-top: 1px;
+}
+
+.aam-stock-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.aam-stock-badge {
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(5, 150, 105, 0.1);
+  color: #059669;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.aam-chevron {
+  color: #94a3b8;
+  transition: transform 0.2s ease;
+}
+
+.aam-chevron.open {
+  transform: rotate(180deg);
+  color: #059669;
+}
+
+/* ── EXPANDED WATCHERS LIST ── */
+.aam-watchers-list {
+  background: #f8fafc;
+  border-top: 1px solid #f1f5f9;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.aam-watcher-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.aam-watcher-card:hover {
+  box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+}
+
+.aam-watcher-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+}
+
+.aam-watcher-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.35;
+  word-break: break-word;
+}
+
+.aam-watcher-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.aam-tag {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.aam-tag.drop {
+  background: rgba(239, 68, 68, 0.1);
+  color: #dc2626;
+}
+
+.aam-tag.rise {
+  background: rgba(16, 185, 129, 0.1);
+  color: #059669;
+}
+
+.aam-tag.target {
+  background: rgba(59, 130, 246, 0.1);
+  color: #2563eb;
+}
+
+.aam-tag.prompt {
+  background: rgba(139, 92, 246, 0.1);
+  color: #7c3aed;
+}
+
+.aam-watcher-time {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+/* ── DELETE ACTION ── */
+.aam-btn-delete {
+  background: #fff;
+  border: 1px solid #fee2e2;
+  color: #ef4444;
+  border-radius: 6px;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+
+.aam-btn-delete:hover:not(:disabled) {
+  background: #fee2e2;
+  color: #b91c1c;
+  border-color: #fca5a5;
+  transform: scale(1.05);
+}
+
+.aam-btn-delete:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── FOOTER ── */
+.aam-footer {
+  padding: 12px 20px;
+  border-top: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #ffffff;
+  font-size: 12px;
+  color: #64748b;
+}
+
+.aam-footer-link {
+  color: #059669;
+  font-weight: 600;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  font-size: 12px;
+  text-decoration: underline;
+}
+
+.aam-footer-link:hover {
+  color: #047857;
+}
+
+/* ── EXPLORE BUTTON STYLES (Added to hero strip) ── */
+.db2-alerts-btn {
+  flex-shrink: 0;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 10px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  transition: all 0.18s ease;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+}
+
+.db2-alerts-btn:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+  transform: translateY(-1px);
+  color: #059669;
+}
+
+.db2-alerts-count {
+  background: #059669;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  min-width: 18px;
+  text-align: center;
+  line-height: 1.4;
+}

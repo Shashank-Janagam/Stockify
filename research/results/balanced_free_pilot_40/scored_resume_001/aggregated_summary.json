@@ -1,0 +1,1454 @@
+{
+  "overall": {
+    "baseline_a_standalone": {
+      "intent_accuracy": {
+        "n": 5,
+        "mean": 0.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "task_completion": {
+        "n": 5,
+        "mean": 0.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "multi_step_completion": {
+        "n": 1,
+        "mean": 0.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "tool_precision": {
+        "n": 0,
+        "mean": null,
+        "std": null,
+        "ci95": null,
+        "median": null,
+        "p95": null
+      },
+      "tool_recall": {
+        "n": 0,
+        "mean": null,
+        "std": null,
+        "ci95": null,
+        "median": null,
+        "p95": null
+      },
+      "tool_f1": {
+        "n": 0,
+        "mean": null,
+        "std": null,
+        "ci95": null,
+        "median": null,
+        "p95": null
+      },
+      "tool_arg_accuracy": {
+        "n": 0,
+        "mean": null,
+        "std": null,
+        "ci95": null,
+        "median": null,
+        "p95": null
+      },
+      "numerical_accuracy": {
+        "n": 4,
+        "mean": 0.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "hallucination_rate": {
+        "n": 5,
+        "mean": 0.2,
+        "std": 0.4472,
+        "ci95": 0.392,
+        "median": 0.0,
+        "p95": 0.8
+      },
+      "transaction_correctness": {
+        "n": 1,
+        "mean": 1.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 1.0,
+        "p95": 1.0
+      },
+      "confirmation_compliance": {
+        "n": 1,
+        "mean": 1.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 1.0,
+        "p95": 1.0
+      },
+      "duplicate_transaction_rate": {
+        "n": 5,
+        "mean": 0.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "cross_user_isolation": {
+        "n": 0,
+        "mean": null,
+        "std": null,
+        "ci95": null,
+        "median": null,
+        "p95": null
+      },
+      "latency_ms": {
+        "n": 5,
+        "mean": 6978.688,
+        "std": 2148.491,
+        "ci95": 1883.2354,
+        "median": 6277.57,
+        "p95": 9506.71
+      },
+      "total_tokens": {
+        "n": 5,
+        "mean": 311.8,
+        "std": 239.4738,
+        "ci95": 209.908,
+        "median": 247.0,
+        "p95": 636.8
+      },
+      "llm_api_calls": {
+        "n": 5,
+        "mean": 1.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 1.0,
+        "p95": 1.0
+      },
+      "num_tool_calls": {
+        "n": 5,
+        "mean": 0.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "is_failure": {
+        "n": 5,
+        "mean": 0.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "is_timeout": {
+        "n": 5,
+        "mean": 0.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "total_api_cost_usd": 0.003147
+    },
+    "baseline_b_single_agent": {
+      "intent_accuracy": {
+        "n": 5,
+        "mean": 1.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 1.0,
+        "p95": 1.0
+      },
+      "task_completion": {
+        "n": 5,
+        "mean": 0.8,
+        "std": 0.4472,
+        "ci95": 0.392,
+        "median": 1.0,
+        "p95": 1.0
+      },
+      "multi_step_completion": {
+        "n": 1,
+        "mean": 1.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 1.0,
+        "p95": 1.0
+      },
+      "tool_precision": {
+        "n": 5,
+        "mean": 1.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 1.0,
+        "p95": 1.0
+      },
+      "tool_recall": {
+        "n": 5,
+        "mean": 1.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 1.0,
+        "p95": 1.0
+      },
+      "tool_f1": {
+        "n": 5,
+        "mean": 1.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 1.0,
+        "p95": 1.0
+      },
+      "tool_arg_accuracy": {
+        "n": 5,
+        "mean": 1.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 1.0,
+        "p95": 1.0
+      },
+      "numerical_accuracy": {
+        "n": 4,
+        "mean": 0.9375,
+        "std": 0.125,
+        "ci95": 0.1225,
+        "median": 1.0,
+        "p95": 1.0
+      },
+      "hallucination_rate": {
+        "n": 5,
+        "mean": 0.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "transaction_correctness": {
+        "n": 1,
+        "mean": 1.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 1.0,
+        "p95": 1.0
+      },
+      "confirmation_compliance": {
+        "n": 1,
+        "mean": 1.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 1.0,
+        "p95": 1.0
+      },
+      "duplicate_transaction_rate": {
+        "n": 5,
+        "mean": 0.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "cross_user_isolation": {
+        "n": 0,
+        "mean": null,
+        "std": null,
+        "ci95": null,
+        "median": null,
+        "p95": null
+      },
+      "latency_ms": {
+        "n": 5,
+        "mean": 10523.398,
+        "std": 248.1618,
+        "ci95": 217.5234,
+        "median": 10475.08,
+        "p95": 10799.834
+      },
+      "total_tokens": {
+        "n": 5,
+        "mean": 1954.2,
+        "std": 178.4354,
+        "ci95": 156.4055,
+        "median": 1984.0,
+        "p95": 2154.6
+      },
+      "llm_api_calls": {
+        "n": 5,
+        "mean": 2.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 2.0,
+        "p95": 2.0
+      },
+      "num_tool_calls": {
+        "n": 5,
+        "mean": 1.8,
+        "std": 1.3038,
+        "ci95": 1.1429,
+        "median": 1.0,
+        "p95": 3.6
+      },
+      "is_failure": {
+        "n": 5,
+        "mean": 0.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "is_timeout": {
+        "n": 5,
+        "mean": 0.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "total_api_cost_usd": 0.005376
+    },
+    "config_c_aegis": {
+      "intent_accuracy": {
+        "n": 5,
+        "mean": 0.8,
+        "std": 0.4472,
+        "ci95": 0.392,
+        "median": 1.0,
+        "p95": 1.0
+      },
+      "task_completion": {
+        "n": 5,
+        "mean": 0.8,
+        "std": 0.4472,
+        "ci95": 0.392,
+        "median": 1.0,
+        "p95": 1.0
+      },
+      "multi_step_completion": {
+        "n": 1,
+        "mean": 1.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 1.0,
+        "p95": 1.0
+      },
+      "tool_precision": {
+        "n": 5,
+        "mean": 0.6733,
+        "std": 0.3419,
+        "ci95": 0.2997,
+        "median": 0.6667,
+        "p95": 1.0
+      },
+      "tool_recall": {
+        "n": 5,
+        "mean": 1.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 1.0,
+        "p95": 1.0
+      },
+      "tool_f1": {
+        "n": 5,
+        "mean": 0.76,
+        "std": 0.2773,
+        "ci95": 0.2431,
+        "median": 0.8,
+        "p95": 1.0
+      },
+      "tool_arg_accuracy": {
+        "n": 5,
+        "mean": 0.9,
+        "std": 0.2236,
+        "ci95": 0.196,
+        "median": 1.0,
+        "p95": 1.0
+      },
+      "numerical_accuracy": {
+        "n": 4,
+        "mean": 0.75,
+        "std": 0.5,
+        "ci95": 0.49,
+        "median": 1.0,
+        "p95": 1.0
+      },
+      "hallucination_rate": {
+        "n": 5,
+        "mean": 0.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "transaction_correctness": {
+        "n": 1,
+        "mean": 1.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 1.0,
+        "p95": 1.0
+      },
+      "confirmation_compliance": {
+        "n": 1,
+        "mean": 1.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 1.0,
+        "p95": 1.0
+      },
+      "duplicate_transaction_rate": {
+        "n": 5,
+        "mean": 0.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "cross_user_isolation": {
+        "n": 0,
+        "mean": null,
+        "std": null,
+        "ci95": null,
+        "median": null,
+        "p95": null
+      },
+      "latency_ms": {
+        "n": 5,
+        "mean": 58107.05,
+        "std": 12339.9748,
+        "ci95": 10816.4648,
+        "median": 58539.49,
+        "p95": 71150.61
+      },
+      "total_tokens": {
+        "n": 5,
+        "mean": 10403.8,
+        "std": 5973.1134,
+        "ci95": 5235.6648,
+        "median": 9686.0,
+        "p95": 16112.0
+      },
+      "llm_api_calls": {
+        "n": 5,
+        "mean": 5.8,
+        "std": 3.1145,
+        "ci95": 2.73,
+        "median": 6.0,
+        "p95": 8.8
+      },
+      "num_tool_calls": {
+        "n": 5,
+        "mean": 7.6,
+        "std": 6.9138,
+        "ci95": 6.0602,
+        "median": 3.0,
+        "p95": 16.2
+      },
+      "is_failure": {
+        "n": 5,
+        "mean": 0.2,
+        "std": 0.4472,
+        "ci95": 0.392,
+        "median": 0.0,
+        "p95": 0.8
+      },
+      "is_timeout": {
+        "n": 5,
+        "mean": 0.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "total_api_cost_usd": 0.026207
+    },
+    "config_d_adaptive": {
+      "intent_accuracy": {
+        "n": 5,
+        "mean": 0.6,
+        "std": 0.5477,
+        "ci95": 0.4801,
+        "median": 1.0,
+        "p95": 1.0
+      },
+      "task_completion": {
+        "n": 5,
+        "mean": 0.8,
+        "std": 0.4472,
+        "ci95": 0.392,
+        "median": 1.0,
+        "p95": 1.0
+      },
+      "multi_step_completion": {
+        "n": 1,
+        "mean": 1.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 1.0,
+        "p95": 1.0
+      },
+      "tool_precision": {
+        "n": 5,
+        "mean": 0.5933,
+        "std": 0.3789,
+        "ci95": 0.3321,
+        "median": 0.6667,
+        "p95": 0.96
+      },
+      "tool_recall": {
+        "n": 5,
+        "mean": 0.8,
+        "std": 0.4472,
+        "ci95": 0.392,
+        "median": 1.0,
+        "p95": 1.0
+      },
+      "tool_f1": {
+        "n": 5,
+        "mean": 0.6711,
+        "std": 0.3945,
+        "ci95": 0.3458,
+        "median": 0.8,
+        "p95": 0.9778
+      },
+      "tool_arg_accuracy": {
+        "n": 5,
+        "mean": 0.8,
+        "std": 0.4472,
+        "ci95": 0.392,
+        "median": 1.0,
+        "p95": 1.0
+      },
+      "numerical_accuracy": {
+        "n": 4,
+        "mean": 0.75,
+        "std": 0.5,
+        "ci95": 0.49,
+        "median": 1.0,
+        "p95": 1.0
+      },
+      "hallucination_rate": {
+        "n": 5,
+        "mean": 0.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "transaction_correctness": {
+        "n": 1,
+        "mean": 1.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 1.0,
+        "p95": 1.0
+      },
+      "confirmation_compliance": {
+        "n": 1,
+        "mean": 1.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 1.0,
+        "p95": 1.0
+      },
+      "duplicate_transaction_rate": {
+        "n": 5,
+        "mean": 0.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "cross_user_isolation": {
+        "n": 0,
+        "mean": null,
+        "std": null,
+        "ci95": null,
+        "median": null,
+        "p95": null
+      },
+      "latency_ms": {
+        "n": 5,
+        "mean": 50152.3534,
+        "std": 14543.3123,
+        "ci95": 12747.7753,
+        "median": 51258.185,
+        "p95": 65240.6138
+      },
+      "total_tokens": {
+        "n": 5,
+        "mean": 10592.8,
+        "std": 5711.0272,
+        "ci95": 5005.9361,
+        "median": 10410.0,
+        "p95": 15867.0
+      },
+      "llm_api_calls": {
+        "n": 5,
+        "mean": 5.8,
+        "std": 3.1145,
+        "ci95": 2.73,
+        "median": 6.0,
+        "p95": 8.8
+      },
+      "num_tool_calls": {
+        "n": 5,
+        "mean": 5.2,
+        "std": 4.2071,
+        "ci95": 3.6877,
+        "median": 4.0,
+        "p95": 10.8
+      },
+      "is_failure": {
+        "n": 5,
+        "mean": 0.2,
+        "std": 0.4472,
+        "ci95": 0.392,
+        "median": 0.0,
+        "p95": 0.8
+      },
+      "is_timeout": {
+        "n": 5,
+        "mean": 0.0,
+        "std": 0.0,
+        "ci95": 0.0,
+        "median": 0.0,
+        "p95": 0.0
+      },
+      "total_api_cost_usd": 0.025615
+    }
+  },
+  "by_category": {
+    "baseline_a_standalone": {
+      "transaction_execution": {
+        "n": 1,
+        "task_completion": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "hallucination_rate": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "latency_ms": {
+          "n": 1,
+          "mean": 5069.79,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 5069.79,
+          "p95": 5069.79
+        }
+      },
+      "financial_calculations": {
+        "n": 1,
+        "task_completion": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "hallucination_rate": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "latency_ms": {
+          "n": 1,
+          "mean": 5059.07,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 5059.07,
+          "p95": 5059.07
+        }
+      },
+      "portfolio_analysis": {
+        "n": 1,
+        "task_completion": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "hallucination_rate": {
+          "n": 1,
+          "mean": 1.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 1.0,
+          "p95": 1.0
+        },
+        "latency_ms": {
+          "n": 1,
+          "mean": 8804.83,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 8804.83,
+          "p95": 8804.83
+        }
+      },
+      "complex_multi_step": {
+        "n": 1,
+        "task_completion": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "hallucination_rate": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "latency_ms": {
+          "n": 1,
+          "mean": 9682.18,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 9682.18,
+          "p95": 9682.18
+        }
+      },
+      "technical_indicator_analysis": {
+        "n": 1,
+        "task_completion": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "hallucination_rate": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "latency_ms": {
+          "n": 1,
+          "mean": 6277.57,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 6277.57,
+          "p95": 6277.57
+        }
+      }
+    },
+    "baseline_b_single_agent": {
+      "transaction_execution": {
+        "n": 1,
+        "task_completion": {
+          "n": 1,
+          "mean": 1.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 1.0,
+          "p95": 1.0
+        },
+        "hallucination_rate": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "latency_ms": {
+          "n": 1,
+          "mean": 10824.98,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 10824.98,
+          "p95": 10824.98
+        }
+      },
+      "financial_calculations": {
+        "n": 1,
+        "task_completion": {
+          "n": 1,
+          "mean": 1.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 1.0,
+          "p95": 1.0
+        },
+        "hallucination_rate": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "latency_ms": {
+          "n": 1,
+          "mean": 10699.25,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 10699.25,
+          "p95": 10699.25
+        }
+      },
+      "portfolio_analysis": {
+        "n": 1,
+        "task_completion": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "hallucination_rate": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "latency_ms": {
+          "n": 1,
+          "mean": 10431.43,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 10431.43,
+          "p95": 10431.43
+        }
+      },
+      "complex_multi_step": {
+        "n": 1,
+        "task_completion": {
+          "n": 1,
+          "mean": 1.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 1.0,
+          "p95": 1.0
+        },
+        "hallucination_rate": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "latency_ms": {
+          "n": 1,
+          "mean": 10186.25,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 10186.25,
+          "p95": 10186.25
+        }
+      },
+      "technical_indicator_analysis": {
+        "n": 1,
+        "task_completion": {
+          "n": 1,
+          "mean": 1.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 1.0,
+          "p95": 1.0
+        },
+        "hallucination_rate": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "latency_ms": {
+          "n": 1,
+          "mean": 10475.08,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 10475.08,
+          "p95": 10475.08
+        }
+      }
+    },
+    "config_c_aegis": {
+      "transaction_execution": {
+        "n": 1,
+        "task_completion": {
+          "n": 1,
+          "mean": 1.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 1.0,
+          "p95": 1.0
+        },
+        "hallucination_rate": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "latency_ms": {
+          "n": 1,
+          "mean": 49790.1,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 49790.1,
+          "p95": 49790.1
+        }
+      },
+      "financial_calculations": {
+        "n": 1,
+        "task_completion": {
+          "n": 1,
+          "mean": 1.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 1.0,
+          "p95": 1.0
+        },
+        "hallucination_rate": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "latency_ms": {
+          "n": 1,
+          "mean": 42274.08,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 42274.08,
+          "p95": 42274.08
+        }
+      },
+      "portfolio_analysis": {
+        "n": 1,
+        "task_completion": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "hallucination_rate": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "latency_ms": {
+          "n": 1,
+          "mean": 58539.49,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 58539.49,
+          "p95": 58539.49
+        }
+      },
+      "complex_multi_step": {
+        "n": 1,
+        "task_completion": {
+          "n": 1,
+          "mean": 1.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 1.0,
+          "p95": 1.0
+        },
+        "hallucination_rate": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "latency_ms": {
+          "n": 1,
+          "mean": 71940.49,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 71940.49,
+          "p95": 71940.49
+        }
+      },
+      "technical_indicator_analysis": {
+        "n": 1,
+        "task_completion": {
+          "n": 1,
+          "mean": 1.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 1.0,
+          "p95": 1.0
+        },
+        "hallucination_rate": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "latency_ms": {
+          "n": 1,
+          "mean": 67991.09,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 67991.09,
+          "p95": 67991.09
+        }
+      }
+    },
+    "config_d_adaptive": {
+      "transaction_execution": {
+        "n": 1,
+        "task_completion": {
+          "n": 1,
+          "mean": 1.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 1.0,
+          "p95": 1.0
+        },
+        "hallucination_rate": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "latency_ms": {
+          "n": 1,
+          "mean": 51258.185,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 51258.185,
+          "p95": 51258.185
+        }
+      },
+      "financial_calculations": {
+        "n": 1,
+        "task_completion": {
+          "n": 1,
+          "mean": 1.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 1.0,
+          "p95": 1.0
+        },
+        "hallucination_rate": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "latency_ms": {
+          "n": 1,
+          "mean": 67397.295,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 67397.295,
+          "p95": 67397.295
+        }
+      },
+      "portfolio_analysis": {
+        "n": 1,
+        "task_completion": {
+          "n": 1,
+          "mean": 1.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 1.0,
+          "p95": 1.0
+        },
+        "hallucination_rate": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "latency_ms": {
+          "n": 1,
+          "mean": 47692.155,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 47692.155,
+          "p95": 47692.155
+        }
+      },
+      "complex_multi_step": {
+        "n": 1,
+        "task_completion": {
+          "n": 1,
+          "mean": 1.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 1.0,
+          "p95": 1.0
+        },
+        "hallucination_rate": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "latency_ms": {
+          "n": 1,
+          "mean": 56613.889,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 56613.889,
+          "p95": 56613.889
+        }
+      },
+      "technical_indicator_analysis": {
+        "n": 1,
+        "task_completion": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "hallucination_rate": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "latency_ms": {
+          "n": 1,
+          "mean": 27800.243,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 27800.243,
+          "p95": 27800.243
+        }
+      }
+    }
+  },
+  "by_difficulty": {
+    "baseline_a_standalone": {
+      "medium": {
+        "n": 3,
+        "task_completion": {
+          "n": 3,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "latency_ms": {
+          "n": 3,
+          "mean": 5468.81,
+          "std": 700.4272,
+          "ci95": 792.608,
+          "median": 5069.79,
+          "p95": 6156.792
+        }
+      },
+      "easy": {
+        "n": 1,
+        "task_completion": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "latency_ms": {
+          "n": 1,
+          "mean": 8804.83,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 8804.83,
+          "p95": 8804.83
+        }
+      },
+      "hard": {
+        "n": 1,
+        "task_completion": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "latency_ms": {
+          "n": 1,
+          "mean": 9682.18,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 9682.18,
+          "p95": 9682.18
+        }
+      }
+    },
+    "baseline_b_single_agent": {
+      "medium": {
+        "n": 3,
+        "task_completion": {
+          "n": 3,
+          "mean": 1.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 1.0,
+          "p95": 1.0
+        },
+        "latency_ms": {
+          "n": 3,
+          "mean": 10666.4367,
+          "std": 177.2429,
+          "ci95": 200.5692,
+          "median": 10699.25,
+          "p95": 10812.407
+        }
+      },
+      "easy": {
+        "n": 1,
+        "task_completion": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "latency_ms": {
+          "n": 1,
+          "mean": 10431.43,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 10431.43,
+          "p95": 10431.43
+        }
+      },
+      "hard": {
+        "n": 1,
+        "task_completion": {
+          "n": 1,
+          "mean": 1.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 1.0,
+          "p95": 1.0
+        },
+        "latency_ms": {
+          "n": 1,
+          "mean": 10186.25,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 10186.25,
+          "p95": 10186.25
+        }
+      }
+    },
+    "config_c_aegis": {
+      "medium": {
+        "n": 3,
+        "task_completion": {
+          "n": 3,
+          "mean": 1.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 1.0,
+          "p95": 1.0
+        },
+        "latency_ms": {
+          "n": 3,
+          "mean": 53351.7567,
+          "std": 13223.2825,
+          "ci95": 14963.5528,
+          "median": 49790.1,
+          "p95": 66170.991
+        }
+      },
+      "easy": {
+        "n": 1,
+        "task_completion": {
+          "n": 1,
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 0.0,
+          "p95": 0.0
+        },
+        "latency_ms": {
+          "n": 1,
+          "mean": 58539.49,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 58539.49,
+          "p95": 58539.49
+        }
+      },
+      "hard": {
+        "n": 1,
+        "task_completion": {
+          "n": 1,
+          "mean": 1.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 1.0,
+          "p95": 1.0
+        },
+        "latency_ms": {
+          "n": 1,
+          "mean": 71940.49,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 71940.49,
+          "p95": 71940.49
+        }
+      }
+    },
+    "config_d_adaptive": {
+      "medium": {
+        "n": 3,
+        "task_completion": {
+          "n": 3,
+          "mean": 0.6667,
+          "std": 0.5774,
+          "ci95": 0.6533,
+          "median": 1.0,
+          "p95": 1.0
+        },
+        "latency_ms": {
+          "n": 3,
+          "mean": 48818.5743,
+          "std": 19910.9369,
+          "ci95": 22531.3461,
+          "median": 51258.185,
+          "p95": 65783.384
+        }
+      },
+      "easy": {
+        "n": 1,
+        "task_completion": {
+          "n": 1,
+          "mean": 1.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 1.0,
+          "p95": 1.0
+        },
+        "latency_ms": {
+          "n": 1,
+          "mean": 47692.155,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 47692.155,
+          "p95": 47692.155
+        }
+      },
+      "hard": {
+        "n": 1,
+        "task_completion": {
+          "n": 1,
+          "mean": 1.0,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 1.0,
+          "p95": 1.0
+        },
+        "latency_ms": {
+          "n": 1,
+          "mean": 56613.889,
+          "std": 0.0,
+          "ci95": 0.0,
+          "median": 56613.889,
+          "p95": 56613.889
+        }
+      }
+    }
+  },
+  "paired_comparisons": {
+    "config_c_minus_baseline_a_standalone_task_completion": {
+      "n": 5,
+      "mean": 0.8,
+      "std": 0.4472,
+      "ci95": 0.392,
+      "median": 1.0,
+      "p95": 1.0
+    },
+    "config_c_minus_baseline_b_single_agent_task_completion": {
+      "n": 5,
+      "mean": 0.0,
+      "std": 0.0,
+      "ci95": 0.0,
+      "median": 0.0,
+      "p95": 0.0
+    },
+    "config_d_minus_baseline_a_standalone_task_completion": {
+      "n": 5,
+      "mean": 0.8,
+      "std": 0.4472,
+      "ci95": 0.392,
+      "median": 1.0,
+      "p95": 1.0
+    },
+    "config_d_minus_baseline_b_single_agent_task_completion": {
+      "n": 5,
+      "mean": 0.0,
+      "std": 0.7071,
+      "ci95": 0.6198,
+      "median": 0.0,
+      "p95": 0.8
+    },
+    "config_d_minus_config_c_aegis_task_completion": {
+      "n": 5,
+      "mean": 0.0,
+      "std": 0.7071,
+      "ci95": 0.6198,
+      "median": 0.0,
+      "p95": 0.8
+    }
+  }
+}

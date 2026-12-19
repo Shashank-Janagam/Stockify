@@ -11,6 +11,7 @@ export {
   sendOrder,
   sendOrderExecuted,
   sendOrderFailed,
+  sendNotification,
   disconnectProducer,
 } from "./producer.js";
 export { createKafkaConsumer } from "./consumer.js";

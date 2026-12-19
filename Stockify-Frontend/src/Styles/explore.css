@@ -36,10 +36,10 @@
   --sh-lg:  0 8px 32px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.04);
   --sh-grn: 0 4px 20px rgba(5,150,105,0.12), 0 2px 6px rgba(0,0,0,0.03);
 
-  --r-sm:  10px;
-  --r-md:  14px;
-  --r-lg:  18px;
-  --r-xl:  22px;
+  --r-sm:  5px;
+  --r-md:  6px;
+  --r-lg:  8px;
+  --r-xl:  10px;
 }
 
 /* ── BASE ────────────────────────────────────────── */
@@ -299,8 +299,8 @@ body {
   flex-shrink: 0;
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 50px;
-  padding: 6px 16px 6px 6px;
+  border-radius: 6px;
+  padding: 6px 14px 6px 6px;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -322,7 +322,7 @@ body {
   height: 30px;
   object-fit: contain;
   mix-blend-mode: multiply;
-  border-radius: 50%;
+  border-radius: 4px;
   background: #f8fafc;
   flex-shrink: 0;
   border: 1px solid var(--border-inner);
@@ -339,8 +339,8 @@ body {
 .recent-item span.neg {
   font-size: 11.5px;
   font-weight: 700;
-  padding: 3px 10px;
-  border-radius: 20px;
+  padding: 3px 8px;
+  border-radius: 4px;
   flex-shrink: 0;
   min-width: 68px;
   text-align: center;
@@ -401,7 +401,7 @@ body {
   flex-shrink: 0;
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 8px;
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -421,7 +421,7 @@ body {
 .groww-logo-box {
   width: 48px;
   height: 48px;
-  border-radius: 12px;
+  border-radius: 6px;
   border: 1px solid var(--border-inner);
   background: #f8fafc;
   padding: 6px;
@@ -489,7 +489,7 @@ body {
   padding: 28px 24px;
   background: var(--card);
   border: 1.5px dashed var(--border);
-  border-radius: 16px;
+  border-radius: 8px;
   color: var(--text-3);
   font-weight: 600;
   font-size: 14px;
@@ -505,7 +505,7 @@ body {
   flex-direction: column;
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 8px;
   padding: 4px 0;
   box-shadow: var(--sh-xs);
 }
@@ -548,7 +548,7 @@ body {
 .groww-list-logo {
   width: 40px;
   height: 40px;
-  border-radius: 10px;
+  border-radius: 5px;
   border: 1px solid var(--border-inner);
   background: #f8fafc;
   padding: 4px;
@@ -685,7 +685,7 @@ body {
   justify-content: center;
   width: 24px;
   height: 24px;
-  border-radius: 8px;
+  border-radius: 4px;
   font-size: 11px;
   font-weight: 800;
   color: var(--text-3);
@@ -718,7 +718,7 @@ body {
 .table-logo {
   width: 38px;
   height: 38px;
-  border-radius: 10px;
+  border-radius: 5px;
   object-fit: contain;
   mix-blend-mode: multiply;
   flex-shrink: 0;
@@ -801,7 +801,7 @@ body {
   display: flex;
   background: #f1f5f9;
   padding: 3px;
-  border-radius: 10px;
+  border-radius: 6px;
   position: relative;
   width: fit-content;
   border: 1px solid var(--border);
@@ -814,7 +814,7 @@ body {
   left: 3px;
   width: calc(50% - 3px);
   background: var(--card);
-  border-radius: 8px;
+  border-radius: 4px;
   box-shadow: 0 1px 4px rgba(0,0,0,0.08);
   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   z-index: 1;
@@ -830,7 +830,7 @@ body {
   font-weight: 700;
   color: var(--text-4);
   cursor: pointer;
-  border-radius: 8px;
+  border-radius: 4px;
   transition: color 0.3s;
   outline: none;
   white-space: nowrap;
@@ -852,7 +852,7 @@ body {
   background: linear-gradient(90deg,
     #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
   background-size: 200% 100%;
-  border-radius: 6px;
+  border-radius: 5px;
   animation: skShim 1.5s ease infinite;
 }
 
@@ -861,10 +861,10 @@ body {
   100% { background-position: -200% 0; }
 }
 
-.sk-avatar { width: 36px; height: 36px; border-radius: 10px; }
+.sk-avatar { width: 36px; height: 36px; border-radius: 6px; }
 .sk-text   { height: 13px; width: 100%; }
 .sk-text.small { height: 11px; width: 55%; }
-.sk-icon   { width: 42px; height: 42px; border-radius: 12px; }
+.sk-icon   { width: 42px; height: 42px; border-radius: 6px; }
 .sk-box    { height: 210px; border-radius: var(--r-xl); }
 
 /* ══════════════════════════════════════════
@@ -875,7 +875,7 @@ body {
   flex-direction: column;
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 16px;
+  border-radius: 8px;
   padding: 4px 0;
   box-shadow: var(--sh-xs);
 }
@@ -1021,4 +1021,58 @@ body {
   .stat-card { min-width: 0; flex: 1 1 45%; }
   .section-title-groww { font-size: 16px; }
   .groww-card { width: 160px; padding: 14px; }
+}
+
+/* ── EXPLORE HERO ALERTS BUTTON ── */
+.db2-alerts-btn {
+  flex-shrink: 0;
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 9px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  z-index: 2;
+  transition: all 0.18s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.db2-alerts-btn:hover {
+  background: #f8fafc;
+  border-color: #059669;
+  color: #059669;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(5, 150, 105, 0.12);
+}
+.db2-alerts-btn:active {
+  transform: translateY(0);
+}
+.db2-alerts-bell-icon {
+  color: #059669;
+  flex-shrink: 0;
+}
+.db2-alerts-count {
+  background: #059669;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 9999px;
+  min-width: 18px;
+  text-align: center;
+  line-height: 1.4;
+}
+.db2-alerts-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 6px rgba(16, 185, 129, 0.6);
 }

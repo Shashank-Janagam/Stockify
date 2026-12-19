@@ -184,6 +184,7 @@ export const COMPANY_DOMAINS: Record<string, string> = {
   AUROPHARMA: "https://www.aurobindo.com",
   BIOCON: "https://www.biocon.com",
   TORNTCHEM: "https://www.torrentpharma.com",
+  TORNTPHARM: "https://www.torrentpharma.com",
   ALKEM: "https://www.alkemlabs.com",
   ZYDUSLIFE: "https://www.zyduslife.com",
   MAXHEALTH: "https://www.maxhealthcare.in",

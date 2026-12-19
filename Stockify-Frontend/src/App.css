@@ -1,5 +1,6 @@
-html {
-  background-color: #fff;
+html,
+body {
+  background-color: #ffffff;
 }
 
 .page-content {

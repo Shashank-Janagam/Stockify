@@ -1,13 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef, useCallback, useContext } from "react";
 import "../../Styles/LoginModule.css"
 const google = "https://mystockifyassets.blob.core.windows.net/assets/google.png";
-import { loginWithEmail,loginWithGoogle , getSignInMethods} from "../../auth/login";
+import { loginWithEmail, loginWithGoogle, loginWithGoogleCredential, getSignInMethods } from "../../auth/login";
 // import { useNavigate } from "react-router-dom";
 import { sendPasswordResetEmail } from "firebase/auth";
 import { auth } from "../../firebase"; // adjust path if needed
 import { useNavigate, Link } from "react-router-dom";
 import { AuthContext } from "../../auth/AuthProvider";
-import { useContext } from "react";
 // import { EmailAuthProvider, linkWithCredential } from "firebase/auth";
 
 interface LoginModalProps {
@@ -160,33 +159,38 @@ function LoginModal({ onClose }: LoginModalProps) {
     }
   };
   const HOST = import.meta.env.VITE_HOST_ADDRESS || ""
+  const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || "";
+  const googleBtnRef = useRef<HTMLDivElement>(null);
+  const [gisReady, setGisReady] = useState(false);
+
+  const completeGoogleLogin = useCallback(async (idToken: string) => {
+    const response = await fetch(`${HOST}/api/login`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      credentials: "include",
+      body: JSON.stringify({ token: idToken })
+    });
+
+    if (!response.ok) {
+      await auth.signOut();
+      throw new Error("Backend login rejected.");
+    }
+
+    navigate("/dashboard");
+    setIsloading(false);
+    setVisible(false);
+    setTimeout(onClose, 250);
+  }, [HOST, navigate, onClose]);
 
   const handleWithgoogle = async () => {
     try {
       setIsloading(true)
       setError(null);
       const userCredentials = await loginWithGoogle();
-      
-      // New users are now allowed, so we don't delete them.
-
-      const idToken = await userCredentials.user.getIdToken()
-
-      const response = await fetch(`${HOST}/api/login`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        credentials: "include",
-        body: JSON.stringify({ token: idToken })
-      });
-
-      if (!response.ok) {
-        await auth.signOut();
-        throw new Error("Backend login rejected.");
-      }
-
-      navigate("/dashboard");
-      handleClose();
+      const idToken = await userCredentials.user.getIdToken();
+      await completeGoogleLogin(idToken);
     } catch (error) {
       console.log(error);
       setError("Google Login Failed. Please Try Again");
@@ -194,6 +198,64 @@ function LoginModal({ onClose }: LoginModalProps) {
       setIsloading(false);
     }
   }
+
+  // Initialize Google Identity Services personalized button ("Sign in as <Name>")
+  useEffect(() => {
+    if (withEmail || !GOOGLE_CLIENT_ID) return;
+
+    let cancelled = false;
+    const initGis = () => {
+      const gsi = (window as any).google?.accounts?.id;
+      if (!gsi || !googleBtnRef.current || cancelled) return false;
+
+      gsi.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: async (res: { credential?: string }) => {
+          if (!res?.credential) return;
+          try {
+            setIsloading(true);
+            setError(null);
+            const userCredentials = await loginWithGoogleCredential(res.credential);
+            const idToken = await userCredentials.user.getIdToken();
+            await completeGoogleLogin(idToken);
+          } catch (err) {
+            console.error("GIS Google login failed:", err);
+            setError("Google Login Failed. Please Try Again");
+          } finally {
+            setIsloading(false);
+          }
+        },
+        auto_select: false,
+      });
+
+      googleBtnRef.current.innerHTML = "";
+      gsi.renderButton(googleBtnRef.current, {
+        theme: "outline",
+        size: "large",
+        shape: "pill",
+        text: "signin_with",
+        width: 320,
+      });
+
+      gsi.prompt();
+      setGisReady(true);
+      return true;
+    };
+
+    if (!initGis()) {
+      const interval = setInterval(() => {
+        if (initGis()) clearInterval(interval);
+      }, 200);
+      return () => {
+        cancelled = true;
+        clearInterval(interval);
+      };
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [withEmail, GOOGLE_CLIENT_ID, completeGoogleLogin]);
 
   useEffect(() => {
     if (error) {
@@ -249,14 +311,26 @@ function LoginModal({ onClose }: LoginModalProps) {
             </div>
           
 
-            <button className="google-btn" onClick={handleWithgoogle}>
-            <img
-                src={google}
-                alt="Google"
-                className="google-icon"
-            />
-            Continue with Google
-            </button>
+            {GOOGLE_CLIENT_ID ? (
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", marginBottom: "6px" }}>
+                <div ref={googleBtnRef} style={{ minHeight: "44px", display: "flex", justifyContent: "center" }} />
+                {!gisReady && (
+                  <button className="google-btn" onClick={handleWithgoogle}>
+                    <img src={google} alt="Google" className="google-icon" />
+                    Continue with Google
+                  </button>
+                )}
+              </div>
+            ) : (
+              <button className="google-btn" onClick={handleWithgoogle}>
+                <img
+                  src={google}
+                  alt="Google"
+                  className="google-icon"
+                />
+                Continue with Google
+              </button>
+            )}
 
             <div className="or-divider">
             <span className="line"></span>

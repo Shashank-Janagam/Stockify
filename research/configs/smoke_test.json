@@ -1,0 +1,29 @@
+{
+  "experiment_name": "aegis_smoke_test",
+  "description": "Small-scale smoke test (1 task per category x 3 configs x 1 repetition = 30 trials) before full evaluation.",
+  "dataset_path": "datasets/benchmark_100.json",
+  "categories": [
+    "intent_recognition",
+    "market_data_retrieval",
+    "portfolio_analysis",
+    "financial_calculations",
+    "financial_research_rag",
+    "technical_indicator_analysis",
+    "strategy_backtesting",
+    "transaction_execution",
+    "complex_multi_step",
+    "error_ambiguity_safety"
+  ],
+  "max_tasks_per_category": 1,
+  "configurations": ["baseline_a_standalone", "baseline_b_single_agent", "config_c_aegis"],
+  "repetitions": 1,
+  "model": "gemini-3.5-flash-lite",
+  "temperature": 0.1,
+  "seed": 42,
+  "timeout_seconds": 30,
+  "concurrency": 1,
+  "rate_limit_rpm": 60,
+  "use_mock_llm": true,
+  "require_cost_authorization": true,
+  "output_dir": "results/smoke_test"
+}

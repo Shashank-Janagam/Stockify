@@ -1,13 +1,13 @@
- *PaperBull - Trade {{STATUS}}* 
-Hello {{NAME}} 👋
+*PAPERBULL | TRADE {{STATUS}}*
+------------------------
+Hello {{NAME}},
 
-*Trade Details:*
-Stock: {{STOCK_NAME}} ({{SIDE}})
-Execution Type: {{ORDER_TYPE}}
-Quantity: {{QUANTITY}}
-Execution Price: ₹{{PRICE}}
-Total Investment: ₹{{INVESTMENT}}
-Wallet Balance: ₹{{WALLET}}
+*{{STOCK_NAME}}*  `{{SIDE}}`
+Qty: *{{QUANTITY}}*  |  Price: *₹{{PRICE}}*
 
-
-{{AI_MESSAGE}}
+*Order Summary*
+Type       : {{ORDER_TYPE}}
+Total      : ₹{{INVESTMENT}}
+Wallet Bal : ₹{{WALLET}}
+------------------------
+_PaperBull Paper Trading_

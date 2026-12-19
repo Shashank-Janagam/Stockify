@@ -5,7 +5,7 @@ from typing import Optional
 from langchain_core.tools import tool
 from langchain_core.runnables.config import RunnableConfig
 
-NODE_BACKEND_URL = os.getenv("STOCKIFY_API_URL", "http://localhost:4000")
+NODE_BACKEND_URL = os.getenv("STOCKIFY_API_URL", "http://127.0.0.1:4000")
 
 
 def _get_headers(uid: str) -> dict:

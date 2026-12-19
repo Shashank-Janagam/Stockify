@@ -1,5 +1,6 @@
 // modules/stocks/multiStockIndia.js
 import YahooFinance from "yahoo-finance2";
+import { mapToYahooSymbol } from "./instrumentResolver.js";
 
 const yahooFinance = new YahooFinance({
   suppressNotices: ["yahooSurvey"],
@@ -14,10 +15,7 @@ export async function MultiStockYahoo(symbols = []) {
     const queryMap = new Map(); // query -> originalSymbol
     const queries = symbols.map(s => {
       const orig = String(s).trim().toUpperCase();
-      let q = orig;
-      if (!orig.startsWith("^") && !orig.endsWith(".NS") && !orig.endsWith(".BO")) {
-        q = `${orig}.NS`;
-      }
+      const q = mapToYahooSymbol(orig);
       queryMap.set(q, orig);
       queryMap.set(orig, orig);
       return q;

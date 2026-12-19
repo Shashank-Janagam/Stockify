@@ -1,0 +1,152 @@
+<table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #f1f5f9;">
+  <tr>
+    <td align="center" style="padding: 40px 16px;">
+      <table border="0" cellpadding="0" cellspacing="0" width="600" style="max-width: 600px; width: 100%; background-color: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #e2e8f0;">
+
+        <!-- HEADER -->
+        <tr>
+          <td align="center" style="background-color: #ffffff; padding: 36px 40px 28px 40px; border-bottom: 1px solid #e2e8f0;">
+            <table border="0" cellpadding="0" cellspacing="0">
+              <tr>
+                <td align="center">
+                  <img src="https://mystockifyassets.blob.core.windows.net/assets/paperbulllogo.png" alt="PaperBull" width="220" style="display: block; max-width: 100%; height: auto; outline: none; border: none; text-decoration: none; border-radius: 8px;" />
+                </td>
+              </tr>
+            </table>
+            <div style="margin-top: 10px; font-size: 11px; color: #64748b; letter-spacing: 2px; text-transform: uppercase; font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;">Smart Market Watcher & Alert System</div>
+          </td>
+        </tr>
+
+        <!-- STATUS BAR -->
+        <tr>
+          <td align="center" style="background-color: #fef3c7; padding: 12px 40px; border-bottom: 1px solid #fde68a;">
+            <span style="font-size: 13px; font-weight: 700; color: #92400e; letter-spacing: 0.5px; font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;">Price Condition Triggered</span>
+          </td>
+        </tr>
+
+        <!-- GREETING -->
+        <tr>
+          <td style="padding: 32px 40px 0 40px;">
+            <p style="margin: 0 0 6px 0; font-size: 22px; font-weight: 800; color: #0f172a; font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;">Hello, {{NAME}}</p>
+            <p style="margin: 0; font-size: 14px; color: #475569; line-height: 1.6; font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;">Your active price alert for <strong>{{STOCK_NAME}}</strong> has met your target condition.</p>
+          </td>
+        </tr>
+
+        <!-- HERO BOX: STOCK & LIVE PRICE -->
+        <tr>
+          <td style="padding: 24px 40px 0 40px;">
+            <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 14px;">
+              <tr>
+                <td style="padding: 22px 26px;">
+                  <table border="0" cellpadding="0" cellspacing="0" width="100%">
+                    <tr>
+                      <td valign="middle">
+                        <table border="0" cellpadding="0" cellspacing="0">
+                          <tr>
+                            <td style="padding-right: 14px;">
+                              <img src="{{LOGO_URL}}" alt="" width="48" height="48" style="border-radius: 10px; object-fit: contain; background-color: #ffffff; display: block; border: 1px solid #e2e8f0;" onerror="this.src='https://mystockifyassets.blob.core.windows.net/assets/logos/paperbull.png';" />
+                            </td>
+                            <td valign="middle">
+                              <div style="font-size: 18px; font-weight: 800; color: #0f172a; font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif; margin-bottom: 4px;">{{STOCK_NAME}}</div>
+                              <span style="background-color: #f1f5f9; color: #334155; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 6px; letter-spacing: 0.5px; font-family: monospace;">{{SYMBOL}}</span>
+                            </td>
+                          </tr>
+                        </table>
+                      </td>
+                      <td align="right" valign="middle">
+                        <div style="font-size: 11px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;">Trigger Price</div>
+                        <div style="font-size: 26px; font-weight: 800; color: #0f172a; letter-spacing: -0.5px; font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;"><span style="font-size: 16px; font-weight: 600; color: #64748b;">₹</span>{{PRICE}}</div>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- CONDITION BOX -->
+        <tr>
+          <td style="padding: 20px 40px 0 40px;">
+            <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #fffbeb; border: 1px solid #fde68a; border-radius: 12px;">
+              <tr>
+                <td style="padding: 16px 20px;">
+                  <div style="font-size: 11px; font-weight: 700; color: #b45309; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;">Alert Rule Condition</div>
+                  <div style="font-size: 14px; font-weight: 700; color: #78350f; line-height: 1.5; font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;">{{REASON}}</div>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- DETAILS BREAKDOWN TABLE -->
+        <tr>
+          <td style="padding: 24px 40px 0 40px;">
+            <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+              <tr>
+                <td style="padding: 12px 18px; border-bottom: 1px solid #e2e8f0;">
+                  <table border="0" cellpadding="0" cellspacing="0" width="100%"><tr>
+                    <td style="font-size: 13px; color: #64748b; font-weight: 500; font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;">Notification Type</td>
+                    <td align="right"><span style="background-color: #fef3c7; color: #b45309; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 12px; font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;">PRICE ALERT</span></td>
+                  </tr></table>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding: 12px 18px; border-bottom: 1px solid #e2e8f0;">
+                  <table border="0" cellpadding="0" cellspacing="0" width="100%"><tr>
+                    <td style="font-size: 13px; color: #64748b; font-weight: 500; font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;">Stock Ticker</td>
+                    <td align="right" style="font-size: 13px; font-weight: 700; color: #0f172a; font-family: monospace;">{{SYMBOL}}.NS</td>
+                  </tr></table>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding: 12px 18px;">
+                  <table border="0" cellpadding="0" cellspacing="0" width="100%"><tr>
+                    <td style="font-size: 13px; color: #64748b; font-weight: 500; font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;">Current Market Price</td>
+                    <td align="right" style="font-size: 14px; font-weight: 700; color: #0f172a; font-family: monospace;">₹{{PRICE}}</td>
+                  </tr></table>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- CTA BUTTON -->
+        <tr>
+          <td align="center" style="padding: 28px 40px 12px 40px;">
+            <table border="0" cellpadding="0" cellspacing="0">
+              <tr>
+                <td align="center" style="background-color: #0f172a; border-radius: 10px;">
+                  <a href="https://stockifyindia.app/stocks/{{SYMBOL}}.NS/{{SYMBOL}}" target="_blank" style="display: inline-block; padding: 13px 40px; font-size: 14px; font-weight: 700; color: #ffffff; text-decoration: none; border-radius: 10px; font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;">View Live Chart & Trade →</a>
+                </td>
+              </tr>
+              <tr>
+                <td align="center" style="padding-top: 10px; font-size: 12px; color: #94a3b8; font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif;">Click to review your watcher or execute a paper order</td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- FOOTER DIVIDER -->
+        <tr>
+          <td style="padding: 24px 40px 0 40px;">
+            <div style="height: 1px; background-color: #e2e8f0;"></div>
+          </td>
+        </tr>
+
+        <!-- FOOTER -->
+        <tr>
+          <td align="center" style="padding: 20px 40px 32px 40px;">
+            <p style="margin: 0 0 6px 0; font-family: Arial, sans-serif;">
+              <span style="font-size: 14px; font-weight: 800; color: #051b3d;">PAPER</span><span style="font-size: 14px; font-weight: 800; color: #0ea659;">BULL</span>
+            </p>
+            <p style="margin: 0 0 10px 0; font-size: 11px; color: #cbd5e1; letter-spacing: 2px; text-transform: uppercase; font-family: Arial, sans-serif;">Live Monitoring &nbsp;•&nbsp; Paper Trading</p>
+            <p style="margin: 0 0 8px 0; font-size: 11px; color: #94a3b8; line-height: 1.6; font-family: Arial, sans-serif;">This alert was triggered by your active monitor rule on PaperBull.<br/>To edit or cancel this alert, open the stock page and tap Watching.</p>
+            <p style="margin: 0; font-size: 11px; color: #94a3b8; font-family: Arial, sans-serif;">© 2026 PaperBull. All rights reserved.</p>
+          </td>
+        </tr>
+
+      </table>
+    </td>
+  </tr>
+</table>

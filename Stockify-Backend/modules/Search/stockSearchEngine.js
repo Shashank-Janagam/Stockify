@@ -284,8 +284,13 @@ export async function initStockSearchEngine() {
  * @returns {Object} { results, didYouMean, total, query }
  */
 export function searchStocks(query = "", options = {}) {
-  const cleanQ = query.trim().toLowerCase();
-  const rawQ = query.trim().toUpperCase();
+  let cleanQ = query.trim().toLowerCase();
+  if (cleanQ === "tatamotors" || cleanQ === "tata motors" || cleanQ.startsWith("tatamot")) {
+    cleanQ = "tmpv";
+  } else if (cleanQ === "zomato" || cleanQ === "zomoto") {
+    cleanQ = "eternal";
+  }
+  const rawQ = cleanQ.toUpperCase();
   const limit = options.limit || 15;
   const categoryFilter = options.category && options.category !== "All" ? options.category : null;
 

@@ -87,30 +87,90 @@ router.get("/", requireAuth, async (req, res) => {
     if (userRes.rows.length === 0) return res.json([]);
     const userId = userRes.rows[0].id;
 
-    // 2️⃣ Query Transactions with JOINS
+    // 2️⃣ Query Transactions with JOINS & fallback for executed trades
     console.log('🔍 Fetching transactions for userId:', userId);
     const result = await db.query(
       `
+      WITH user_trades AS (
+        SELECT
+          t.id AS trade_id,
+          t.order_id,
+          t.user_id,
+          t.side,
+          t.quantity,
+          t.price,
+          (t.quantity * t.price) AS trade_amount,
+          t.realized_pnl,
+          t.created_at AS trade_created_at,
+          s.symbol,
+          s.stock_name
+        FROM trades t
+        LEFT JOIN stocks s ON t.stock_id = s.id
+        WHERE t.user_id = $1
+      ),
+      user_wt AS (
+        SELECT
+          wt.id,
+          wt.user_id,
+          wt.transaction_type,
+          wt.reference_type,
+          wt.reference_id,
+          wt.amount,
+          wt.balance_after,
+          wt.created_at
+        FROM wallet_transactions wt
+        WHERE wt.user_id = $1
+      )
+      -- 1. All wallet transactions joined with trade info
       SELECT
-        wt.id,
+        wt.id::text AS id,
         wt.transaction_type,
         wt.reference_type,
         wt.reference_id,
         wt.amount,
         wt.balance_after,
         wt.created_at,
-        t.id as trade_id,
-        t.side,
-        t.quantity,
-        t.price,
-        t.realized_pnl,
-        s.symbol,
-        s.stock_name
-      FROM wallet_transactions wt
-      LEFT JOIN trades t ON (wt.reference_type = 'TRADE' AND wt.reference_id = t.id::text)
-      LEFT JOIN stocks s ON t.stock_id = s.id
-      WHERE wt.user_id = $1
-      ORDER BY wt.created_at DESC
+        ut.trade_id,
+        ut.side,
+        ut.quantity,
+        ut.price,
+        ut.realized_pnl,
+        ut.symbol,
+        ut.stock_name
+      FROM user_wt wt
+      LEFT JOIN user_trades ut ON (
+        wt.reference_type = 'TRADE' AND (
+          wt.reference_id = ut.trade_id::text OR 
+          wt.reference_id = ut.order_id::text
+        )
+      )
+
+      UNION ALL
+
+      -- 2. Any executed trades that do not have a wallet_transaction entry
+      SELECT
+        ('trade_' || ut.trade_id) AS id,
+        (CASE WHEN ut.side = 'BUY' THEN 'DEBIT' ELSE 'CREDIT' END) AS transaction_type,
+        'TRADE' AS reference_type,
+        ut.trade_id::text AS reference_id,
+        ut.trade_amount AS amount,
+        NULL AS balance_after,
+        ut.trade_created_at AS created_at,
+        ut.trade_id,
+        ut.side,
+        ut.quantity,
+        ut.price,
+        ut.realized_pnl,
+        ut.symbol,
+        ut.stock_name
+      FROM user_trades ut
+      WHERE NOT EXISTS (
+        SELECT 1 FROM user_wt wt
+        WHERE wt.reference_type = 'TRADE'
+          AND (wt.reference_id = ut.trade_id::text OR wt.reference_id = ut.order_id::text)
+      )
+
+      ORDER BY created_at DESC
       LIMIT 100
       `,
       [userId]

@@ -1,0 +1,5 @@
+{
+  "success": false,
+  "error": "A nonempty strategy rule is required",
+  "status": "invalid_or_insufficient_data"
+}

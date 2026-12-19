@@ -69,15 +69,14 @@ router.get("/:symbol/stream", async (req, res) => {
 
 router.get("/:symbol/history", async (req, res) => {
   const { symbol } = req.params;
-  let { days } = req.query;
-  // console.log("calling history from live")
+  let { days, interval } = req.query;
   // ✅ normalize
   if (days !== "ALL") {
     days = Number(days || 1);
   }
 
   try {
-    const data = await getYahooIndiaHistory(symbol, days);
+    const data = await getYahooIndiaHistory(symbol, days, interval);
     res.json(data || []);
   } catch (err) {
     console.warn(`[IndiaLiveHistory] Could not fetch history for ${symbol}:`, err.message);

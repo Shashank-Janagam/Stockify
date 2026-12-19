@@ -35,8 +35,12 @@ router.use("/", async (req, res) => {
     const text = await response.text();
     res.send(text);
   } catch (err) {
-    console.error("Proxy error to Python News Server:", err);
-    res.status(500).json({ error: "Failed to connect to News Analysis server", details: err.message });
+    const code = err?.cause?.code || err?.code;
+    if (code === "ECONNREFUSED") {
+      return res.status(200).json({ articles: [], news: [], offline: true, message: "News server offline (port 5001)" });
+    }
+    console.error("Proxy error to Python News Server:", err.message);
+    res.status(502).json({ error: "Failed to connect to News Analysis server", details: err.message });
   }
 });
 

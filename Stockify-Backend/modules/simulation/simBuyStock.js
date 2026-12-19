@@ -96,6 +96,17 @@ router.post("/buy", requireAuth, async (req, res) => {
     );
 
     // ── Upsert sim position ──
+    try {
+      await client.query(`
+        ALTER TABLE sim_positions ADD COLUMN IF NOT EXISTS quantity NUMERIC(15, 2) DEFAULT 0;
+        ALTER TABLE sim_positions ADD COLUMN IF NOT EXISTS average_price NUMERIC(15, 2) DEFAULT 0;
+        ALTER TABLE sim_positions ADD COLUMN IF NOT EXISTS product_type VARCHAR(20) DEFAULT 'Delivery';
+        ALTER TABLE sim_positions ADD COLUMN IF NOT EXISTS replay_session_id INT;
+        ALTER TABLE sim_positions ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
+        ALTER TABLE sim_positions ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW();
+      `);
+    } catch (_) {}
+
     await client.query(
       `INSERT INTO sim_positions
        (user_id, stock_id, quantity, average_price, product_type, created_at, updated_at, replay_session_id)

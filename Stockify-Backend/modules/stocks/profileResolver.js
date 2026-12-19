@@ -1,5 +1,6 @@
 import YahooFinance from "yahoo-finance2";
 import { getDb } from "../../db/mongo.js";
+import { mapToYahooSymbol } from "./instrumentResolver.js";
 
 const yahooFinance = new YahooFinance({ suppressNotices: ["yahooSurvey"] });
 
@@ -190,7 +191,7 @@ export async function resolveStockProfile(symbol) {
     };
   }
 
-  const rawSymbol = cleanSymbol.endsWith(".NS") || cleanSymbol.endsWith(".BO") ? cleanSymbol : `${cleanSymbol}.NS`;
+  const rawSymbol = mapToYahooSymbol(cleanSymbol);
 
   try {
     const db = getDb();

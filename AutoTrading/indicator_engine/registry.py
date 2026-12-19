@@ -32,7 +32,30 @@ class IndicatorRegistry:
             raise ValueError(f"Indicator '{name}' not found in registry.")
         return self._registry[name_upper]
 
+    def validate(self, name, params, require_column=True):
+        import inspect
+        func = self.get_indicator(name)
+        signature = inspect.signature(func)
+        allowed = set(signature.parameters) - {"close", "bid_volume", "ask_volume"}
+        columns = {"MACD":{"macd","macd_signal","signal","macd_hist"},
+                   "BOLLINGER":{"upper","mid","middle","lower","upper_band","middle_band","lower_band"}}
+        if name.upper() in columns:
+            if (require_column or "column" in params) and params.get("column") not in columns[name.upper()]:
+                raise ValueError("Select an explicit indicator output column")
+            allowed.add("column")
+        if set(params) - allowed:
+            raise ValueError("Unknown indicator parameters")
+        for key, value in params.items():
+            if key in ("period","fast","slow","signal") and (type(value) is not int or value <= 0):
+                raise ValueError("Indicator periods must be positive integers")
+        if name.upper() == "MACD" and params.get("fast",12) >= params.get("slow",26):
+            raise ValueError("MACD fast period must be below slow period")
+        if "std_dev" in params and (not isinstance(params["std_dev"],(int,float)) or
+                                    not __import__("math").isfinite(params["std_dev"]) or params["std_dev"] <= 0):
+            raise ValueError("Invalid standard deviation")
+
     def calculate(self, name: str, data: pd.DataFrame, params: Dict[str, Any]) -> Any:
+        self.validate(name, params, require_column=False)
         func = self.get_indicator(name)
         # For simplicity, assuming data contains the necessary columns based on the indicator
         # like 'close', 'bid_volume', 'ask_volume'
@@ -42,13 +65,7 @@ class IndicatorRegistry:
         kwargs = {}
         if name.upper() == 'OBI':
             if 'bid_volume' not in data or 'ask_volume' not in data:
-                if 'volume' in data.columns and 'close' in data.columns and 'open' in data.columns:
-                    # Synthesize pseudo order book data from OHLCV
-                    is_bull = data['close'] >= data['open']
-                    kwargs['bid_volume'] = data['volume'] * is_bull.astype(float) * 0.7 + data['volume'] * 0.15
-                    kwargs['ask_volume'] = data['volume'] * (~is_bull).astype(float) * 0.7 + data['volume'] * 0.15
-                else:
-                    raise KeyError("Columns 'bid_volume' and 'ask_volume' are required for OBI")
+                raise KeyError("Actual bid_volume and ask_volume are required for OBI; OHLCV is insufficient")
             else:
                 kwargs['bid_volume'] = data['bid_volume']
                 kwargs['ask_volume'] = data['ask_volume']

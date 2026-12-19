@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PaperBull · Upstox Feed Simulator Cockpit</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+      background-color: #070a12;
+      color: #f1f5f9;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .flash-green {
+      animation: flashGreen 0.4s ease-out;
+    }
+    .flash-red {
+      animation: flashRed 0.4s ease-out;
+    }
+    @keyframes flashGreen {
+      0% { background-color: rgba(16, 185, 129, 0.4); color: #34d399; }
+      100% { background-color: transparent; }
+    }
+    @keyframes flashRed {
+      0% { background-color: rgba(239, 68, 68, 0.4); color: #f87171; }
+      100% { background-color: transparent; }
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b0f19; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 3px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-500 selection:text-black">
+
+  <!-- TOP HEADER -->
+  <header class="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur sticky top-0 z-50 px-6 py-4">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 to-emerald-500 flex items-center justify-center font-extrabold text-black text-xl shadow-lg shadow-emerald-500/20">
+          ⚡
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-xl font-extrabold tracking-tight text-white">Upstox Feed Simulator</h1>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              Live Microservice
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">Offline & After-Hours Market Tick Injector · Port 4141</p>
+        </div>
+      </div>
+
+      <!-- Quick Global Stats -->
+      <div class="flex items-center gap-3">
+        <div class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs">
+          <span class="text-slate-500">Subscribed:</span>
+          <span id="stock-count-badge" class="font-bold text-white mono ml-1">0</span>
+        </div>
+        <div class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs">
+          <span class="text-slate-500">Speed:</span>
+          <span id="speed-badge" class="font-bold text-emerald-400 mono ml-1">0.2s (5 tps)</span>
+        </div>
+        <div class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs flex items-center gap-2">
+          <span class="text-slate-500">WS Feed:</span>
+          <span id="ws-status-badge" class="text-amber-400 font-bold flex items-center gap-1">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span> Connecting...
+          </span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTROLS TOOLBAR -->
+  <section class="max-w-7xl mx-auto w-full px-6 pt-6">
+    <div class="bg-slate-900/70 border border-slate-800/80 rounded-2xl p-4 shadow-xl backdrop-blur-sm grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+      
+      <!-- 1. Add / Subscribe Stock Form with Live Search Dropdown -->
+      <div class="lg:col-span-5 flex items-center gap-2 relative">
+        <div class="relative flex-1">
+          <input
+            id="add-symbol-input"
+            type="text"
+            autocomplete="off"
+            placeholder="Search / enter symbol (e.g. TCS, INFY, HDFC)"
+            class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 uppercase tracking-wide mono"
+            oninput="searchStocksDropdown(this.value)"
+            onkeydown="if(event.key==='Enter') addStock()"
+          />
+          <div id="search-dropdown" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-slate-950 border border-slate-700 rounded-xl shadow-2xl z-50 max-h-64 overflow-y-auto divide-y divide-slate-800/80"></div>
+        </div>
+        <button
+          onclick="addStock()"
+          class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-sm tracking-wide transition shadow-lg shadow-emerald-500/20 active:scale-95"
+        >
+          + Add Stock
+        </button>
+      </div>
+
+      <!-- 2. Speed Preset Switcher -->
+      <div class="lg:col-span-4 flex items-center gap-1.5 bg-slate-950/80 p-1.5 rounded-xl border border-slate-800 justify-between">
+        <span class="text-[11px] text-slate-500 font-bold uppercase tracking-wider px-2">Speed</span>
+        <button onclick="setSpeed(0.05)" class="px-2.5 py-1 text-xs rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 font-medium transition" id="spd-0.05">20/s</button>
+        <button onclick="setSpeed(0.1)"  class="px-2.5 py-1 text-xs rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 font-medium transition" id="spd-0.1">10/s</button>
+        <button onclick="setSpeed(0.2)"  class="px-2.5 py-1 text-xs rounded-lg bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/30 transition" id="spd-0.2">5/s</button>
+        <button onclick="setSpeed(0.5)"  class="px-2.5 py-1 text-xs rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 font-medium transition" id="spd-0.5">2/s</button>
+        <button onclick="setSpeed(1.0)"  class="px-2.5 py-1 text-xs rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 font-medium transition" id="spd-1.0">1/s</button>
+      </div>
+
+      <!-- 3. Market-Wide Shock / Rally -->
+      <div class="lg:col-span-3 flex items-center gap-2 justify-end">
+        <button
+          onclick="bulkNudge(3.0)"
+          title="Nudge all tracked stocks up by +3%"
+          class="flex-1 px-3 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-xs font-bold transition flex items-center justify-center gap-1 active:scale-95"
+        >
+          <span>🚀 Rally +3%</span>
+        </button>
+        <button
+          onclick="bulkNudge(-3.0)"
+          title="Nudge all tracked stocks down by -3%"
+          class="flex-1 px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 text-xs font-bold transition flex items-center justify-center gap-1 active:scale-95"
+        >
+          <span>🩸 Crash -3%</span>
+        </button>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- MAIN STOCKS GRID -->
+  <main class="max-w-7xl mx-auto w-full px-6 py-6 flex-1">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <div class="flex items-center gap-2">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400">Active Simulated Instruments</h2>
+        <span class="text-xs text-slate-600">· Real-time tick stream active</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <input
+          id="filter-cards-input"
+          type="text"
+          placeholder="Filter active cards..."
+          oninput="filterActiveCards(this.value)"
+          class="bg-slate-900 border border-slate-700/80 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 mono w-52"
+        />
+      </div>
+    </div>
+
+    <!-- Cards Container -->
+    <div id="stocks-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <!-- Injected via JavaScript -->
+    </div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-slate-800/80 bg-slate-950 px-6 py-4 text-xs text-slate-500 flex items-center justify-between">
+    <div>PaperBull Simulator microservice · Connected to Redis pub/sub · Emulating Upstox Protobuf Feed</div>
+    <div class="mono text-[11px] text-slate-600">FEED_API_URL: http://localhost:4141</div>
+  </footer>
+
+  <!-- SCRIPT -->
+  <script>
+    const API_BASE = window.location.origin;
+    let ws = null;
+    const stocksState = {}; // symbol -> tick object
+    let searchTimer = null;
+
+    function filterActiveCards(query) {
+      const q = (query || '').trim().toUpperCase();
+      document.querySelectorAll('#stocks-grid > div[id^="card-"]').forEach(card => {
+        const sym = card.id.replace('card-', '').toUpperCase();
+        const text = card.textContent.toUpperCase();
+        card.style.display = (!q || sym.includes(q) || text.includes(q)) ? '' : 'none';
+      });
+    }
+
+    function searchStocksDropdown(query) {
+      filterActiveCards(query);
+      const dd = document.getElementById('search-dropdown');
+      const q = (query || '').trim();
+      if (!q) {
+        dd.classList.add('hidden');
+        dd.innerHTML = '';
+        return;
+      }
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(async () => {
+        try {
+          const res = await fetch(`${API_BASE}/api/search?q=${encodeURIComponent(q)}`);
+          const data = await res.json();
+          const items = data.results || [];
+          if (!items.length) {
+            dd.classList.add('hidden');
+            return;
+          }
+          dd.innerHTML = items.map(item => `
+            <button type="button" onclick="selectSearchStock('${item.symbol}')" class="w-full text-left px-3.5 py-2 hover:bg-slate-900 flex items-center justify-between gap-2 text-xs transition">
+              <div>
+                <span class="font-bold text-white mono">${item.symbol}</span>
+                <span class="text-slate-400 ml-2">${item.name}</span>
+              </div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${item.active ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-300'}">
+                ${item.active ? 'Active' : '+ Add'}
+              </span>
+            </button>
+          `).join('');
+          dd.classList.remove('hidden');
+        } catch (e) {}
+      }, 150);
+    }
+
+    async function selectSearchStock(symbol) {
+      const input = document.getElementById('add-symbol-input');
+      const dd = document.getElementById('search-dropdown');
+      dd.classList.add('hidden');
+      input.value = symbol;
+      filterActiveCards('');
+      if (!stocksState[symbol]) {
+        await fetch(`${API_BASE}/api/subscribe`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ symbol })
+        });
+      }
+      const card = document.getElementById(`card-${symbol}`);
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    document.addEventListener('click', (e) => {
+      const dd = document.getElementById('search-dropdown');
+      const inp = document.getElementById('add-symbol-input');
+      if (dd && inp && !dd.contains(e.target) && e.target !== inp) {
+        dd.classList.add('hidden');
+      }
+    });
+
+    // ── WebSocket Live Tick Connection ───────────────────────────────────────
+    function initWebSocket() {
+      const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const wsUrl = `${wsProtocol}//${window.location.host}/ws/ticks`;
+      
+      const badge = document.getElementById('ws-status-badge');
+      ws = new WebSocket(wsUrl);
+
+      ws.onopen = () => {
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Connected';
+        badge.className = 'text-emerald-400 font-bold flex items-center gap-1';
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const tick = JSON.parse(event.data);
+          if (tick && tick.symbol) {
+            handleTickUpdate(tick);
+          }
+        } catch (e) {}
+      };
+
+      ws.onclose = () => {
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-400"></span> Reconnecting...';
+        badge.className = 'text-rose-400 font-bold flex items-center gap-1';
+        setTimeout(initWebSocket, 2000);
+      };
+    }
+
+    // ── Tick UI Updater ──────────────────────────────────────────────────────
+    function handleTickUpdate(tick) {
+      const sym = tick.symbol;
+      const prev = stocksState[sym];
+      stocksState[sym] = tick;
+
+      let card = document.getElementById(`card-${sym}`);
+      if (!card) {
+        renderCard(tick);
+        updateStockCount();
+        return;
+      }
+
+      // Update price with visual flash
+      const priceElem = document.getElementById(`price-${sym}`);
+      const changeElem = document.getElementById(`change-${sym}`);
+      const statsElem = document.getElementById(`stats-${sym}`);
+
+      if (priceElem) {
+        const oldPrice = prev ? prev.ltp : tick.ltp;
+        priceElem.textContent = `₹${tick.ltp.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+
+        if (tick.ltp > oldPrice) {
+          priceElem.classList.remove('flash-red');
+          priceElem.classList.add('flash-green');
+          setTimeout(() => priceElem.classList.remove('flash-green'), 400);
+        } else if (tick.ltp < oldPrice) {
+          priceElem.classList.remove('flash-green');
+          priceElem.classList.add('flash-red');
+          setTimeout(() => priceElem.classList.remove('flash-red'), 400);
+        }
+      }
+
+      if (changeElem) {
+        const sign = tick.change >= 0 ? '+' : '';
+        const color = tick.change >= 0 ? 'text-emerald-400' : 'text-rose-400';
+        changeElem.className = `text-xs font-bold mono ${color}`;
+        changeElem.textContent = `${sign}₹${tick.change.toFixed(2)} (${sign}${tick.percent.toFixed(2)}%)`;
+      }
+
+      if (statsElem) {
+        statsElem.innerHTML = `
+          <span>H: <strong class="text-slate-300">₹${tick.high?.toFixed(2) || '0.00'}</strong></span>
+          <span>L: <strong class="text-slate-300">₹${tick.low?.toFixed(2) || '0.00'}</strong></span>
+          <span>Vol: <strong class="text-slate-300">${(tick.volume || 0).toLocaleString()}</strong></span>
+        `;
+      }
+    }
+
+    // ── Render Stock Card ────────────────────────────────────────────────────
+    function renderCard(tick) {
+      const grid = document.getElementById('stocks-grid');
+      const sym = tick.symbol;
+      const sign = tick.change >= 0 ? '+' : '';
+      const color = tick.change >= 0 ? 'text-emerald-400' : 'text-rose-400';
+
+      const card = document.createElement('div');
+      card.id = `card-${sym}`;
+      card.className = "bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg hover:border-slate-700 transition flex flex-col justify-between";
+
+      card.innerHTML = `
+        <div>
+          <!-- Header -->
+          <div class="flex items-start justify-between gap-2 mb-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-base font-extrabold text-white tracking-tight">${tick.name || sym}</span>
+                <span class="px-2 py-0.5 rounded bg-slate-800 text-[10px] font-bold text-slate-300 mono">${sym}</span>
+              </div>
+              <div class="text-[11px] text-slate-500 mono mt-0.5">${tick.instrument_key || ''}</div>
+            </div>
+            <button
+              onclick="removeStock('${sym}')"
+              title="Remove / Unsubscribe stock"
+              class="w-7 h-7 rounded-lg bg-slate-800/80 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 text-xs flex items-center justify-center transition"
+            >
+              ✕
+            </button>
+          </div>
+
+          <!-- Price Display -->
+          <div class="bg-slate-950/90 rounded-xl p-3 border border-slate-800/80 mb-4 flex items-baseline justify-between">
+            <div>
+              <div id="price-${sym}" class="text-2xl font-black text-white mono transition">
+                ₹${tick.ltp.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+              </div>
+              <div id="change-${sym}" class="text-xs font-bold mono ${color} mt-0.5">
+                ${sign}₹${tick.change.toFixed(2)} (${sign}${tick.percent.toFixed(2)}%)
+              </div>
+            </div>
+            <div id="stats-${sym}" class="text-[11px] text-slate-500 text-right space-y-0.5 mono">
+              <div>H: <strong class="text-slate-300">₹${tick.high?.toFixed(2) || '0.00'}</strong></div>
+              <div>L: <strong class="text-slate-300">₹${tick.low?.toFixed(2) || '0.00'}</strong></div>
+              <div>Vol: <strong class="text-slate-300">${(tick.volume || 0).toLocaleString()}</strong></div>
+            </div>
+          </div>
+
+          <!-- Quick Percentage Pumps & Dumps -->
+          <div class="mb-3">
+            <div class="text-[10px] uppercase font-bold tracking-wider text-slate-500 mb-1.5 flex items-center justify-between">
+              <span>Quick % Jump</span>
+              <span class="text-slate-600">Immediate trigger</span>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5 mb-1.5">
+              <button onclick="nudge('${sym}', null, 1.0)"  class="py-1 rounded bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400 text-xs font-bold mono active:scale-95 transition">+1%</button>
+              <button onclick="nudge('${sym}', null, 3.0)"  class="py-1 rounded bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400 text-xs font-bold mono active:scale-95 transition">+3%</button>
+              <button onclick="nudge('${sym}', null, 5.0)"  class="py-1 rounded bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400 text-xs font-bold mono active:scale-95 transition">+5%</button>
+              <button onclick="nudge('${sym}', null, 10.0)" class="py-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold mono active:scale-95 transition">+10%</button>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button onclick="nudge('${sym}', null, -1.0)"  class="py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-400 text-xs font-bold mono active:scale-95 transition">-1%</button>
+              <button onclick="nudge('${sym}', null, -3.0)"  class="py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-400 text-xs font-bold mono active:scale-95 transition">-3%</button>
+              <button onclick="nudge('${sym}', null, -5.0)"  class="py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-400 text-xs font-bold mono active:scale-95 transition">-5%</button>
+              <button onclick="nudge('${sym}', null, -10.0)" class="py-1 rounded bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-xs font-extrabold mono active:scale-95 transition">-10%</button>
+            </div>
+          </div>
+
+          <!-- Fine Rupee Nudges -->
+          <div class="mb-4">
+            <div class="text-[10px] uppercase font-bold tracking-wider text-slate-500 mb-1.5 flex items-center justify-between">
+              <span>Fine Rupee Nudge</span>
+            </div>
+            <div class="grid grid-cols-6 gap-1">
+              <button onclick="nudge('${sym}', 1.0)"  class="py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold mono active:scale-95 transition">+₹1</button>
+              <button onclick="nudge('${sym}', 5.0)"  class="py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold mono active:scale-95 transition">+₹5</button>
+              <button onclick="nudge('${sym}', 20.0)" class="py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold mono active:scale-95 transition">+₹20</button>
+              <button onclick="nudge('${sym}', -1.0)"  class="py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold mono active:scale-95 transition">-₹1</button>
+              <button onclick="nudge('${sym}', -5.0)"  class="py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold mono active:scale-95 transition">-₹5</button>
+              <button onclick="nudge('${sym}', -20.0)" class="py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold mono active:scale-95 transition">-₹20</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Custom Target Price & Trend Mode -->
+        <div class="pt-3 border-t border-slate-800/80 space-y-2.5">
+          <!-- Exact Price Input -->
+          <div class="flex items-center gap-1.5">
+            <div class="relative flex-1">
+              <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs font-bold">₹</span>
+              <input
+                id="target-input-${sym}"
+                type="number"
+                step="0.05"
+                placeholder="${tick.ltp.toFixed(2)}"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg pl-6 pr-2 py-1.5 text-xs text-white mono focus:outline-none focus:border-amber-400"
+              />
+            </div>
+            <button
+              onclick="setPrice('${sym}')"
+              class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/30 text-amber-300 text-xs font-bold transition active:scale-95"
+            >
+              Set Price
+            </button>
+          </div>
+
+          <!-- Trend Locking Mode -->
+          <div class="flex items-center justify-between text-[11px] bg-slate-950 p-1 rounded-lg border border-slate-800">
+            <span class="text-slate-500 px-1 font-bold">Trend:</span>
+            <button onclick="setTrend('${sym}', 'random')"  class="px-1.5 py-0.5 rounded hover:bg-slate-800 text-slate-300 font-medium" id="trend-rnd-${sym}">⚡ Norm</button>
+            <button onclick="setTrend('${sym}', 'bullish')" class="px-1.5 py-0.5 rounded hover:bg-slate-800 text-emerald-400 font-medium" id="trend-bul-${sym}">🚀 Bull</button>
+            <button onclick="setTrend('${sym}', 'bearish')" class="px-1.5 py-0.5 rounded hover:bg-slate-800 text-rose-400 font-medium" id="trend-ber-${sym}">🩸 Bear</button>
+            <button onclick="setTrend('${sym}', 'frozen')"  class="px-1.5 py-0.5 rounded hover:bg-slate-800 text-cyan-400 font-medium" id="trend-frz-${sym}">❄️ Hold</button>
+          </div>
+        </div>
+      `;
+
+      grid.appendChild(card);
+    }
+
+    // ── API Actions ──────────────────────────────────────────────────────────
+
+    async function nudge(symbol, delta, percent) {
+      try {
+        await fetch(`${API_BASE}/api/control/nudge`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ symbol, delta, percent })
+        });
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function setPrice(symbol) {
+      const input = document.getElementById(`target-input-${symbol}`);
+      const val = parseFloat(input.value);
+      if (isNaN(val) || val <= 0) return;
+
+      try {
+        await fetch(`${API_BASE}/api/control/price`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ symbol, price: val })
+        });
+        input.value = '';
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function setTrend(symbol, trend) {
+      try {
+        await fetch(`${API_BASE}/api/control/trend`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ symbol, trend })
+        });
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function bulkNudge(percent) {
+      try {
+        await fetch(`${API_BASE}/api/control/bulk`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ percent })
+        });
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function setSpeed(intervalSec) {
+      try {
+        const res = await fetch(`${API_BASE}/api/speed?interval_sec=${intervalSec}`, { method: 'POST' });
+        const data = await res.json();
+        document.getElementById('speed-badge').textContent = `${data.tick_interval_sec}s (${data.ticks_per_second} tps)`;
+        
+        ['0.05', '0.1', '0.2', '0.5', '1.0'].forEach(s => {
+          const btn = document.getElementById(`spd-${s}`);
+          if (btn) {
+            if (parseFloat(s) === data.tick_interval_sec) {
+              btn.className = "px-2.5 py-1 text-xs rounded-lg bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/30 transition";
+            } else {
+              btn.className = "px-2.5 py-1 text-xs rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 font-medium transition";
+            }
+          }
+        });
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function addStock() {
+      const input = document.getElementById('add-symbol-input');
+      const val = input.value.trim().toUpperCase();
+      if (!val) return;
+
+      try {
+        const res = await fetch(`${API_BASE}/api/subscribe`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ symbol: val })
+        });
+        const data = await res.json();
+        input.value = '';
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function removeStock(symbol) {
+      try {
+        await fetch(`${API_BASE}/api/unsubscribe`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ symbol })
+        });
+        delete stocksState[symbol];
+        const card = document.getElementById(`card-${symbol}`);
+        if (card) card.remove();
+        updateStockCount();
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function updateStockCount() {
+      const count = Object.keys(stocksState).length;
+      document.getElementById('stock-count-badge').textContent = count;
+    }
+
+    // ── Initial Boot ─────────────────────────────────────────────────────────
+    async function loadInitialSubscriptions() {
+      try {
+        const res = await fetch(`${API_BASE}/api/subscriptions`);
+        const data = await res.json();
+        if (data.symbols) {
+          for (const s of data.symbols) {
+            const snapRes = await fetch(`${API_BASE}/api/snapshot/${s}`);
+            const tick = await snapRes.json();
+            handleTickUpdate(tick);
+          }
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initWebSocket();
+      loadInitialSubscriptions();
+    });
+  </script>
+</body>
+</html>

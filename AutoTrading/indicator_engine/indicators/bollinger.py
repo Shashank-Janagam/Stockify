@@ -12,5 +12,9 @@ def calculate_bollinger_bands(close: pd.Series, period: int = 20, std_dev: float
     return pd.DataFrame({
         'upper': upper_band,
         'mid': middle_band,
-        'lower': lower_band
+        'middle': middle_band,
+        'lower': lower_band,
+        'upper_band': upper_band,
+        'middle_band': middle_band,
+        'lower_band': lower_band
     })

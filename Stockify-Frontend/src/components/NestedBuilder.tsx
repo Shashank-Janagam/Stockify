@@ -32,6 +32,36 @@ export const addNodeInTree = (node: any, path: number[], newNode: any): any => {
   return { ...node, conditions: newConditions };
 };
 
+const IndicatorInputs = ({ node, onChange }: { node: any, onChange: (value: any) => void }) => {
+  const kind = node.indicator || 'EMA';
+  const update = (key: string, value: any) => onChange({ ...node, params: { ...node.params, [key]: value } });
+  const periods = kind === 'MACD' ? ['fast', 'slow', 'signal'] :
+    ['Close', 'CLOSE', 'OBI'].includes(kind) ? [] : ['period'];
+  return <>
+    <select className="pb-select" value={kind} onChange={e => {
+      const next = e.target.value;
+      const params = next === 'MACD' ? { fast: 12, slow: 26, signal: 9, column: 'macd' } :
+        next === 'BOLLINGER' ? { period: 20, std_dev: 2, column: 'upper' } :
+        ['Close', 'OBI'].includes(next) ? {} : { period: 14 };
+      onChange({ ...node, indicator: next, params });
+    }}>
+      {['EMA','SMA','RSI','MACD','BOLLINGER','OBI','Close'].map(name => <option key={name} value={name}>{name}</option>)}
+    </select>
+    {periods.map(key => <input key={key} aria-label={key} type="number" min={1} className="pb-input"
+      style={{width:'60px'}} value={node.params?.[key] ?? ''} placeholder={key}
+      onChange={e => update(key, Number(e.target.value))} />)}
+    {kind === 'BOLLINGER' && <input aria-label="std_dev" type="number" min={0.1} step={0.1}
+      className="pb-input" style={{width:'60px'}} value={node.params?.std_dev ?? 2}
+      onChange={e => update('std_dev', Number(e.target.value))} />}
+    {['MACD','BOLLINGER'].includes(kind) && <select aria-label="Indicator component" className="pb-select"
+      value={node.params?.column ?? ''} onChange={e => update('column',e.target.value)}>
+      <option value="" disabled>Select component</option>
+      {(kind === 'MACD' ? ['macd','macd_signal','macd_hist'] : ['upper','mid','middle','lower','upper_band','middle_band','lower_band'])
+        .map(column => <option key={column} value={column}>{column}</option>)}
+    </select>}
+  </>;
+};
+
 export const RecursiveBuilder = ({ dslString, onChange, color }: { dslString: string, onChange: (newDsl: string) => void, color: string }) => {
   let rootNode: any;
   try {
@@ -78,16 +108,11 @@ export const RecursiveBuilder = ({ dslString, onChange, color }: { dslString: st
       const isValNum = typeof node.value === 'number';
       return (
         <div key={path.join('-')} style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', background: 'var(--s-card)', padding: '8px', borderRadius: '6px', border: '1px solid var(--s-border-md)' }}>
-          <select className="pb-select" style={{ padding: '2px 6px' }} value={node.indicator} onChange={e => handleChange(path, n => ({ ...n, indicator: e.target.value }))}>
-            <option value="EMA">EMA</option><option value="SMA">SMA</option><option value="RSI">RSI</option><option value="MACD">MACD</option><option value="BOLLINGER">BOLLINGER</option><option value="OBI">OBI</option><option value="Close">Close</option>
-          </select>
-          
-          {node.indicator !== 'Close' && node.indicator !== 'OBI' && (
-            <input type="number" className="pb-input" style={{ width: '50px', padding: '2px 6px' }} value={node.params?.period || node.params?.fast || 20} onChange={e => handleChange(path, n => ({ ...n, params: { ...n.params, period: Number(e.target.value) } }))} placeholder="Param" />
-          )}
+          <IndicatorInputs node={node} onChange={value => handleChange(path, () => value)} />
 
           <select className="pb-select" style={{ padding: '2px 6px' }} value={node.comparison} onChange={e => handleChange(path, n => ({ ...n, comparison: e.target.value }))}>
             <option value=">">&gt;</option><option value="<">&lt;</option><option value="==">==</option><option value=">=">&gt;=</option><option value="<=">&lt;=</option>
+            <option value="!=">!=</option><option value="crosses_above">Crosses above</option><option value="crosses_below">Crosses below</option>
           </select>
 
           <select className="pb-select" style={{ padding: '2px 6px' }} value={isValNum ? 'Number' : 'Indicator'} onChange={e => handleChange(path, n => ({ ...n, value: e.target.value === 'Number' ? 0 : { indicator: 'EMA', params: { period: 50 } } }))}>
@@ -97,14 +122,8 @@ export const RecursiveBuilder = ({ dslString, onChange, color }: { dslString: st
           {isValNum ? (
             <input type="number" className="pb-input" style={{ width: '60px', padding: '2px 6px' }} value={node.value} onChange={e => handleChange(path, n => ({ ...n, value: Number(e.target.value) }))} />
           ) : (
-            <>
-              <select className="pb-select" style={{ padding: '2px 6px' }} value={node.value?.indicator || 'EMA'} onChange={e => handleChange(path, n => ({ ...n, value: { ...n.value, indicator: e.target.value } }))}>
-                <option value="EMA">EMA</option><option value="SMA">SMA</option><option value="RSI">RSI</option><option value="MACD">MACD</option><option value="BOLLINGER">BOLLINGER</option><option value="OBI">OBI</option><option value="Close">Close</option>
-              </select>
-              {node.value?.indicator !== 'Close' && node.value?.indicator !== 'OBI' && (
-                <input type="number" className="pb-input" style={{ width: '50px', padding: '2px 6px' }} value={node.value?.params?.period || 50} onChange={e => handleChange(path, n => ({ ...n, value: { ...n.value, params: { ...n.value?.params, period: Number(e.target.value) } } }))} placeholder="Param" />
-              )}
-            </>
+            <IndicatorInputs node={node.value ?? {indicator:'EMA',params:{period:50}}}
+              onChange={value => handleChange(path, n => ({...n,value}))} />
           )}
           
           <button className="pb-btn" style={{ padding: '2px 8px', marginLeft: 'auto', background: '#fef2f2', color: '#ef4444' }} onClick={() => handleDelete(path)}>X</button>

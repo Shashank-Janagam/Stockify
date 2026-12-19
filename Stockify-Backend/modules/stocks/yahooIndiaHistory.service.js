@@ -1,4 +1,5 @@
 import YahooFinance from "yahoo-finance2";
+import { mapToYahooSymbol } from "./instrumentResolver.js";
 const yahoo = new YahooFinance({
   suppressNotices: ["yahooSurvey"]
 });
@@ -49,21 +50,8 @@ export function resolveYahooInterval(days, customInterval = null) {
 export async function getYahooIndiaHistory(symbol, days, customInterval = null) {
   if (!symbol) return [];
 
-  // Normalize symbol for Yahoo Finance
-  let targetSymbol = symbol.trim();
-  let s_up = targetSymbol.toUpperCase().replace(".NS", "").replace(".BO", "");
-  
-  if (s_up === "NIFTY 50" || s_up === "NIFTY50" || s_up === "NIFTY" || s_up === "NIFTY_50" || s_up === "NSE" || s_up === "^NSEI") {
-    targetSymbol = "^NSEI";
-  } else if (s_up === "BANKNIFTY" || s_up === "NIFTY BANK" || s_up === "NIFTYBANK" || s_up === "^NSEBANK") {
-    targetSymbol = "^NSEBANK";
-  } else if (s_up === "SENSEX" || s_up === "BSE SENSEX" || s_up === "BSESN" || s_up === "^BSESN") {
-    targetSymbol = "^BSESN";
-  } else if (s_up === "FINNIFTY" || s_up === "NIFTY FIN SERVICE" || s_up === "^CNXFIN") {
-    targetSymbol = "^CNXFIN";
-  } else if (!targetSymbol.startsWith("^") && !targetSymbol.endsWith(".NS") && !targetSymbol.endsWith(".BO")) {
-    targetSymbol = `${targetSymbol}.NS`;
-  }
+  // Normalize symbol for Yahoo Finance (including renamed/demerged aliases)
+  const targetSymbol = mapToYahooSymbol(symbol);
 
   const nowSec = Math.floor(Date.now() / 1000);
   const numDays = typeof days === "number" ? days : (days === "ALL" ? 9999 : Number(days) || 1);
@@ -73,7 +61,8 @@ export async function getYahooIndiaHistory(symbol, days, customInterval = null) 
   if (numDays <= 1) {
     period1 = nowSec - 60 * 60 * 24 * (interval === "5m" ? 7 : 5);
   } else if (numDays <= 7) {
-    period1 = nowSec - 60 * 60 * 24 * 7;
+    // For 1m intraday data, Yahoo has a strict 7-day cap; 6.5 days guarantees we stay within the window
+    period1 = interval === "1m" ? Math.floor(nowSec - 60 * 60 * 24 * 6.5) : nowSec - 60 * 60 * 24 * 7;
   } else if (numDays <= 30) {
     period1 = nowSec - 60 * 60 * 24 * 30;
   } else if (numDays <= 90) {
@@ -95,8 +84,29 @@ export async function getYahooIndiaHistory(symbol, days, customInterval = null) 
       includePrePost: false
     });
   } catch (err) {
+    // If 1m failed with boundary or availability error, fallback to 2m or 5m
+    if (interval === "1m") {
+      try {
+        result = await yahoo.chart(targetSymbol, {
+          period1: Math.floor(nowSec - 60 * 60 * 24 * 6),
+          period2: nowSec,
+          interval: "2m",
+          includePrePost: false
+        });
+      } catch (_) {
+        try {
+          result = await yahoo.chart(targetSymbol, {
+            period1: Math.floor(nowSec - 60 * 60 * 24 * 6),
+            period2: nowSec,
+            interval: "5m",
+            includePrePost: false
+          });
+        } catch (_) {}
+      }
+    }
+
     // If NSE (.NS) failed, attempt BSE (.BO) fallback
-    if (targetSymbol.endsWith(".NS")) {
+    if (!result && targetSymbol.endsWith(".NS")) {
       const bseSymbol = targetSymbol.replace(/\.NS$/, ".BO");
       try {
         result = await yahoo.chart(bseSymbol, {

@@ -1,0 +1,13 @@
+{
+  "success": true,
+  "portfolio_summary": {
+    "tickers": "TCS.NS",
+    "trades": 0,
+    "initial_capital": 100000.0,
+    "final_capital": 0,
+    "total_pnl": -100000.0,
+    "roi": -100.0,
+    "max_drawdown": 0.0
+  },
+  "stock_reports": []
+}

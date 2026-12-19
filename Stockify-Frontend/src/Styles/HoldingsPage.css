@@ -22,7 +22,7 @@
 .hp-page-header {
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 18px;
+  border-radius: 8px;
   padding: 20px 28px;
   margin-bottom: 20px;
   display: flex;
@@ -64,7 +64,7 @@
   gap: 6px;
   margin-bottom: 22px;
   background: #fff;
-  border-radius: 14px;
+  border-radius: 6px;
   padding: 6px;
   box-shadow: 0 1px 4px rgba(0,0,0,0.07);
   width: fit-content;
@@ -75,7 +75,7 @@
   align-items: center;
   gap: 7px;
   padding: 9px 22px;
-  border-radius: 10px;
+  border-radius: 4px;
   border: none;
   background: transparent;
   font-size: 14px;
@@ -102,7 +102,7 @@
 /* ─── Summary card ─── */
 .hp-summary-card {
   background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #0f2847 100%);
-  border-radius: 18px;
+  border-radius: 8px;
   margin-bottom: 20px;
   padding: 28px 32px;
   display: flex;
@@ -128,7 +128,7 @@
 .hp-pos-summary {
   background: #fff;
   border: 1px solid #e2e8f0;
-  border-radius: 18px;
+  border-radius: 8px;
   margin-bottom: 20px;
   padding: 24px 32px;
   display: flex;
@@ -196,7 +196,7 @@
 
 .hp-filter-pill {
   padding: 6px 18px;
-  border-radius: 20px;
+  border-radius: 5px;
   border: 1.5px solid #e2e8f0;
   background: #fff;
   font-size: 12.5px;
@@ -224,7 +224,7 @@
 /* ─── Table card ─── */
 .hp-table-card {
   background: #fff;
-  border-radius: 18px;
+  border-radius: 8px;
   overflow: hidden;
   box-shadow: 0 2px 8px rgba(0,0,0,0.04);
   border: 1px solid #e2e8f0;
@@ -280,7 +280,7 @@
 .hp-company-logo {
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: 5px;
   object-fit: cover;
   border: 1px solid #e2e8f0;
   flex-shrink: 0;
@@ -341,7 +341,7 @@
 .hp-type-badge {
   display: inline-block;
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: 4px;
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.03em;
@@ -358,7 +358,7 @@
   padding: 3px 9px;
   background: #fef3c7;
   border: 1px solid #fbbf24;
-  border-radius: 6px;
+  border-radius: 4px;
   font-size: 11px;
   font-weight: 700;
   color: #78350f;
@@ -367,7 +367,7 @@
 /* ─── Empty state ─── */
 .hp-empty {
   background: #fff;
-  border-radius: 18px;
+  border-radius: 8px;
   border: 1px solid #e2e8f0;
   padding: 64px 24px;
   text-align: center;
@@ -436,7 +436,7 @@
   opacity: 0; pointer-events: none;
   transition: opacity 0.15s ease, transform 0.15s ease, background 0.15s ease;
   transform: translateY(2px);
-  padding: 5px 14px; border-radius: 20px; border: none;
+  padding: 5px 14px; border-radius: 5px; border: none;
   font-size: 12px; font-weight: 700; cursor: pointer; margin-left: 4px;
 }
 .hp-row:hover .h-action-btn { opacity: 1; pointer-events: auto; transform: translateY(0); }
@@ -453,18 +453,18 @@
   to   { opacity: 1; transform: translateY(0); }
 }
 .h-drawer-tabs { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-.h-tab { padding: 6px 20px; border-radius: 20px; border: 1.5px solid #e2e8f0; background: transparent; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s ease; color: #64748b; }
+.h-tab { padding: 6px 20px; border-radius: 5px; border: 1.5px solid #e2e8f0; background: transparent; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s ease; color: #64748b; }
 .h-tab-buy.active  { background: #059669; color: #fff; border-color: #059669; }
 .h-tab-sell.active { background: #ef4444; color: #fff; border-color: #ef4444; }
-.h-drawer-close { margin-left: auto; background: transparent; border: none; color: #94a3b8; font-size: 16px; cursor: pointer; line-height: 1; padding: 4px 8px; border-radius: 8px; transition: background 0.12s; }
+.h-drawer-close { margin-left: auto; background: transparent; border: none; color: #94a3b8; font-size: 16px; cursor: pointer; line-height: 1; padding: 4px 8px; border-radius: 4px; transition: background 0.12s; }
 .h-drawer-close:hover { background: #f1f5f9; color: #374151; }
 .h-drawer-body { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .h-drawer-price { font-size: 13px; color: #64748b; font-variant-numeric: tabular-nums; min-width: 80px; font-weight: 500; }
-.h-drawer-qty { width: 90px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid #e2e8f0; font-size: 14px; font-weight: 600; text-align: center; outline: none; transition: border-color 0.15s; -moz-appearance: textfield; appearance: textfield; }
+.h-drawer-qty { width: 90px; padding: 8px 10px; border-radius: 5px; border: 1.5px solid #e2e8f0; font-size: 14px; font-weight: 600; text-align: center; outline: none; transition: border-color 0.15s; -moz-appearance: textfield; appearance: textfield; }
 .h-drawer-qty::-webkit-outer-spin-button, .h-drawer-qty::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .h-drawer-qty:focus { border-color: #059669; box-shadow: 0 0 0 3px rgba(5,150,105,0.1); }
 .h-drawer-est { font-size: 13px; color: #374151; font-variant-numeric: tabular-nums; min-width: 100px; font-weight: 500; }
-.h-drawer-btn { padding: 8px 24px; border-radius: 10px; border: none; font-size: 14px; font-weight: 700; cursor: pointer; transition: opacity 0.15s, transform 0.12s; display: inline-flex; align-items: center; gap: 6px; }
+.h-drawer-btn { padding: 8px 24px; border-radius: 5px; border: none; font-size: 14px; font-weight: 700; cursor: pointer; transition: opacity 0.15s, transform 0.12s; display: inline-flex; align-items: center; gap: 6px; }
 .h-drawer-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .h-btn-buy { background: #059669; color: #fff; box-shadow: 0 2px 8px rgba(5,150,105,0.3); }
 .h-btn-buy:not(:disabled):hover { opacity: 0.88; transform: translateY(-1px); }

@@ -15,6 +15,11 @@ import { AuthContext } from "../auth/AuthProvider";
 import StockChart from "../components/charts/StockChart";
 import ReplayControls from "../components/stocks/ReplayControls";
 import ReplayHistory from "../components/stocks/ReplayHistory";
+import ReplayTradeWidget from "../components/stocks/ReplayTradeWidget";
+import { Bell, Loader2 } from "lucide-react";
+import { createAegisAlert } from "../utils/alertIntentParser";
+import AegisStockSidebar from "../components/stocks/AegisStockSidebar";
+import aegisLogo from "../assets/logos/aegis.png";
 
 /* =========================
    TYPES
@@ -120,12 +125,16 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
       "^CNXMIDCAP",
       "NIFTY_FIN_SERVICE.NS",
       "NIFTY_MIDCAP_100.NS",
+      "NIFTY_FIN_SERVICE",
+      "NIFTY_MIDCAP_100",
       "NSE",
       "NIFTY",
       "NIFTY50",
       "NIFTY 50",
       "SENSEX",
-      "BANKNIFTY"
+      "BANKNIFTY",
+      "FINNIFTY",
+      "MIDCPNIFTY"
     ].includes(symUpper) || symUpper.startsWith("^");
 
   const isFund =
@@ -172,7 +181,10 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
     d.setDate(d.getDate() - 1);
     // Skip back past weekends
     while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1);
-    return d.toISOString().split("T")[0];
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const dayNum = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${dayNum}`;
   });
   const [simTime, setSimTime] = useState<number | null>(null);
   const [simSpeed, setSimSpeed] = useState(1);
@@ -195,6 +207,56 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
   if (!symbol) {
     return null; // or <Navigate /> or fallback UI
   }
+
+  /* ── Alert input state (inline above OrderPanel with smooth shift) ── */
+  const [showAlertBox, setShowAlertBox] = useState(false);
+  const [showAegisSidebar, setShowAegisSidebar] = useState(false);
+  const [alertPrompt, setAlertPrompt] = useState("");
+  const [alertSubmitting, setAlertSubmitting] = useState(false);
+  const [alertFeedback, setAlertFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  const handleCreateAlert = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = alertPrompt.trim();
+    if (!text) {
+      setAlertFeedback({ type: "error", text: "Please enter your alert prompt." });
+      return;
+    }
+
+    const clean = symbol.toUpperCase().replace(/\.NS$/, "").replace(/\.BO$/, "");
+    setAlertSubmitting(true);
+    setAlertFeedback(null);
+
+    try {
+      // Connect alert prompt directly with Aegis Sentinel and default LLM
+      const result = await createAegisAlert({
+        prompt: text,
+        symbol: clean,
+        currentPrice: price || 1000,
+      });
+
+      if (result.success) {
+        setAlertFeedback({
+          type: "success",
+          text: result.message || `Aegis Sentinel alert active for ${clean}!`,
+        });
+        setAlertPrompt("");
+        setTimeout(() => {
+          setAlertFeedback(null);
+          setShowAlertBox(false);
+        }, 1200);
+      } else {
+        throw new Error(result.message || "Failed to set alert");
+      }
+    } catch (err: any) {
+      setAlertFeedback({
+        type: "error",
+        text: err?.message || "Failed to configure alert. Please try again.",
+      });
+    } finally {
+      setAlertSubmitting(false);
+    }
+  };
 
   const { user } = useContext(AuthContext);
   const [token, setToken] = useState<string | null>(null);
@@ -243,7 +305,10 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
     updateRecent();
   }, [symbol, companyName]);
 
-  const [trades, setTrades] = useState<Trade[]>([]);
+  const [realTrades, setRealTrades] = useState<Trade[]>([]);
+  const [simTrades, setSimTrades] = useState<Trade[]>([]);
+  const [simCash, setSimCash] = useState<number>(100000);
+  const [simHeldQty, setSimHeldQty] = useState<number>(0);
   const [availableQty, setAvailableQty] = useState<number>(0);
   const [intradayQty, setIntradayQty] = useState<number>(0);
   const [deliveryQty, setDeliveryQty] = useState<number>(0);
@@ -264,36 +329,54 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
       });
   }, [symbol, token, refresh]);
 
+  const fetchSimState = () => {
+    if (!simSessionId) return;
+    Promise.all([
+      fetch(`${HOST}/api/simulation/balance?session_id=${simSessionId}`, {
+        method: "GET",
+        credentials: "include",
+        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+      }).then(r => r.ok ? r.json() : null),
+      fetch(`${HOST}/api/simulation/positions?session_id=${simSessionId}`, {
+        method: "GET",
+        credentials: "include",
+        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+      }).then(r => r.ok ? r.json() : []),
+      fetch(`${HOST}/api/simulation/trades/${symbol}?session_id=${simSessionId}`, {
+        method: "GET",
+        credentials: "include",
+        headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+      }).then(r => r.ok ? r.json() : [])
+    ])
+    .then(([balanceData, positionsData, tradesData]) => {
+      if (balanceData && typeof balanceData.cash === "number") {
+        setSimCash(balanceData.cash);
+      }
+      if (Array.isArray(positionsData)) {
+        const filtered = positionsData.filter((p: any) => p.symbol === symbol || p.symbol === symbol + ".NS");
+        const total = filtered.reduce((sum: number, p: any) => sum + (Number(p.quantity) || 0), 0);
+        setSimHeldQty(total);
+      }
+      if (Array.isArray(tradesData)) {
+        setSimTrades(tradesData);
+      }
+    })
+    .catch(err => console.error("Failed to fetch sim state", err));
+  };
+
   useEffect(() => {
     if (!token) return;
     if (simActive && simSessionId) {
-      Promise.all([
-        fetch(`${HOST}/api/simulation/positions?session_id=${simSessionId}`, { method: "GET", credentials: "include" }).then(res => res.json()),
-        fetch(`${HOST}/api/simulation/trades/${symbol}?session_id=${simSessionId}`, { method: "GET", credentials: "include" }).then(res => res.json())
-      ])
-      .then(([positionsData, tradesData]) => {
-        const filtered = positionsData.filter((p: any) => p.symbol === symbol || p.symbol === symbol + ".NS");
-        let total = 0, intra = 0, deliv = 0;
-        filtered.forEach((p: any) => {
-          total += p.quantity;
-          if (p.productType === "Intraday") intra += p.quantity;
-          else deliv += p.quantity;
-        });
-        setTrades(tradesData || []);
-        setAvailableQty(total);
-        setIntradayQty(intra);
-        setDeliveryQty(deliv);
-      })
-      .catch(err => console.error("Failed to fetch sim positions/trades", err));
-    } else {
+      fetchSimState();
+    } else if (!simActive) {
       fetch(`${HOST}/api/sellstock/holding/${symbol}`, {
         method: "GET",
         credentials: "include"
       })
         .then(res => res.json())
         .then(data => {
-          setTrades(data.trades);
-          setAvailableQty(data.totalQuantity);
+          setRealTrades(data.trades || []);
+          setAvailableQty(data.totalQuantity || 0);
           setIntradayQty(data.intradayQuantity || 0);
           setDeliveryQty(data.deliveryQuantity || 0);
         });
@@ -346,7 +429,12 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
       // Mark session as completed when exiting
       if (simSessionId) {
         fetch(`${HOST}/api/replay/sessions/${simSessionId}/complete`, {
-          method: 'POST', credentials: 'include'
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+          }
         }).catch(() => {});
       }
       setSimActive(false);
@@ -354,9 +442,13 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
       setSimTime(null);
       setSimFullData([]);
       setSimSessionId(null);
+      setSimTrades([]);
+      setSimHeldQty(0);
       rerefresh();
     } else {
       setSimActive(true);
+      setSimTrades([]);
+      setSimHeldQty(0);
     }
   };
 
@@ -368,7 +460,10 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
       const sessionRes = await fetch(`${HOST}/api/replay/sessions`, {
         method: 'POST',
         credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+        },
         body: JSON.stringify({
           symbol: symbol.replace('.NS', ''),
           replay_date: simDate,
@@ -378,11 +473,14 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
       });
       const sessionData = await sessionRes.json();
       if (!sessionRes.ok || !sessionData.sessionId) {
-        alert('Failed to create replay session. Please try again.');
+        alert('Failed to create replay session: ' + (sessionData.error || 'Please check your connection and try again.'));
         setLoading(false);
         return;
       }
       setSimSessionId(sessionData.sessionId);
+      setSimCash(Number(sessionData.initialCapital || 100000));
+      setSimHeldQty(0);
+      setSimTrades([]);
 
       // 2. Fetch 1m candles (7 days back), filter by selected date
       const res = await fetch(`${HOST}/api/stocks/${symbol}/history?days=7&interval=1m`);
@@ -407,9 +505,14 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
           setSimActive(false);
           setSimSessionId(null);
         }
+      } else {
+        alert(`No historical market data returned for ${symbol}. Please select another date or stock.`);
+        setSimActive(false);
+        setSimSessionId(null);
       }
     } catch (e) {
       console.error(e);
+      alert('Error starting replay session: ' + (e instanceof Error ? e.message : String(e)));
     } finally {
       setLoading(false);
     }
@@ -459,7 +562,7 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
         }
       })
       .catch(err => console.error("Error fetching profile for header:", err));
-  }, [symbol, timeframe, marketState]); // Added marketState to dependency for safer checks
+  }, [symbol, timeframe]); // ⚠️ Do NOT add marketState here — it causes an infinite re-fetch loop
 
   /* =========================
      1D → SSE (MARKET OPEN)
@@ -547,10 +650,13 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
         console.warn(`[StockPageSSE] 1D history fetch:`, err.message);
       })
       .finally(() => {
+        // Always clear loading after HTTP fetch — don't wait for WebSocket
         if (!isCancelled) setLoading(false);
       });
 
     // 2. Subscribe to WebSocket for real-time live tick updates
+    // For index symbols (^NSEI etc.), the backend sends TICK_PRICE event-driven from Upstox.
+    // For regular stocks it also sends STOCK_UPDATE with candles (handled below).
     subscribe("STOCK_LIVE", { symbol, interval: candleInterval });
 
     return () => {
@@ -564,22 +670,95 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
 
     const symClean = symbol.replace(/\.NS$/, "").toUpperCase();
     const msgSymClean = (lastMessage.symbol || "").replace(/\.NS$/, "").toUpperCase();
-    if (symClean !== msgSymClean) return;
+
+    const isNifty50 = (s: string) => ["^NSEI", "NIFTY", "NIFTY 50", "NIFTY50", "NSE"].includes(s);
+    const isSensex = (s: string) => ["^BSESN", "SENSEX", "BSESN"].includes(s);
+    const isBankNifty = (s: string) => ["^NSEBANK", "BANKNIFTY", "NIFTY BANK", "NSEBANK"].includes(s);
+    const isFinNifty = (s: string) => ["FINNIFTY", "NIFTY_FIN_SERVICE", "^CNXFIN"].includes(s);
+    const isMidcap = (s: string) => ["MIDCPNIFTY", "NIFTY_MIDCAP_100", "^CRSMID", "^CNXMIDCAP"].includes(s);
+
+    const isSymbolMatch =
+      symClean === msgSymClean ||
+      (isIndex && (
+        (isNifty50(symClean) && isNifty50(msgSymClean)) ||
+        (isSensex(symClean) && isSensex(msgSymClean)) ||
+        (isBankNifty(symClean) && isBankNifty(msgSymClean)) ||
+        (isFinNifty(symClean) && isFinNifty(msgSymClean)) ||
+        (isMidcap(symClean) && isMidcap(msgSymClean))
+      ));
+
+    // Handle INDICES_UPDATE broadcast for index pages
+    // lastMessage.data is an ARRAY: [{symbol, label, price, change, percent}, ...]
+    if (lastMessage.type === "INDICES_UPDATE" && isIndex && Array.isArray(lastMessage.data)) {
+      let matchedIndexData: any = null;
+      for (const entry of lastMessage.data) {
+        const entrySym = (entry.symbol || "").replace(/\.NS$/, "").toUpperCase();
+        if (isNifty50(symClean) && isNifty50(entrySym)) { matchedIndexData = entry; break; }
+        if (isSensex(symClean) && isSensex(entrySym)) { matchedIndexData = entry; break; }
+        if (isBankNifty(symClean) && isBankNifty(entrySym)) { matchedIndexData = entry; break; }
+        if (isFinNifty(symClean) && isFinNifty(entrySym)) { matchedIndexData = entry; break; }
+        if (isMidcap(symClean) && isMidcap(entrySym)) { matchedIndexData = entry; break; }
+      }
+
+      if (matchedIndexData && matchedIndexData.price != null) {
+        const { price: newPrice, change: newChange, percent: newPercent, high, low, open, prev_close } = matchedIndexData;
+        setLoading(false);
+        setPrice(newPrice);
+        if (newChange != null) setChange(newChange);
+        if (newPercent != null) setPercent(newPercent);
+        if (prev_close != null) setBaseline((b) => b ?? prev_close);
+
+        setLineData((prev) => {
+          if (!prev || prev.length === 0) return [{ x: Date.now(), y: newPrice }];
+          const updated = [...prev];
+          const lastIdx = updated.length - 1;
+          updated[lastIdx] = { ...updated[lastIdx], y: newPrice };
+          return updated;
+        });
+
+        setQuote((prev) =>
+          prev
+            ? {
+                ...prev,
+                regularMarketPrice: newPrice,
+                regularMarketChange: newChange ?? prev.regularMarketChange,
+                regularMarketChangePercent: newPercent ?? prev.regularMarketChangePercent,
+                regularMarketDayHigh: high ?? prev.regularMarketDayHigh,
+                regularMarketDayLow: low ?? prev.regularMarketDayLow,
+                regularMarketOpen: open ?? prev.regularMarketOpen,
+                regularMarketPreviousClose: prev_close ?? prev.regularMarketPreviousClose,
+              }
+            : {
+                symbol,
+                regularMarketPrice: newPrice,
+                regularMarketChange: newChange ?? 0,
+                regularMarketChangePercent: newPercent ?? 0,
+                regularMarketDayHigh: high ?? newPrice,
+                regularMarketDayLow: low ?? newPrice,
+                regularMarketOpen: open ?? newPrice,
+                regularMarketPreviousClose: prev_close ?? newPrice,
+              }
+        );
+      }
+      return;
+    }
+
+    if (!isSymbolMatch) return;
 
     if (lastMessage.type === "TICK_PRICE") {
-      const { price: newPrice, change: newChange, percent: newPercent, high, low, open } = lastMessage.data || {};
+      const { price: newPrice, change: newChange, percent: newPercent, high, low, open, prev_close } = lastMessage.data || {};
       if (newPrice != null) {
         setLoading(false);
         setPrice(newPrice);
         setLineData((prev) => {
-          if (!prev || prev.length === 0) return prev;
+          if (!prev || prev.length === 0) return [{ x: Date.now(), y: newPrice }];
           const updated = [...prev];
           const lastIdx = updated.length - 1;
           updated[lastIdx] = { ...updated[lastIdx], y: newPrice };
           return updated;
         });
         setData((prev) => {
-          if (!prev || prev.length === 0) return prev;
+          if (!prev || prev.length === 0) return [{ x: Date.now(), o: newPrice, h: newPrice, l: newPrice, c: newPrice }];
           const updated = [...prev];
           const lastIdx = updated.length - 1;
           const lastCandle = updated[lastIdx];
@@ -594,6 +773,9 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
       }
       if (newChange != null) setChange(newChange);
       if (newPercent != null) setPercent(newPercent);
+      if (prev_close != null) {
+        setBaseline((prev) => prev ?? prev_close);
+      }
       if (newPrice != null) {
         setQuote((prev) =>
           prev
@@ -605,8 +787,18 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
                 regularMarketDayHigh: high ?? prev.regularMarketDayHigh,
                 regularMarketDayLow: low ?? prev.regularMarketDayLow,
                 regularMarketOpen: open ?? prev.regularMarketOpen,
+                regularMarketPreviousClose: prev_close ?? prev.regularMarketPreviousClose,
               }
-            : null
+            : {
+                symbol,
+                regularMarketPrice: newPrice,
+                regularMarketChange: newChange ?? 0,
+                regularMarketChangePercent: newPercent ?? 0,
+                regularMarketDayHigh: high ?? newPrice,
+                regularMarketDayLow: low ?? newPrice,
+                regularMarketOpen: open ?? newPrice,
+                regularMarketPreviousClose: prev_close ?? newPrice,
+              }
         );
       }
     } else if (lastMessage.type === "STOCK_UPDATE") {
@@ -828,6 +1020,10 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
           simulatedTime={simTime}
           quote={quote}
           profile={profile}
+          onOpenAlert={() => {
+            setShowAlertBox((prev) => !prev);
+          }}
+          isAlertOpen={showAlertBox}
         />
         {!simActive && (
           <div className="chart-controls">
@@ -884,31 +1080,41 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
 
         {loading && <GraphSkeleton />}
 
-        {!loading && (
-          <div className="main-chart-container" style={{ height: "400px", width: "100%" }}>
-            {chartType === "line" ? (
-              <StockChartIndia
-                lineData={lineData}
-                timeframe={timeframe}
-                referencePrice={baseline}
-                marketState={simActive ? "SIMULATION" : (marketState ?? "")}
-                trades={trades}
-                percent={percent.toString()}
-                pendingSL={pendingSL}
-              />
-            ) : (() => {
-              let fixedRange = undefined;
-              if (timeframe === "1D" || simActive) {
-                const anchorTs = data.length > 0 ? data[data.length - 1].x : Date.now();
-                const d = new Date(anchorTs);
-                const marketOpen = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 9, 15, 0);
-                const marketClose = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 15, 30, 0);
-                fixedRange = { min: marketOpen / 1000, max: Math.max(marketClose, anchorTs) / 1000 };
-              }
-              return <StockChart data={formattedData} fixedXRange={fixedRange} />;
-            })()}
-          </div>
-        )}
+        {!loading && (() => {
+          const replayDisplayTrades = simActive
+            ? simTrades.filter((t: any) => {
+                const rawDate = t.createdAtIST || t.created_at || t.createdAt;
+                const tTime = typeof rawDate === 'number' ? rawDate : new Date(rawDate).getTime();
+                return !simTime || isNaN(tTime) || tTime <= simTime + 30000;
+              })
+            : realTrades;
+
+          return (
+            <div className="main-chart-container" style={{ height: "400px", width: "100%", position: "relative" }}>
+              {chartType === "line" ? (
+                <StockChartIndia
+                  lineData={lineData}
+                  timeframe={timeframe}
+                  referencePrice={baseline}
+                  marketState={simActive ? "SIMULATION" : (marketState ?? "")}
+                  trades={replayDisplayTrades}
+                  percent={percent.toString()}
+                  pendingSL={simActive ? [] : pendingSL}
+                />
+              ) : (() => {
+                let fixedRange = undefined;
+                if (timeframe === "1D" || simActive) {
+                  const anchorTs = data.length > 0 ? data[data.length - 1].x : Date.now();
+                  const d = new Date(anchorTs);
+                  const marketOpen = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 9, 15, 0);
+                  const marketClose = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 15, 30, 0);
+                  fixedRange = { min: marketOpen / 1000, max: Math.max(marketClose, anchorTs) / 1000 };
+                }
+                return <StockChart data={formattedData} fixedXRange={fixedRange} />;
+              })()}
+            </div>
+          );
+        })()}
 
         <div style={{ marginTop: '2px', marginBottom: '8px' }}>
           <ReplayControls
@@ -967,27 +1173,128 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
       </div>
       {!isIndex && (
         <div className="stock-right">
-          <OrderPanel
-            companyName={companyName}
-            symbol={symbol}
-            price={price ?? 0}
-            changePercent={percent}
-            fullExchangeName={quote?.fullExchangeName === "BSE" ? "BSE" : "NSE"}
-            onLoginClick={onLoginClick}
-            trades={trades}
-            availableQty={availableQty}
-            intradayQty={intradayQty}
-            deliveryQty={deliveryQty}
-            refresh={refresh}
-            rerefresh={rerefresh}
-            isSimulation={simActive}
-            simulatedTime={simTime}
-            replaySessionId={simSessionId}
-          />
+          {/* Smooth shifting Inline Alert Component above OrderPanel */}
+          {showAlertBox && (
+            <div className="mm-inline-alert-container">
+              <div className="mm-inline-alert-card">
+                <div className="mm-inline-alert-header">
+                  <div className="mm-inline-alert-title">
+                    <Bell size={14} />
+                    <span>Set Alert</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="mm-inline-alert-close"
+                    onClick={() => setShowAlertBox(false)}
+                    title="Close"
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                <form onSubmit={handleCreateAlert} className="mm-inline-alert-form">
+                  <textarea
+                    rows={2}
+                    value={alertPrompt}
+                    onChange={(e) => setAlertPrompt(e.target.value)}
+                    placeholder="e.g. Alert me if price drops by 5% or rises above ₹2,500"
+                    className="mm-inline-alert-textarea"
+                    autoFocus
+                    disabled={alertSubmitting}
+                  />
+
+                  {alertFeedback && (
+                    <div className={`mm-inline-alert-feedback ${alertFeedback.type}`}>
+                      {alertFeedback.text}
+                    </div>
+                  )}
+
+                  <div className="mm-inline-alert-actions">
+                    <button
+                      type="button"
+                      className="mm-inline-alert-btn-cancel"
+                      onClick={() => setShowAlertBox(false)}
+                      disabled={alertSubmitting}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="mm-inline-alert-btn-submit"
+                      disabled={alertSubmitting || !alertPrompt.trim()}
+                    >
+                      {alertSubmitting ? (
+                        <>
+                          <Loader2 size={13} className="mm-spinner" /> Setting…
+                        </>
+                      ) : (
+                        "Set Alert"
+                      )}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {simActive ? (
+            <ReplayTradeWidget
+              symbol={symbol}
+              companyName={companyName}
+              currentPrice={price ?? 0}
+              simulatedTime={simTime}
+              sessionId={simSessionId}
+              heldQty={simHeldQty}
+              simCash={simCash}
+              token={token}
+              onTradeSuccess={fetchSimState}
+            />
+          ) : (
+            <OrderPanel
+              companyName={companyName}
+              symbol={symbol}
+              price={price ?? 0}
+              changePercent={percent}
+              fullExchangeName={quote?.fullExchangeName === "BSE" ? "BSE" : "NSE"}
+              onLoginClick={onLoginClick}
+              trades={realTrades}
+              availableQty={availableQty}
+              intradayQty={intradayQty}
+              deliveryQty={deliveryQty}
+              refresh={refresh}
+              rerefresh={rerefresh}
+            />
+          )}
           <CompanyNewsPanel symbol={symbol} />
         </div>
       )}
     </div>
+
+    {!showAegisSidebar && (
+      <button
+        type="button"
+        className="aegis-right-edge-tab"
+        onClick={() => setShowAegisSidebar(true)}
+        title={`Open AEGIS for ${symbol.replace(/\.(NS|BO)$/i, "")}`}
+        aria-label="Open AEGIS sidebar"
+      >
+        <img src={aegisLogo} alt="AEGIS" />
+        <span>AEGIS</span>
+      </button>
+    )}
+
+    <AegisStockSidebar
+      isOpen={showAegisSidebar}
+      onClose={() => setShowAegisSidebar(false)}
+      symbol={symbol}
+      companyName={companyName}
+      price={price}
+      change={change}
+      percent={percent}
+      sector={profile?.sector}
+      industry={profile?.industry}
+      onLoginClick={onLoginClick}
+    />
     </>
   );
 }

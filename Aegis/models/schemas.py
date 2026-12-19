@@ -2,7 +2,7 @@
 from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
-AgentName = Literal["portfolio", "market", "research", "strategy", "algo", "execution", "general"]
+AgentName = Literal["portfolio", "market", "research", "strategy", "algo", "execution", "agents", "general"]
 
 
 class ActionRequest(BaseModel):
@@ -18,6 +18,12 @@ class Intent(BaseModel):
     goal: str = Field(description="One-sentence restatement of what the user wants")
     symbols: list[str] = Field(default_factory=list, description="Stock symbols, references resolved")
     timeframe: Optional[str] = None
+    request_text: Optional[str] = Field(default=None, description="Latest user instruction verbatim")
+    historical_period: Optional[str] = Field(default=None, description="Data lookback such as 1mo or 1y. Separate from candle interval.")
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
+    reference: Optional[str] = Field(default=None, description="Unambiguously resolved target of this/it/that")
+    unresolved: list[str] = Field(default_factory=list, description="Missing or ambiguous facts needed to perform the request")
     needs_clarification: bool = False
     clarification_question: Optional[str] = None
     action: Optional[ActionRequest] = None                 # only for agent == "execution"
@@ -26,7 +32,7 @@ class Intent(BaseModel):
 
 class Task(BaseModel):
     id: str
-    agent: Literal["portfolio", "market", "research", "strategy", "algo", "trading"]
+    agent: Literal["portfolio", "market", "research", "strategy", "algo", "trading", "agents"]
     goal: str
     depends_on: list[str] = Field(default_factory=list)
 
