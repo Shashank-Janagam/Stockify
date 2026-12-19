@@ -155,7 +155,8 @@ services:
     restart: unless-stopped
     env_file:
       - ./Stockify-Backend/.env
-      - ./Monitor/.env
+      - path: ./Monitor/.env
+        required: false
     environment:
       - PORT=8001
       - BACKEND_URL=http://backend:4000
