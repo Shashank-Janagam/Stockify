@@ -6,12 +6,19 @@ let producer = null;
 export async function getKafkaProducer(clientId = "stockify-producer") {
   if (!producer) {
     const kafka = getKafkaClient(clientId);
-    producer = kafka.producer({
+    const nextProducer = kafka.producer({
       allowAutoTopicCreation: true,
       transactionTimeout: 30000,
     });
-    await producer.connect();
-    console.log(`[Kafka Producer] ✅ Producer connected.`);
+    try {
+      await nextProducer.connect();
+      producer = nextProducer;
+      console.log(`[Kafka Producer] ✅ Producer connected.`);
+    } catch (err) {
+      await nextProducer.disconnect().catch(() => {});
+      producer = null;
+      throw err;
+    }
   }
   return producer;
 }
