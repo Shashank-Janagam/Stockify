@@ -35,9 +35,41 @@ function formatTwilioWhatsAppNumber(mobile) {
   return `whatsapp:+${digits}`;
 }
 
+// ─── Deduplication Cache (prevents duplicate notifications within 30s) ────
+const recentNotifications = new Map();
+const DEDUP_WINDOW_MS = 30_000;
+
+function isDuplicateNotification(body) {
+  const cat = body.category || body.type || 'REGULAR';
+  const sym = (body.symbol || 'STOCK').replace(/\.NS$/i, '').toUpperCase();
+  const detail = body.reason || body.orderId || `${body.side || ''}_${body.quantity || ''}_${body.PricePerShare || body.price || ''}`;
+  const dest = body.email || body.mobile || body.telegram_chat_id || 'default';
+  const key = `${cat}:${sym}:${detail}:${dest}`;
+
+  const now = Date.now();
+  // Clean expired keys occasionally
+  if (recentNotifications.size > 200) {
+    for (const [k, ts] of recentNotifications.entries()) {
+      if (now - ts > DEDUP_WINDOW_MS) recentNotifications.delete(k);
+    }
+  }
+
+  const lastSent = recentNotifications.get(key);
+  if (lastSent && (now - lastSent) < DEDUP_WINDOW_MS) {
+    return true;
+  }
+  recentNotifications.set(key, now);
+  return false;
+}
+
 // ─── Core processor ─────────────────────────────────────
 async function processNotification(job) {
   const body = job.data;
+
+  if (body && isDuplicateNotification(body)) {
+    console.log(`[Job ${job.id}] Skipping duplicate notification for ${body.symbol} (${body.category || 'REGULAR'}) within 30s window.`);
+    return;
+  }
 
   // Enrich with system defaults if alert was emitted without contact info
   if (!body.mobile && (body.whatsapp_number || process.env.DEFAULT_WHATSAPP_NUMBER || '+919573986621')) {
@@ -54,53 +86,8 @@ async function processNotification(job) {
 
   console.log(`[Job ${job.id}] Processing notification for ${body.name} (${body.symbol}) [Category: ${body.category || 'REGULAR'}]`);
 
-  // ── Generate AI Insight ──────────────────────────────
-  let aiMessage = "Good luck with your paper trading journey! 🚀";
-  if (body.category === 'STOPLOSS') {
-    aiMessage = "Protective stop-loss executed to preserve capital.";
-  } else if (body.category === 'AEGIS') {
-    aiMessage = "Aegis AI successfully executed your algorithmic trade.";
-  } else if (body.status === 'FAILED') {
-    aiMessage = `Order could not be filled: ${body.message || body.error || 'Please check wallet balance'}.`;
-  }
-
-  if (process.env.GROQ_API_KEY && body.status !== 'FAILED') {
-    try {
-      console.log(`[Job ${job.id}] Generating AI insight via Groq...`);
-      const groqRes = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${process.env.GROQ_API_KEY}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          model: 'llama-3.1-8b-instant',
-          temperature: 0.8,
-          messages: [
-            {
-              role: 'system',
-              content: `You are PaperBull AI. Generate a 1-sentence witty or encouraging AI insight about this paper trade. Maximum 15 words. Do not use quotes.`
-            },
-            {
-              role: 'user',
-              content: `${body.category || 'Order'}: ${body.side} ${body.quantity} shares of ${body.symbol} at ₹${body.PricePerShare}`
-            }
-          ]
-        })
-      });
-
-      if (groqRes.ok) {
-        const data = await groqRes.json();
-        aiMessage = data.choices[0].message.content;
-      } else {
-        console.warn(`[Job ${job.id}] Groq failed, using default fallback message.`);
-      }
-    } catch (err) {
-      console.error(`[Job ${job.id}] Groq Error:`, err.message);
-    }
-  }
-
   const symbolClean = (body.symbol || 'STOCK').replace('.NS', '');
+  const formattedPrice = Number(body.PricePerShare || body.price || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 });
   const logoUrl = `https://mystockifyassets.blob.core.windows.net/assets/${symbolClean}.png`;
   const promises = [];
 
@@ -110,7 +97,7 @@ async function processNotification(job) {
       try {
         const toWhatsApp = formatTwilioWhatsAppNumber(body.mobile);
         if (!toWhatsApp) {
-          console.warn(`[Job ${job.id}] ⚠️ Skipping WhatsApp: Missing or invalid mobile number (${body.mobile})`);
+          console.warn(`[Job ${job.id}] Skipping WhatsApp: Missing or invalid mobile number (${body.mobile})`);
           return;
         }
 
@@ -122,19 +109,21 @@ async function processNotification(job) {
           .replace(/{{SIDE}}/g, body.side || 'BUY')
           .replace(/{{STOCK_NAME}}/g, body.stockName || symbolClean)
           .replace(/{{QUANTITY}}/g, body.quantity || 1)
-          .replace(/{{PRICE}}/g, body.PricePerShare || '0.00')
+          .replace(/{{PRICE}}/g, formattedPrice)
           .replace(/{{ORDER_TYPE}}/g, body.order_type || 'MARKET')
           .replace(/{{INVESTMENT}}/g, body.totalValue || '0.00')
-          .replace(/{{WALLET}}/g, Number(body.walletBalance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 }))
-          .replace(/{{AI_MESSAGE}}/g, aiMessage);
+          .replace(/{{WALLET}}/g, Number(body.walletBalance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 }));
 
         if (body.category === 'ALERT' || body.reason) {
-          waText = `🚨 *PaperBull Alert: ${symbolClean}*\n` +
-            `Hello ${body.name || 'Trader'} 👋\n\n` +
-            `*Condition Triggered:*\n` +
-            `• ${body.reason || body.message || 'Price condition satisfied'}\n` +
-            `• Current Price: *₹${body.PricePerShare || '0.00'}*\n\n` +
-            `_Sent via PaperBull Monitor_`;
+          waText = `*PAPERBULL | PRICE ALERT*\n` +
+            `------------------------\n` +
+            `Hello ${body.name || 'Trader'},\n\n` +
+            `*${body.stockName || symbolClean}* (\`${symbolClean}\`)\n` +
+            `Current Price: *₹${formattedPrice}*\n\n` +
+            `*Triggered Condition*\n` +
+            `${body.reason || body.message || 'Price condition satisfied'}\n` +
+            `------------------------\n` +
+            `_PaperBull Live Monitor_`;
         }
 
         const fromNumber = `whatsapp:${process.env.TWILIO_WHATSAPP_FROM.replace(/^whatsapp:/, '')}`;
@@ -162,7 +151,7 @@ async function processNotification(job) {
       }
     })());
   } else {
-    console.warn(`[Job ${job.id}] Skipping WhatsApp: Missing credentials.`);
+    console.warn(`[Job ${job.id}] Skipping WhatsApp: ${body.notify_whatsapp === false ? 'Disabled in user notification settings.' : 'Missing Twilio credentials.'}`);
   }
 
   // ── 2. Telegram ──────────────────────────────────────
@@ -178,19 +167,17 @@ async function processNotification(job) {
           .replace(/{{SIDE}}/g, body.side || 'BUY')
           .replace(/{{STOCK_NAME}}/g, body.stockName || symbolClean)
           .replace(/{{QUANTITY}}/g, body.quantity || 1)
-          .replace(/{{PRICE}}/g, body.PricePerShare || '0.00')
+          .replace(/{{PRICE}}/g, formattedPrice)
           .replace(/{{ORDER_TYPE}}/g, body.order_type || 'MARKET')
           .replace(/{{INVESTMENT}}/g, body.totalValue || '0.00')
-          .replace(/{{WALLET}}/g, Number(body.walletBalance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 }))
-          .replace(/{{AI_MESSAGE}}/g, aiMessage);
+          .replace(/{{WALLET}}/g, Number(body.walletBalance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 }));
 
         if (body.category === 'ALERT' || body.reason) {
-          tgText = `🚨 *PaperBull Alert: ${symbolClean}*\n\n` +
-            `Hello ${body.name || 'Trader'} 👋\n\n` +
-            `*Condition Triggered:*\n` +
-            `• *${body.reason || body.message || 'Price condition satisfied'}*\n` +
-            `• Current Price: *₹${body.PricePerShare || '0.00'}*\n\n` +
-            `_Sent via PaperBull Monitor_`;
+          tgText = `*PaperBull Alert: ${symbolClean}*\n\n` +
+            `Hello ${body.name || 'Trader'},\n\n` +
+            `Condition: ${body.reason || body.message || 'Price condition satisfied'}\n` +
+            `Current Price: ₹${formattedPrice}\n\n` +
+            `Sent via PaperBull Monitor`;
         }
 
         console.log(`[Job ${job.id}] Sending Telegram to ${targetTelegramChatId}...`);
@@ -235,7 +222,7 @@ async function processNotification(job) {
       }
     })());
   } else {
-    console.warn(`[Job ${job.id}] Skipping Telegram: Missing credentials or no Chat ID.`);
+    console.warn(`[Job ${job.id}] Skipping Telegram: ${body.notify_telegram === false ? 'Disabled in user notification settings.' : 'Missing bot token or Telegram Chat ID.'}`);
   }
 
   // ── 3. Email via EmailJS ─────────────────────────────
@@ -254,11 +241,10 @@ async function processNotification(job) {
           .replace(/{{STOCK_NAME}}/g, body.stockName || symbolClean)
           .replace(/{{LOGO_URL}}/g, logoUrl)
           .replace(/{{QUANTITY}}/g, body.quantity || 1)
-          .replace(/{{PRICE}}/g, Number(body.PricePerShare || body.price || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 }))
+          .replace(/{{PRICE}}/g, formattedPrice)
           .replace(/{{ORDER_TYPE}}/g, body.order_type || (isAlert ? 'PRICE ALERT' : 'MARKET'))
           .replace(/{{INVESTMENT}}/g, body.totalValue || '0.00')
           .replace(/{{WALLET}}/g, Number(body.walletBalance || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 }))
-          .replace(/{{AI_MESSAGE}}/g, aiMessage)
           .replace(/{{REASON}}/g, body.reason || body.message || 'Price condition satisfied');
 
         console.log(`[Job ${job.id}] Sending Email (${isAlert ? 'Alert Template' : 'Trade Template'})...`);
@@ -268,7 +254,7 @@ async function processNotification(job) {
           {
             message: emailTemplate,
             to_email: body.email || 'user@example.com',
-            subject: body.subject || (isAlert ? `🚨 PaperBull Alert: ${symbolClean}` : 'PaperBull Trade Notification')
+            subject: body.subject || (isAlert ? `PaperBull Alert: ${symbolClean}` : 'PaperBull Trade Notification')
           },
           {
             publicKey: process.env.EMAILJS_PUBLIC_KEY,

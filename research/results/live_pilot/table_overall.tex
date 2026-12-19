@@ -1,0 +1,13 @@
+\begin{table}[t]
+\centering
+\caption{Overall Experimental Comparison Across Architectures}
+\begin{tabular}{lrrrrrrrrr}
+\hline
+Config & $n$ & Task\% & Num\% & Tool F1 & Halluc\% & Med(ms) & P95(ms) & Tokens & Fail\% \\
+\hline
+Baseline A (Standalone) & 10 & 0.0 & 0.0 & 0.000 & 10.0 & 8872.7 & 21026.5 & 260 & 0.0 \\
+Baseline B (Single-Agent) & 10 & 60.0 & 95.8 & 0.880 & 0.0 & 14384.2 & 25008.9 & 1865 & 0.0 \\
+Config C (AEGIS) & 10 & 60.0 & 75.0 & 0.597 & 0.0 & 25889.6 & 40141.5 & 10508 & 10.0 \\
+\hline
+\end{tabular}
+\end{table}

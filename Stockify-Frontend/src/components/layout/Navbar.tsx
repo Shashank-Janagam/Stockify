@@ -129,9 +129,6 @@ const NavBar = ({ onLoginClick }: NavbarProps) => {
                 <NavLink to="/algo-backtest/studio" className="tab1">
                    Studio
                 </NavLink>
-                <NavLink to="/monitor" className="tab1">
-                  📡 Monitor
-                </NavLink>
               </>
             )}
           </div>

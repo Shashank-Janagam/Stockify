@@ -15,6 +15,7 @@ import PaperBullStudio from "./pages/PaperBullStudio.tsx";
 import { ExploreSSEProvider } from "./context/ExploreSSEContext";
 import { WebSocketProvider } from "./context/WebSocketContext";
 import Portfolio from "./pages/Portfolio.tsx";
+import PortfolioPnLPage from "./pages/PortfolioPnLPage.tsx";
 import SetPassword from "./components/auth/SetPassword.tsx";
 import PrivacyPolicy from "./pages/PrivacyPolicy.tsx";
 import TermsAndConditions from "./pages/TermsAndConditions.tsx";
@@ -23,8 +24,8 @@ import Disclaimer from "./pages/Disclaimer.tsx";
 import CustomerSupport from "./pages/CustomerSupport.tsx";
 import NewsPage from "./pages/NewsPage.tsx";
 import AegisPage from "./pages/AegisPage.tsx";
-import MonitorPage from "./pages/MonitorPage.tsx";
 import MarketMoversPage from "./pages/MarketMoversPage.tsx";
+import AlertsPage from "./pages/AlertsPage.tsx";
 import { PortfolioThemeProvider } from "./context/PortfolioThemeContext";
 
 import { AuthContext } from "./auth/AuthProvider.tsx";
@@ -52,8 +53,9 @@ const RouteTitleManager = () => {
       "/algo-backtest": "PaperBull | Algo Backtest",
       "/algo-backtest/studio": "PaperBull | Strategy Studio",
       "/aegis": "PaperBull | AEGIS — AI Insights",
+      "/portfolio/pnl": "PaperBull | My Portfolio P&L",
       "/live-trading": "PaperBull | Live Trading Room",
-      "/monitor": "PaperBull | Live Monitor",
+      "/alerts": "PaperBull | Active Alerts",
       "/support": "PaperBull | Customer Support",
     };
 
@@ -140,6 +142,14 @@ const App = () => {
                   }
                 />
                 <Route
+                  path="/portfolio/pnl"
+                  element={
+                    <ProtectedRoute>
+                      <PortfolioPnLPage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
                   path="/set-password"
                   element={
                     <ProtectedRoute>
@@ -201,19 +211,19 @@ const App = () => {
                 />
 
                 <Route
-                  path="/monitor"
+                  path="/market-movers"
                   element={
                     <ProtectedRoute>
-                      <MonitorPage />
+                      <MarketMoversPage onLoginClick={() => setShowLogin(true)} />
                     </ProtectedRoute>
                   }
                 />
 
                 <Route
-                  path="/market-movers"
+                  path="/alerts"
                   element={
                     <ProtectedRoute>
-                      <MarketMoversPage onLoginClick={() => setShowLogin(true)} />
+                      <AlertsPage />
                     </ProtectedRoute>
                   }
                 />

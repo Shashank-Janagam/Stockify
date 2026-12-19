@@ -83,16 +83,19 @@
   <section class="max-w-7xl mx-auto w-full px-6 pt-6">
     <div class="bg-slate-900/70 border border-slate-800/80 rounded-2xl p-4 shadow-xl backdrop-blur-sm grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
       
-      <!-- 1. Add / Subscribe Stock Form -->
-      <div class="lg:col-span-5 flex items-center gap-2">
+      <!-- 1. Add / Subscribe Stock Form with Live Search Dropdown -->
+      <div class="lg:col-span-5 flex items-center gap-2 relative">
         <div class="relative flex-1">
           <input
             id="add-symbol-input"
             type="text"
-            placeholder="Search / enter symbol (e.g. TCS, INFY, TATAMOTORS)"
+            autocomplete="off"
+            placeholder="Search / enter symbol (e.g. TCS, INFY, HDFC)"
             class="w-full bg-slate-950 border border-slate-700/80 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 uppercase tracking-wide mono"
+            oninput="searchStocksDropdown(this.value)"
             onkeydown="if(event.key==='Enter') addStock()"
           />
+          <div id="search-dropdown" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-slate-950 border border-slate-700 rounded-xl shadow-2xl z-50 max-h-64 overflow-y-auto divide-y divide-slate-800/80"></div>
         </div>
         <button
           onclick="addStock()"
@@ -135,13 +138,19 @@
 
   <!-- MAIN STOCKS GRID -->
   <main class="max-w-7xl mx-auto w-full px-6 py-6 flex-1">
-    <div class="flex items-center justify-between mb-4">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
       <div class="flex items-center gap-2">
         <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400">Active Simulated Instruments</h2>
         <span class="text-xs text-slate-600">· Real-time tick stream active</span>
       </div>
-      <div class="text-xs text-slate-500 flex items-center gap-2">
-        <span>Click buttons below any stock to pump or dump its price in real-time.</span>
+      <div class="flex items-center gap-3">
+        <input
+          id="filter-cards-input"
+          type="text"
+          placeholder="Filter active cards..."
+          oninput="filterActiveCards(this.value)"
+          class="bg-slate-900 border border-slate-700/80 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 mono w-52"
+        />
       </div>
     </div>
 
@@ -162,6 +171,76 @@
     const API_BASE = window.location.origin;
     let ws = null;
     const stocksState = {}; // symbol -> tick object
+    let searchTimer = null;
+
+    function filterActiveCards(query) {
+      const q = (query || '').trim().toUpperCase();
+      document.querySelectorAll('#stocks-grid > div[id^="card-"]').forEach(card => {
+        const sym = card.id.replace('card-', '').toUpperCase();
+        const text = card.textContent.toUpperCase();
+        card.style.display = (!q || sym.includes(q) || text.includes(q)) ? '' : 'none';
+      });
+    }
+
+    function searchStocksDropdown(query) {
+      filterActiveCards(query);
+      const dd = document.getElementById('search-dropdown');
+      const q = (query || '').trim();
+      if (!q) {
+        dd.classList.add('hidden');
+        dd.innerHTML = '';
+        return;
+      }
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(async () => {
+        try {
+          const res = await fetch(`${API_BASE}/api/search?q=${encodeURIComponent(q)}`);
+          const data = await res.json();
+          const items = data.results || [];
+          if (!items.length) {
+            dd.classList.add('hidden');
+            return;
+          }
+          dd.innerHTML = items.map(item => `
+            <button type="button" onclick="selectSearchStock('${item.symbol}')" class="w-full text-left px-3.5 py-2 hover:bg-slate-900 flex items-center justify-between gap-2 text-xs transition">
+              <div>
+                <span class="font-bold text-white mono">${item.symbol}</span>
+                <span class="text-slate-400 ml-2">${item.name}</span>
+              </div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${item.active ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-300'}">
+                ${item.active ? 'Active' : '+ Add'}
+              </span>
+            </button>
+          `).join('');
+          dd.classList.remove('hidden');
+        } catch (e) {}
+      }, 150);
+    }
+
+    async function selectSearchStock(symbol) {
+      const input = document.getElementById('add-symbol-input');
+      const dd = document.getElementById('search-dropdown');
+      dd.classList.add('hidden');
+      input.value = symbol;
+      filterActiveCards('');
+      if (!stocksState[symbol]) {
+        await fetch(`${API_BASE}/api/subscribe`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ symbol })
+        });
+      }
+      const card = document.getElementById(`card-${symbol}`);
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    document.addEventListener('click', (e) => {
+      const dd = document.getElementById('search-dropdown');
+      const inp = document.getElementById('add-symbol-input');
+      if (dd && inp && !dd.contains(e.target) && e.target !== inp) {
+        dd.classList.add('hidden');
+      }
+    });
 
     // ── WebSocket Live Tick Connection ───────────────────────────────────────
     function initWebSocket() {

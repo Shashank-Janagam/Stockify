@@ -10,6 +10,9 @@ Provides three LangChain tools:
 
 import json
 import os
+from tools.strategy_config import _normalize_yf_ticker, validated_rules as _validated_rules, studio_config as _studio_config
+import re
+from functools import lru_cache
 from typing import Optional
 import requests
 from langchain_core.tools import tool
@@ -26,20 +29,22 @@ def _clean_uid(uid) -> str:
     return "" if s.lower() in ("", "none", "null", "undefined") else s
 
 
+@lru_cache(maxsize=1)
+def _mongo_client():
+    from pymongo import MongoClient
+    return MongoClient(MONGO_URI, serverSelectionTimeoutMS=2500, timeoutMS=4000)
+
+
 def _get_mongo_strategies(uid: str) -> Optional[list]:
     """Query MongoDB directly for the user's saved PaperBull strategies."""
     uid = _clean_uid(uid)
     if not MONGO_URI or not uid:
         return None
     try:
-        from pymongo import MongoClient
-        client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=8000)
-        # Node.js uses client.db() with no name → Atlas default DB is "test"
-        db = client["test"]
-        collection = db["paperbull_strategies"]
-        strategies = list(collection.find({"userId": uid}, {"_id": 0}))
-        client.close()
-        print(f"[Aegis Backtest] MongoDB: found {len(strategies)} strategies for uid='{uid}'")
+        db = _mongo_client().get_default_database(default="test")
+        strategies = list(db["paperbull_strategies"].find({"userId": uid}, {"userId": 0}))
+        for item in strategies:
+            item["_id"] = str(item["_id"])
         return strategies
     except Exception as e:
         print(f"[Aegis Backtest] MongoDB query failed: {e}")
@@ -52,14 +57,13 @@ def _fetch_all_saved_strategies(config: Optional[RunnableConfig]) -> list:
     if config:
         uid = _clean_uid((config.get("configurable") or {}).get("uid"))
 
-    if uid:
-        strategies = _get_mongo_strategies(uid)
-        if strategies:
-            return strategies
+    if not uid:
+        return []
+    strategies = _get_mongo_strategies(uid)
+    if strategies is not None:
+        return strategies
 
-    headers = {"x-bypass-auth": "true", "Content-Type": "application/json"}
-    if uid:
-        headers["x-user-uid"] = uid
+    headers = {"x-bypass-auth": "true", "x-user-uid": uid, "Content-Type": "application/json"}
     try:
         res = requests.get(
             f"{NODE_BACKEND_URL}/api/paperbull/strategies",
@@ -143,7 +147,9 @@ def _resolve_strategy(
         if not isinstance(parsed, dict):
             return None, "Strategy JSON must be a JSON object."
 
-    lookup_name = strategy_name or (parsed.get("name") if parsed else None)
+    if parsed is not None and not strategy_name:
+        return parsed, None
+    lookup_name = strategy_name
     saved = _load_saved_strategy(config, lookup_name) if lookup_name else None
 
     if saved:
@@ -155,8 +161,6 @@ def _resolve_strategy(
         avail_msg = f" Available saved strategies: {', '.join(available)}." if available else " No saved strategies found for this user."
         return None, f"Could not find saved strategy named '{strategy_name}'.{avail_msg}"
 
-    if parsed is not None:
-        return parsed, None
 
     return None, "Please provide either strategy_name or strategy_json."
 
@@ -190,7 +194,7 @@ def _format_report(report: dict, strategy_name: str, strategy: dict) -> str:
 
     tf = strategy.get("timeframe") or strategy.get("interval") or "1D"
     sl_val = strategy.get("stopLossPct") if strategy.get("stopLossPct") is not None else strategy.get("stop_loss_pct")
-    if isinstance(sl_val, (int, float)) and sl_val < 1.0 and sl_val > 0:
+    if "stopLossPct" not in strategy and isinstance(sl_val, (int, float)) and sl_val < 1.0 and sl_val > 0:
         sl_display = f"{sl_val * 100:.1f}%"
     elif sl_val is not None:
         sl_display = f"{sl_val}%"
@@ -259,53 +263,6 @@ def _format_report(report: dict, strategy_name: str, strategy: dict) -> str:
     return "\n".join(lines)
 
 
-_YF_INDEX_ALIASES = {
-    "^NSEI": "^NSEI",
-    "NIFTY": "^NSEI",
-    "NIFTY 50": "^NSEI",
-    "NIFTY50": "^NSEI",
-    "NIFTY_50": "^NSEI",
-    "NSE": "^NSEI",
-    "^NSEBANK": "^NSEBANK",
-    "BANKNIFTY": "^NSEBANK",
-    "BANK NIFTY": "^NSEBANK",
-    "NIFTY BANK": "^NSEBANK",
-    "NIFTY_BANK": "^NSEBANK",
-    "^BSESN": "^BSESN",
-    "SENSEX": "^BSESN",
-    "BSE SENSEX": "^BSESN",
-    "BSESN": "^BSESN",
-    "^CNXFIN": "^CNXFIN",
-    "FINNIFTY": "^CNXFIN",
-    "NIFTY FIN SERVICE": "^CNXFIN",
-    "NIFTY_FIN_SERVICE": "^CNXFIN",
-    "^CNXIT": "^CNXIT",
-    "NIFTY IT": "^CNXIT",
-    "NIFTY_IT": "^CNXIT",
-    "NIFTYIT": "^CNXIT",
-    "CNXIT": "^CNXIT",
-    "MIDCPNIFTY": "NIFTY_MIDCAP_100.NS",
-    "NIFTY MIDCAP 100": "NIFTY_MIDCAP_100.NS",
-    "NIFTY_MIDCAP_100": "NIFTY_MIDCAP_100.NS",
-    "ZOMATO": "ETERNAL.NS",
-    "ZOMOTO": "ETERNAL.NS",
-    "TATAMOTORS": "TMPV.NS",
-}
-
-
-def _normalize_yf_ticker(sym: str) -> str:
-    """Normalize a single symbol/index to the exact Yahoo Finance ticker Studio uses."""
-    raw = str(sym).strip().upper()
-    if not raw:
-        return ""
-    clean = raw[:-3] if raw.endswith((".NS", ".BO")) else raw
-    if clean in _YF_INDEX_ALIASES:
-        return _YF_INDEX_ALIASES[clean]
-    if raw.startswith("^") or raw.endswith((".NS", ".BO")):
-        return raw
-    return f"{raw}.NS"
-
-
 def _parse_condition_block(raw, default_op: str = "AND") -> dict:
     if raw is None:
         return {"operator": default_op, "conditions": []}
@@ -334,7 +291,7 @@ The JSON must have this EXACT structure:
   "timeframe": "1D",
   "startDate": "YYYY-MM-DD",
   "endDate": "YYYY-MM-DD",
-  "stop_loss_pct": 0,
+  "stopLossPct": 0,
   "stop_loss_type": "none",
   "buy_strategy": {
     "operator": "AND",
@@ -352,22 +309,26 @@ The JSON must have this EXACT structure:
 
 Rules:
 - Valid indicators: RSI, EMA, SMA, MACD, BOLLINGER, CLOSE
-- Valid comparisons: >, <, >=, <=, ==, !=
+- Valid comparisons: >, <, >=, <=, ==, !=, crosses_above, crosses_below.
+- A crossover requires the previous bar; never replace it with > or <.
+- MACD params require column: macd, macd_signal or macd_hist. Bollinger requires column: upper, mid or lower.
+- Preserve requested periods and ask for clarification if the output component is unspecified.
+- Express stop loss in percentage points using stopLossPct (0.5 means half a percent).
 - For indicator vs indicator: use {"indicator": "EMA", "params": {"period": 9}} as the value
 - For Indian stocks without exchange suffix, append .NS (e.g. INFY -> INFY.NS)
-- If tickers are not specified, use ["RELIANCE.NS"]
+- If no ticker is specified, return an empty tickers list and do not invent a stock.
+- Use timeframe 1m, 5m, 15m, 1h, 1D or 1W.
 - If timeframe is not specified, use "1D"
 - If dates are not specified: endDate = today, startDate = 1 year ago
 - If capital is not specified, use 100000
-- If stop loss is not specified, use stop_loss_pct=0 and stop_loss_type="none"
+- If stop loss is not specified, use stopLossPct=0 and stop_loss_type="none"
 - Default startDate to 1 year ago from today if not given
 - NEVER use "value": "price" — always use {"indicator": "CLOSE"} for price comparisons
 """
 
-def _nl_to_dsl(description: str) -> tuple[dict | None, str | None]:
+def _nl_to_dsl(description: str, model=None) -> tuple[dict | None, str | None]:
     """Parse a natural language strategy description into a PaperBull DSL JSON dict.
     Returns (strategy_dict, None) on success, or (None, error_str) on failure.
-    Uses Gemini LLM once — deterministically structured output, no hallucinated numbers.
     """
     from datetime import date
     today = date.today().strftime("%Y-%m-%d")
@@ -380,14 +341,9 @@ Parse this trading strategy into the JSON format:
 {description}"""
 
     try:
-        from langchain_google_genai import ChatGoogleGenerativeAI
+        from models.llm_factory import get_llm
         from langchain_core.messages import HumanMessage, SystemMessage
-
-        parser_llm = ChatGoogleGenerativeAI(
-            model="gemini-2.0-flash-lite",
-            temperature=0.0,
-            api_key=os.getenv("GEMINI_API_KEY"),
-        )
+        parser_llm = get_llm(temperature=0, model=model)
         response = parser_llm.invoke([
             SystemMessage(content=NL_TO_DSL_SYSTEM),
             HumanMessage(content=prompt),
@@ -412,17 +368,18 @@ Parse this trading strategy into the JSON format:
         if not isinstance(strategy, dict):
             return None, "NL parser returned non-dict JSON"
 
-        # Validate essential fields exist
-        if "buy_strategy" not in strategy or "sell_strategy" not in strategy:
-            return None, "NL parser output missing buy_strategy or sell_strategy"
-
-        print(f"[NL→DSL] Parsed: {json.dumps(strategy, indent=2)[:500]}")
+        for side in ("buy", "sell"):
+            strategy[side + "_strategy"] = _validated_rules(
+                strategy.get(side + "Dsl") or strategy.get(side + "_strategy"))
+            strategy.pop(side + "Dsl", None)
         return strategy, None
 
-    except json.JSONDecodeError as e:
-        return None, f"NL parser produced invalid JSON: {e} | raw={raw[:300]}"
-    except Exception as e:
-        return None, f"NL→DSL parser failed: {e}"
+    except json.JSONDecodeError:
+        return None, "Invalid strategy JSON. Please retry."
+    except ValueError as e:
+        return None, str(e)
+    except Exception:
+        return None, "Strategy generation failed. Check model availability and retry."
 
 
 def _run_backtest(strategy: dict, period: str, interval: str | None) -> tuple[dict | None, str | None]:
@@ -515,10 +472,12 @@ def _run_backtest(strategy: dict, period: str, interval: str | None) -> tuple[di
         sl_val = strategy.get("stop_loss", 0.0)
     try:
         sl_pct = float(sl_val)
-        if sl_pct >= 1.0:
+        if strategy.get("stopLossPct") is not None:
             sl_pct = sl_pct / 100.0
     except (ValueError, TypeError):
-        sl_pct = 0.0
+        return None, "Invalid stop-loss amount"
+    if not __import__("math").isfinite(sl_pct) or not 0 <= sl_pct <= 1:
+        return None, "stop_loss_pct must be a fraction; stopLossPct uses percentage points"
 
     sl_type = str(
         strategy.get("stop_loss_type")
@@ -619,7 +578,6 @@ def _refine_strategy(strategy: dict, report: dict, failures: list[str]) -> dict 
     Ask Gemini to revise the strategy based on what the backtest revealed.
     Returns a new strategy dict, or None if the LLM call fails.
     """
-    from langchain_google_genai import ChatGoogleGenerativeAI
     from langchain_core.messages import HumanMessage
 
     summary = report.get("portfolio_summary", {})
@@ -656,11 +614,8 @@ Keep the same symbol, timeframe, and overall schema. Only change indicator param
 IMPORTANT: NEVER use `"value": "price"`. If comparing to price, use `"value": {{"indicator": "Close"}}`."""
 
     try:
-        refinement_llm = ChatGoogleGenerativeAI(
-            model="gemini-3.1-flash-lite",
-            temperature=0.4,
-            api_key=os.getenv("GEMINI_API_KEY"),
-        )
+        from models.llm_factory import get_llm
+        refinement_llm = get_llm(model="gemini-3.1-flash-lite", temperature=0.4)
         response = refinement_llm.invoke([HumanMessage(content=prompt)])
 
         # Gemini may return content as a list of blocks or a plain string
@@ -707,7 +662,7 @@ def submit_strategy_for_backtest(
     config: RunnableConfig,
     strategy_json: Optional[str] = None,
     strategy_name: Optional[str] = None,
-    period: str = "1y",
+    period: Optional[str] = None,
     interval: str = None,
 ) -> str:
     """
@@ -719,7 +674,7 @@ def submit_strategy_for_backtest(
     Args:
         strategy_json: The complete Aegis strategy specification as a JSON string.
         strategy_name: Name of a saved PaperBull Studio strategy to load directly with all its saved parameters.
-        period:        Historical lookback period (default '1y') when strategy has no startDate/endDate.
+        period:        Explicit historical lookback (such as 1mo or 1y). Overrides saved dates for this run.
         interval:      Candle interval (optional). Saved strategy timeframe takes precedence if present.
 
     Returns:
@@ -729,7 +684,15 @@ def submit_strategy_for_backtest(
     if err:
         return f"[BacktestError] {err}"
 
-    report, error = _run_backtest(strategy, period, interval)
+    if period:
+        from tools.request_period import apply_period, period_in
+        duration = period.replace("1m", "1mo") if period == "1m" else period
+        if not period_in(duration):
+            return "[BacktestError] Specify a supported data duration such as 1mo or 1y."
+        strategy = apply_period(strategy, duration)
+    if interval:
+        strategy = {**strategy, "timeframe": interval}
+    report, error = _run_backtest(strategy, period or "1y", interval)
     if error:
         return f"[BacktestError] {error}"
 
@@ -916,51 +879,60 @@ def prepare_strategy_draft(
     Returns:
         A `strategy_draft` JSON block for the UI component followed by a concise 1-sentence summary.
     """
-    strategy = None
-    if strategy_name:
-        strategy = _load_saved_strategy(config, strategy_name)
+    editing = bool(strategy_name or re.search(r"^(?:please\s+)?(?:edit|modify|update|change|tweak)\b",
+                                               description.strip(), re.I))
+    existing = None
+    if editing:
+        target = _norm_name(strategy_name or description)
+        candidates = []
+        for item in _fetch_all_saved_strategies(config):
+            key = _norm_name(item.get("name"))
+            if key and (key == target if strategy_name else re.search(r"(?<!\w)" + re.escape(key) + r"(?!\w)", target)):
+                candidates.append(item)
+        if len(candidates) != 1:
+            return "Please specify one exact saved strategy name to edit."
+        existing = candidates[0]
 
-    if strategy is None:
-        matched = find_matching_saved_strategy_name(config, description)
-        if matched and any(kw in description.lower() for kw in ("edit", "modify", "update", "change", "tweak")):
-            strategy = _load_saved_strategy(config, matched)
+    try:
+        model = (config.get("configurable") or {}).get("model")
+        if existing:
+            base = _studio_config(existing)
+            from tools.request_period import apply_period
+            changed_period = apply_period(base, description)
+            if changed_period != base:
+                base = changed_period
+            remaining = description.lower().replace(existing["name"].lower(), "")
+            if re.search(r"\b(to|with|set|add|remove|replace|increase|decrease|use)\b|\d", remaining):
+                prompt = ("Edit the following strategy. Preserve all unspecified values, including name, "
+                          "dates, tickers, timeframe and risk settings. Return complete rules.\n"
+                          + json.dumps(base) + "\nRequested edits: " + description)
+                updated, err = _nl_to_dsl(prompt, model)
+                if err:
+                    return "Strategy edit failed: " + err
+                for key in ("startTime", "endTime"):
+                    updated.setdefault(key, base[key])
+                strategy = _studio_config(updated)
+                if changed_period != _studio_config(existing):
+                    strategy = apply_period(strategy, description)
+                    # A historical duration edit cannot silently change candle size.
+                    if not re.search(r"\b(candle|timeframe|interval)\b", description, re.I):
+                        strategy["timeframe"] = base["timeframe"]
+            else:
+                strategy = base
+        else:
+            generated, err = _nl_to_dsl(description, model)
+            if err:
+                return "Strategy generation failed: " + err
+            strategy = _studio_config(generated)
+    except (ValueError, TypeError) as exc:
+        return f"Strategy validation failed: {exc}"
 
-    if strategy is None:
-        strategy, err = _nl_to_dsl(description)
-        if err:
-            return f"[BacktestError] {err}"
-
-    s_name = strategy.get("name") or strategy_name or "Custom Strategy"
-    raw_tickers = strategy.get("tickers") or strategy.get("symbol") or ["RELIANCE.NS"]
-    if isinstance(raw_tickers, str):
-        tickers = [t.strip() for t in raw_tickers.split(",") if t.strip()]
-    else:
-        tickers = list(raw_tickers)
-
-    tf = strategy.get("timeframe") or "1D"
-    cap = strategy.get("capital") or strategy.get("initial_capital") or 100000
-    buy_dsl = strategy.get("buyDsl") or strategy.get("buy_strategy") or {}
-    sell_dsl = strategy.get("sellDsl") or strategy.get("sell_strategy") or {}
-    sl_pct = strategy.get("stopLossPct") if strategy.get("stopLossPct") is not None else strategy.get("stop_loss_pct", 0)
-    sl_type = strategy.get("stopLossType") or strategy.get("stop_loss_type") or "none"
-
-    ui_payload = {
-        "status": "strategy_draft",
-        "name": s_name,
-        "symbol": ", ".join(tickers),
-        "config": {
-            "name": s_name,
-            "tickers": tickers,
-            "capital": cap,
-            "timeframe": tf,
-            "startDate": strategy.get("startDate") or strategy.get("start_date") or "",
-            "endDate": strategy.get("endDate") or strategy.get("end_date") or "",
-            "stopLossPct": sl_pct,
-            "stopLossType": sl_type,
-            "buyDsl": buy_dsl,
-            "sellDsl": sell_dsl,
-        },
-    }
+    s_name, tickers = strategy["name"], strategy["tickers"]
+    tf, cap = strategy["timeframe"], strategy["capital"]
+    ui_payload = {"status": "strategy_draft", "name": s_name, "symbol": ", ".join(tickers),
+                  "config": strategy}
+    if existing:
+        ui_payload["strategyId"] = str(existing["_id"])
 
     sentenced_summary = (
         f"Prepared the **{s_name}** strategy draft for {', '.join(tickers)} ({tf} timeframe, Rs.{float(cap):,.0f} capital); "
@@ -1005,32 +977,23 @@ def save_strategy(
         except Exception as e:
             return json.dumps({"error": f"Invalid strategy JSON: {e}"})
     elif description:
-        strategy = _nl_to_dsl(description, ticker=ticker)
+        strategy, error = _nl_to_dsl(description + (f" Ticker: {ticker}" if ticker else ""),
+                                     (config.get("configurable") or {}).get("model"))
+        if error:
+            return json.dumps({"error": error})
 
     if not isinstance(strategy, dict):
         return json.dumps({"error": "Provide either strategy_json or description to save a strategy."})
 
-    raw_tickers = strategy.get("tickers") or ([strategy["ticker"]] if strategy.get("ticker") else ([_normalize_yf_ticker(ticker)] if ticker else ["RELIANCE.NS"]))
-    tickers = [_normalize_yf_ticker(t) for t in (raw_tickers if isinstance(raw_tickers, list) else [raw_tickers]) if str(t).strip()]
-    buy_dsl = strategy.get("buyDsl") or strategy.get("buy_strategy") or {}
-    sell_dsl = strategy.get("sellDsl") or strategy.get("sell_strategy") or {}
-    raw_sl = strategy.get("stopLossPct") if strategy.get("stopLossPct") is not None else strategy.get("stop_loss_pct", 5)
-    sl_pct = round(float(raw_sl) * 100, 2) if float(raw_sl) <= 1 else float(raw_sl)
-
-    payload = {
-        "name": name.strip(),
-        "buyDsl": buy_dsl if isinstance(buy_dsl, str) else json.dumps(buy_dsl),
-        "sellDsl": sell_dsl if isinstance(sell_dsl, str) else json.dumps(sell_dsl),
-        "capital": float(strategy.get("capital") or strategy.get("initial_capital") or 100000),
-        "tickers": tickers,
-        "timeframe": strategy.get("timeframe") or "1D",
-        "startDate": strategy.get("startDate") or strategy.get("start_date") or "2025-01-01",
-        "startTime": strategy.get("startTime") or "09:15",
-        "endDate": strategy.get("endDate") or strategy.get("end_date") or "2026-01-01",
-        "endTime": strategy.get("endTime") or "15:30",
-        "stopLossPct": sl_pct,
-        "stopLossType": strategy.get("stopLossType") or strategy.get("stop_loss_type") or "fixed",
-    }
+    try:
+        payload = _studio_config(strategy, ticker)
+        payload["name"] = name.strip()
+        if not payload["name"]:
+            raise ValueError("Strategy name required")
+        for key in ("buyDsl", "sellDsl"):
+            payload[key] = json.dumps(payload[key])
+    except (ValueError, TypeError) as exc:
+        return json.dumps({"error": str(exc)})
 
     try:
         res = requests.post(
@@ -1039,9 +1002,10 @@ def save_strategy(
             headers={"x-user-uid": uid, "x-bypass-auth": "true", "Content-Type": "application/json"},
             timeout=10,
         )
-        if res.status_code in (200, 201):
-            return json.dumps({"success": True, "message": f"Strategy '{payload['name']}' saved to PaperBull Studio.", "data": res.json()})
-        return json.dumps({"error": res.text})
-    except Exception as e:
-        return json.dumps({"error": str(e)})
+        result = res.json()
+        if res.status_code in (200, 201) and result.get("success") is True and result.get("id"):
+            return json.dumps({"success": True, "message": f"Strategy '{payload['name']}' saved to PaperBull Studio.", "data": result})
+        return json.dumps({"error": result.get("message") or "Strategy save was not confirmed."})
+    except (requests.RequestException, ValueError, AttributeError):
+        return json.dumps({"error": "Save status unknown. Check Studio before retrying."})
 

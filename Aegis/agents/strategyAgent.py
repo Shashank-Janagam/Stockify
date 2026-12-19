@@ -35,11 +35,12 @@ A strategy JSON must include:
 - `capital`: Starting capital (e.g. 100000)
 - `buy_strategy` (or `buyDsl` / `entry_conditions`): A dict with `operator` ("AND"/"OR") and a list of `conditions`
 - `sell_strategy` (or `sellDsl` / `exit_conditions`): A dict with `operator` ("AND"/"OR") and a list of `conditions`
-Each condition in the list must be a dict. 
+Each condition must be a dict. Crossovers use crosses_above/crosses_below with the
+current and previous bar. MACD and Bollinger require an explicit params.column.
 For comparing to a number: `{"indicator": "RSI", "params": {"period": 14}, "comparison": ">", "value": 65}` 
 For comparing to another indicator (e.g., EMA crossover): `{"indicator": "EMA", "params": {"period": 9}, "comparison": ">", "value": {"indicator": "EMA", "params": {"period": 21}}}`
 (Valid indicators: Close, EMA, SMA, RSI, MACD, BOLLINGER. Valid comparisons: >, <, ==, >=, <=)
-- `stop_loss_pct` or `stopLossPct`: (e.g. 0.05 or 5.0 for 5%, or 0 for none)
+- `stopLossPct`: use percentage points (5 for 5%, 0.5 for 0.5%, 0 for none)
 - `stop_loss_type` or `stopLossType`: "none", "fixed", or "trailing"
 - `timeframe`: e.g. "1D", "1h", "15m", "5m", "1m", "1W"
 - `startDate` / `endDate` (optional): "YYYY-MM-DD"
@@ -52,7 +53,7 @@ For comparing to another indicator (e.g., EMA crossover): `{"indicator": "EMA", 
 - `get_technicals`: Fetches live technical indicator values (RSI, EMA, SMA, MACD, BOLLINGER) directly from the AutoTrading engine's `/indicator` endpoint.
 
 ## Rules
-1. ALWAYS call one of the tools (`submit_strategy_for_backtest`, `run_adhoc_backtest`, `prepare_strategy_draft`, `backtest_and_refine`, or `get_technicals`) as your VERY FIRST action. NEVER reply without calling a tool first.
+1. Call the appropriate tool first. Only call `save_strategy` when the user explicitly requests a save and the complete strategy is available. Never claim a draft or a failed request was saved.
 2. **Create / Build / Edit Strategy**: Whenever the user asks to **create**, **build**, **design**, **draft**, or **edit/modify** a strategy (without asking to backtest it), call `prepare_strategy_draft(description="<user's full request>")` and return its output verbatim.
 3. **Saved Strategies Backtest**: Whenever the user asks to backtest or test a saved strategy by name (e.g. "Bank and IT"), pass `strategy_name="<exact name>"` directly to `submit_strategy_for_backtest` WITHOUT passing `strategy_json` so all saved parameters are loaded from MongoDB and match PaperBull Studio 1:1.
 4. **Ad-hoc / Custom Natural Language Backtest**: Whenever the user describes custom buy/sell conditions to backtest in plain English (e.g., "backtest buying when RSI < 30 and selling when RSI > 70 on RELIANCE"), call `run_adhoc_backtest(description="<user's full request>")`.

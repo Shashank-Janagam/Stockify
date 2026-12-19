@@ -30,7 +30,7 @@
   min-height: 480px;
   height: auto;
   max-height: calc(100vh - 40px);
-  border-radius: 20px;
+  border-radius: 8px;
   overflow: hidden;
   box-shadow:
     0 40px 100px rgba(0,0,0,0.35),
@@ -96,7 +96,7 @@
   width: 40px;
   height: 40px;
   background: linear-gradient(135deg, #10b981, #059669);
-  border-radius: 12px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -162,7 +162,7 @@
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  border-radius: 10px;
+  border-radius: 5px;
   font-size: 12px;
   font-weight: 600;
   background: rgba(255,255,255,0.06);
@@ -302,7 +302,7 @@
 .wtm-close-btn {
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: 4px;
   border: none;
   background: #f1f5f9;
   color: #64748b;
@@ -446,7 +446,7 @@
 /* AI advice */
 .wtm-advice {
   width: 100%;
-  border-radius: 12px;
+  border-radius: 6px;
   padding: 12px 14px;
   margin-bottom: 18px;
   display: flex;
@@ -472,7 +472,7 @@
 .wtm-btn {
   flex: 1;
   padding: 12px 16px;
-  border-radius: 11px;
+  border-radius: 6px;
   border: none;
   font-size: 14px;
   font-weight: 700;
@@ -535,7 +535,7 @@
     max-width: 400px;
     height: auto;
     max-height: calc(100vh - 24px);
-    border-radius: 20px 20px 16px 16px;
+    border-radius: 8px;
   }
 
   .wtm-left {

@@ -28,9 +28,11 @@ Rules:
 2. For performance/day/work reviews ("how is my work today", "how did I do today", "my progress", "portfolio summary"):
    - Assign a task to 'portfolio' with goal: "Retrieve current portfolio live stats, cash balance, current holdings, and today's P&L / day change."
    - If the user specifically asks about trades or orders placed today, also assign a task to 'trading' with goal: "Fetch today's executed orders and transaction history."
-3. For fund, deposit, or transaction inquiries ("funds not showing", "check deposit status", "transactions", "bank transfer", "wallet logs"):
+"""
+FUND_RULE = """3. For fund, deposit, or transaction inquiries ("funds not showing", "check deposit status", "transactions", "bank transfer", "wallet logs"):
    - Assign a task to 'portfolio' with goal: "Inspect user's current cash balance, wallet transactions (get_user_transactions), and online payment orders (get_payment_orders) to determine fund and deposit status."
-4. For stock monitoring, price alerts, or portfolio protection ("monitor my holdings for a 5% drop", "alert me if TCS drops below 3500", "watch Bank Nifty", "delete alert"):
+"""
+PLANNER_PROMPT += FUND_RULE + """4. For stock monitoring, price alerts, or portfolio protection ("monitor my holdings for a 5% drop", "alert me if TCS drops below 3500", "watch Bank Nifty", "delete alert"):
    - For holdings / portfolio / watchlist bulk monitoring: assign a task to 'portfolio' with goal: "Activate bulk monitoring for the specified basket using create_bulk_monitor."
    - For single stock or index alerts: assign a task to 'trading' (or 'portfolio') with goal: "Set up real-time price or indicator watcher using create_stock_alert or create_bulk_monitor."
    - For listing or deleting alerts: assign a task to 'portfolio' or 'trading' with goal: "List or delete active monitors using list_active_monitors or delete_monitor."
@@ -52,12 +54,19 @@ Input: A JSON representation of the parsed user Intent.
 Output: A structured Plan object containing the tasks.
 """
 
-def generate_plan(intent: Intent, model: str = None) -> Plan:
+def generate_plan(intent: Intent, model: str = None, *, adaptive=False) -> Plan:
     """
     Generates an execution plan of tasks based on the parsed Intent using the selected model.
     Strictly uses the selected model with zero rerouting to alternate models.
     """
-    system_msg = SystemMessage(content=PLANNER_PROMPT)
+    prompt = PLANNER_PROMPT
+    if adaptive:
+        prompt = prompt.replace(FUND_RULE, """3. Preserve the exact requested period, measures and scope.
+   Use get_user_transactions for wallet history, get_user_balance for cash and get_payment_orders
+   only for explicit gateway or missing deposit investigations. Request only relevant tools.
+   Never fetch other customers' data or assume that peer benchmarks exist.
+""")
+    system_msg = SystemMessage(content=prompt)
     intent_msg = HumanMessage(content=f"User Intent:\n{intent.model_dump_json(indent=2)}")
     
     try:

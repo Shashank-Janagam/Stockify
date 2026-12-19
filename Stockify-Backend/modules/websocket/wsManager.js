@@ -5,7 +5,8 @@ import { getYahooIndiaHistory } from "../stocks/yahooIndiaHistory.service.js";
 import { getYahooIndiaQuote } from "../stocks/yahooIndiaQuote.service.js";
 import { getDb } from "../../db/mongo.js";
 import { db } from "../../db/sql.js";
-import { getNSETopGainers, getNSETopLosers, NIFTY_100_SYMBOLS } from "../stocks/multiCurrentMovers.js";
+import { getNSETopGainers, getNSETopLosers, NIFTY_100_SYMBOLS, getMoverScore, seedLeaderboard } from "../stocks/multiCurrentMovers.js";
+import { resolveToCleanSymbol, resolveCompanyName, isInstrumentKey } from "../stocks/instrumentResolver.js";
 import { upstoxFeedService } from "./upstoxFeed.service.js";
 import Redis from "ioredis";
 
@@ -47,6 +48,7 @@ export  class WebSocketManager {
     try {
       this.redisSub = new Redis(process.env.REDIS_URL);
       this.redisSub.subscribe("ORDER_EXECUTED");
+      this.redisSub.subscribe("ORDER_FAILED");
       this.redisSub.subscribe("IN_APP_ALERT");
       this.redisSub.subscribe("ALERT_TRIGGERED");
       this.redisSub.on("message", (channel, message) => {
@@ -74,6 +76,28 @@ export  class WebSocketManager {
                     status: "EXECUTED"
                   }));
                 }
+              }
+            });
+          } catch (err) {}
+        } else if (channel === "ORDER_FAILED") {
+          try {
+            const data = JSON.parse(message);
+            const { userId, userUid, symbol, side, orderId, quantity, error, message: failMessage } = data;
+            this.clients.forEach((client, ws) => {
+              const matchesUser =
+                (userId != null && (String(client.sqlUserId) === String(userId) || String(client.userId) === String(userId))) ||
+                (userUid && String(client.userId) === String(userUid));
+              if (matchesUser && ws.readyState === ws.OPEN) {
+                ws.send(JSON.stringify({
+                  type: "ORDER_FAILED",
+                  symbol,
+                  side,
+                  orderId,
+                  quantity,
+                  status: "FAILED",
+                  error,
+                  message: failMessage || "Order execution failed",
+                }));
               }
             });
           } catch (err) {}
@@ -584,19 +608,29 @@ export  class WebSocketManager {
     const buildExplorePayload = () => {
       const { mostTradedList: mt, moversList: mv, losersList: ls } = this._moverListsCache;
       const mapList = (symList) => (symList || []).map(sym => {
-        const clean = sym.replace(/\.NS$/, "").toUpperCase();
+        const clean = resolveToCleanSymbol(sym);
+        if (!clean || isInstrumentKey(clean)) return null;
+
         const tick  = upstoxFeedService.getTick(clean);
-        const formatted = (sym.endsWith(".NS") || sym.endsWith(".BO") || sym.startsWith("^"))
-          ? sym : `${sym}.NS`;
+        const scorePct = getMoverScore(clean);
+        const formatted = (clean.endsWith(".NS") || clean.endsWith(".BO") || clean.startsWith("^"))
+          ? clean : `${clean}.NS`;
+        const pct = tick?.percent ?? scorePct ?? 0;
+        const price = tick?.price ?? null;
+        const change = tick?.change ?? (price && pct ? Number((price * pct / 100).toFixed(2)) : 0);
+        const displayName = tick?.name && !isInstrumentKey(tick.name)
+          ? tick.name
+          : resolveCompanyName(clean, clean);
+
         return {
           symbol:      formatted,
-          name:        tick?.name || clean,
-          price:       tick?.price ?? null,
-          change:      tick?.change ?? 0,
-          percent:     tick?.percent ?? 0,
+          name:        displayName,
+          price:       price,
+          change:      change,
+          percent:     pct,
           marketState: "REGULAR",
         };
-      });
+      }).filter(Boolean);
       return { mostTraded: mapList(mt), movers: mapList(mv), losers: mapList(ls) };
     };
 
@@ -620,6 +654,15 @@ export  class WebSocketManager {
         ]);
 
         this._moverListsCache = { mostTradedList, moversList, losersList };
+
+        // Ensure missing prices get backfilled
+        const missing = [...(moversList || []), ...(losersList || [])]
+          .map(s => s.replace(/\.NS$/, "").toUpperCase())
+          .filter(s => upstoxFeedService.getTick(s)?.price == null);
+        if (missing.length > 0) {
+          upstoxFeedService.fetchYahooPrices(missing).catch(() => {});
+        }
+
         broadcast();
       } catch (err) {
         console.error("WS Explore Mover Refresh Error:", err);
@@ -807,12 +850,36 @@ export  class WebSocketManager {
     if (!holdingsService) return null;
 
     let timerId = null;
+    let tickTimer = null;
+    let inFlight = false;
+    let cachedHoldings = null;
+    const subscribedSymbols = new Set();
 
-    const sendUpdate = async () => {
+    const syncSubscriptions = (holdings) => {
+      if (!Array.isArray(holdings)) return;
+      const toSubscribe = [];
+      for (const h of holdings) {
+        const clean = String(h?.symbol || "").replace(/\.(NS|BO)$/i, "").toUpperCase();
+        if (clean && !subscribedSymbols.has(clean)) {
+          subscribedSymbols.add(clean);
+          toSubscribe.push(clean);
+        }
+      }
+      if (toSubscribe.length > 0) {
+        upstoxFeedService.subscribe(toSubscribe);
+      }
+    };
+
+    const sendUpdate = async ({ refreshDb = true } = {}) => {
+      if (inFlight) return;
+      inFlight = true;
       try {
         if (!client.sqlUserId) return;
-        const holdings = await holdingsService.fetchHoldings(client.sqlUserId);
-        const payload = await holdingsService.computeHoldingsPayload(holdings, client.sqlUserId);
+        if (refreshDb || !cachedHoldings) {
+          cachedHoldings = await holdingsService.fetchHoldings(client.sqlUserId);
+          syncSubscriptions(cachedHoldings);
+        }
+        const payload = await holdingsService.computeHoldingsPayload(cachedHoldings, client.sqlUserId);
 
         if (ws.readyState === ws.OPEN) {
           ws.send(JSON.stringify({
@@ -821,21 +888,45 @@ export  class WebSocketManager {
           }));
         }
 
-        if (payload.isMarketClosed) {
+        if (payload.isMarketClosed && !upstoxFeedService.isConnected) {
           if (timerId) {
             clearInterval(timerId);
+            timerId = null;
             const subKey = `HOLDINGS_LIVE:${JSON.stringify("")}`;
             client.subscriptions.delete(subKey);
           }
         }
       } catch (err) {
         console.error("WS Holdings Update Error:", err);
+      } finally {
+        inFlight = false;
       }
     };
 
-    timerId = setInterval(sendUpdate, 5_000);
-    sendUpdate();
-    return timerId;
+    const removeTickListener = upstoxFeedService.onTick((tick) => {
+      if (!tick?.symbol || subscribedSymbols.size === 0) return;
+      const cleanTick = String(tick.symbol).replace(/\.(NS|BO)$/i, "").toUpperCase();
+      if (!subscribedSymbols.has(cleanTick)) return;
+
+      if (!tickTimer) {
+        tickTimer = setTimeout(() => {
+          tickTimer = null;
+          sendUpdate({ refreshDb: false });
+        }, 200);
+      }
+    });
+
+    timerId = setInterval(() => sendUpdate({ refreshDb: true }), 5_000);
+    sendUpdate({ refreshDb: true });
+
+    return () => {
+      if (timerId) clearInterval(timerId);
+      if (tickTimer) clearTimeout(tickTimer);
+      removeTickListener();
+      if (subscribedSymbols.size > 0) {
+        upstoxFeedService.unsubscribe([...subscribedSymbols]);
+      }
+    };
   }
 
   startPositionsLive(ws, client) {

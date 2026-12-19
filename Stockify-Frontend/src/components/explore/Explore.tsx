@@ -1,6 +1,8 @@
 import { useNavigate } from "react-router-dom";
-import { useContext, useState, useMemo, useEffect, useRef } from "react";
+import { useContext, useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import StockLogo from "../common/StockLogo";
+import BullPulseLogo from "../common/BullPulseLogo";
+import { Bell } from "lucide-react";
 import { useExploreSSE } from "../../context/ExploreSSEContext";
 import { AuthContext } from "../../auth/AuthProvider";
 import { useWebSocket } from "../../context/WebSocketContext";
@@ -85,24 +87,42 @@ function MarketChart({ symbol }: { symbol: string }) {
   }
 
   const W = 420, H = 110;
-  const vals = chartData.map(p => p.v);
+
+  // Fixed IST intraday session window: 09:15 to 15:30 IST
+  const refSec = chartData[chartData.length - 1]?.t || Math.floor(Date.now() / 1000);
+  const istOffsetSec = 5.5 * 3600;
+  const istDayStartUtcSec = Math.floor((refSec + istOffsetSec) / 86400) * 86400 - istOffsetSec;
+  const sessionStartSec = istDayStartUtcSec + 9 * 3600 + 15 * 60;  // 09:15 IST
+  const sessionEndSec   = istDayStartUtcSec + 15 * 3600 + 30 * 60; // 15:30 IST
+  const sessionSpanSec  = sessionEndSec - sessionStartSec;         // 375 mins
+
+  const sessionPoints = chartData.filter(p => p.t >= sessionStartSec - 300 && p.t <= sessionEndSec + 300);
+  const activePoints = sessionPoints.length >= 2 ? sessionPoints : chartData;
+
+  const vals = activePoints.map(p => p.v);
   const minV = Math.min(...vals);
   const maxV = Math.max(...vals);
   const range = maxV - minV || 1;
-  const px = (i: number) => (i / (vals.length - 1)) * W;
+
+  const pxTime = (tSec: number) => {
+    const clamped = Math.max(sessionStartSec, Math.min(sessionEndSec, tSec));
+    return ((clamped - sessionStartSec) / sessionSpanSec) * W;
+  };
   const py = (v: number) => H - 8 - ((v - minV) / range) * (H - 20);
-  const pathStr = vals.map((v, i) => `${i === 0 ? "M" : "L"} ${px(i).toFixed(1)} ${py(v).toFixed(1)}`).join(" ");
-  const areaStr = `${pathStr} L ${px(vals.length - 1).toFixed(1)} ${H} L 0 ${H} Z`;
+
+  const firstX = pxTime(activePoints[0].t);
+  const lastPt = activePoints[activePoints.length - 1];
+  const lastX = pxTime(lastPt.t);
+
+  const pathStr = activePoints
+    .map((p, i) => `${i === 0 ? "M" : "L"} ${pxTime(p.t).toFixed(1)} ${py(p.v).toFixed(1)}`)
+    .join(" ");
+  const areaStr = `${pathStr} L ${lastX.toFixed(1)} ${H} L ${firstX.toFixed(1)} ${H} Z`;
   const isUp = vals[vals.length - 1] >= vals[0];
   const lc = isUp ? "#059669" : "#dc2626";
 
-  // x-axis labels
-  const labelCount = 5;
-  const xLabels = Array.from({ length: labelCount }, (_, li) => {
-    const idx = Math.round((li / (labelCount - 1)) * (chartData.length - 1));
-    const d = new Date(chartData[idx].t * 1000);
-    return d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false });
-  });
+  // Fixed x-axis labels from 09:15 to 15:30
+  const xLabels = ["09:15", "10:49", "12:22", "13:56", "15:30"];
 
   const yMid = ((minV + maxV) / 2).toLocaleString("en-IN", { maximumFractionDigits: 0 });
   const yMax = maxV.toLocaleString("en-IN", { maximumFractionDigits: 0 });
@@ -130,9 +150,191 @@ function MarketChart({ symbol }: { symbol: string }) {
           ))}
           <path d={areaStr} fill={`url(#ag-${symbol.replace(/[^a-z]/gi, "")})`} style={{ transition: 'all 0.6s cubic-bezier(0.4, 0, 0.2, 1)' }} />
           <path d={pathStr} fill="none" stroke={lc} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ transition: 'all 0.6s cubic-bezier(0.4, 0, 0.2, 1)' }} />
-          {/* Last point dot */}
-          <circle cx={px(vals.length - 1).toFixed(1)} cy={py(vals[vals.length - 1]).toFixed(1)}
-            r="4" fill={lc} style={{ transition: 'all 0.6s cubic-bezier(0.4, 0, 0.2, 1)' }} />
+        </svg>
+        <div className="mkt-chart-xlabels">
+          {xLabels.map((l, i) => <span key={i}>{l}</span>)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─────────────────────────────────────────────────────────
+   LIVE PORTFOLIO P&L CHART — Continuous Intraday Curve
+   Baseline from /api/portfolio/pnl-history + O(1) live updates
+───────────────────────────────────────────────────────── */
+const IST_OFFSET_SEC = 5.5 * 3600;
+
+function isSameIstDaySec(aSec: number, bSec: number): boolean {
+  return Math.floor((aSec + IST_OFFSET_SEC) / 86400) === Math.floor((bSec + IST_OFFSET_SEC) / 86400);
+}
+
+function appendOrUpdateExplorePnlPoint(
+  prev: { t: number; v: number }[],
+  livePnl: number
+): { t: number; v: number }[] {
+  const now = Math.floor(Date.now() / 1000);
+  if (!prev || prev.length === 0) {
+    return [
+      { t: now - 60, v: livePnl },
+      { t: now, v: livePnl },
+    ];
+  }
+  const updated = [...prev];
+  const last = updated[updated.length - 1];
+  // Do not append today's timestamp onto a previous trading day's curve
+  if (!isSameIstDaySec(last.t, now)) {
+    return prev;
+  }
+  if (now - last.t >= 60) {
+    updated.push({ t: now, v: livePnl });
+  } else {
+    updated[updated.length - 1] = { t: now, v: livePnl };
+  }
+  return updated;
+}
+
+function PortfolioPnLChart({
+  livePnl,
+  onRangeChange,
+}: {
+  livePnl: number | null;
+  onRangeChange?: (range: { min: number; max: number } | null) => void;
+}) {
+  const [points, setPoints] = useState<{ t: number; v: number }[]>(() => {
+    try {
+      const raw = sessionStorage.getItem("my_pnl_1d_cache");
+      const parsed = raw ? JSON.parse(raw) : null;
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const [loading, setLoading] = useState(() => points.length === 0);
+  const HOST = import.meta.env.VITE_HOST_ADDRESS || "";
+  const latestLivePnlRef = useRef<number | null>(livePnl);
+  latestLivePnlRef.current = livePnl;
+
+  useEffect(() => {
+    let cancelled = false;
+    if (points.length === 0) setLoading(true);
+    fetch(`${HOST}/api/portfolio/pnl-history?days=1`, { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d) => {
+        if (cancelled) return;
+        const pts = Array.isArray(d?.points) ? d.points : [];
+        if (pts.length > 0) {
+          try { sessionStorage.setItem("my_pnl_1d_cache", JSON.stringify(pts)); } catch {}
+          const currentLive = latestLivePnlRef.current;
+          setPoints(currentLive != null ? appendOrUpdateExplorePnlPoint(pts, currentLive) : pts);
+        } else if (latestLivePnlRef.current != null) {
+          const now = Math.floor(Date.now() / 1000);
+          setPoints([
+            { t: now - 300, v: 0 },
+            { t: now, v: latestLivePnlRef.current },
+          ]);
+        }
+      })
+      .catch(() => {
+        if (!cancelled && latestLivePnlRef.current != null) {
+          const now = Math.floor(Date.now() / 1000);
+          setPoints([
+            { t: now - 300, v: 0 },
+            { t: now, v: latestLivePnlRef.current },
+          ]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [HOST]);
+
+  // O(1) update of the latest point whenever HOLDINGS_UPDATE pushes new livePnl
+  useEffect(() => {
+    if (livePnl == null) return;
+    setPoints((prev) => appendOrUpdateExplorePnlPoint(prev, livePnl));
+  }, [livePnl]);
+
+  useEffect(() => {
+    if (!onRangeChange || points.length === 0) return;
+    const vals = points.map((p) => p.v);
+    onRangeChange({ min: Math.min(...vals), max: Math.max(...vals) });
+  }, [points, onRangeChange]);
+
+  if (loading && points.length === 0) {
+    return <div className="mkt-chart-sk" />;
+  }
+
+  const W = 420, H = 110;
+  const refSec = points[points.length - 1]?.t || Math.floor(Date.now() / 1000);
+  const istOffsetSec = 5.5 * 3600;
+  const istDayStartUtcSec = Math.floor((refSec + istOffsetSec) / 86400) * 86400 - istOffsetSec;
+  const sessionStartSec = istDayStartUtcSec + 9 * 3600 + 15 * 60;
+  const sessionEndSec = istDayStartUtcSec + 15 * 3600 + 30 * 60;
+  const sessionSpanSec = sessionEndSec - sessionStartSec;
+
+  const sessionPoints = points.filter((p) => p.t >= sessionStartSec - 300 && p.t <= sessionEndSec + 300);
+  const activePoints = sessionPoints.length >= 2 ? sessionPoints : points;
+
+  const vals = activePoints.map((p) => p.v);
+  const rawMinV = Math.min(...vals);
+  const rawMaxV = Math.max(...vals);
+  const padV = (rawMaxV - rawMinV) * 0.12 || 1;
+  const minV = rawMinV - padV;
+  const maxV = rawMaxV + padV;
+  const range = maxV - minV || 1;
+
+  const pxTime = (tSec: number) => {
+    const clamped = Math.max(sessionStartSec, Math.min(sessionEndSec, tSec));
+    return ((clamped - sessionStartSec) / sessionSpanSec) * W;
+  };
+  const py = (v: number) => H - 8 - ((v - minV) / range) * (H - 20);
+  const zeroY = py(0);
+
+  const firstX = pxTime(activePoints[0].t);
+  const lastPt = activePoints[activePoints.length - 1];
+  const lastX = pxTime(lastPt.t);
+
+  const pathStr = activePoints
+    .map((p, i) => `${i === 0 ? "M" : "L"} ${pxTime(p.t).toFixed(1)} ${py(p.v).toFixed(1)}`)
+    .join(" ");
+  const areaStr = `${pathStr} L ${lastX.toFixed(1)} ${zeroY.toFixed(1)} L ${firstX.toFixed(1)} ${zeroY.toFixed(1)} Z`;
+  const isUp = lastPt.v >= 0;
+  const lc = isUp ? "#059669" : "#dc2626";
+
+  const fmtAxis = (v: number) => `${v >= 0 ? "" : "-"}₹${Math.abs(v).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+  const xLabels = ["09:15", "10:49", "12:22", "13:56", "15:30"];
+
+  return (
+    <div className="mkt-chart-wrap">
+      <div className="mkt-chart-ylabels" style={{ minWidth: 54 }}>
+        <span>{fmtAxis(maxV)}</span>
+        <span>₹0</span>
+        <span>{fmtAxis(minV)}</span>
+      </div>
+      <div className="mkt-chart-main">
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="mkt-chart-svg">
+          <defs>
+            <linearGradient id="ag-mypnl" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={lc} stopOpacity="0.22" />
+              <stop offset="100%" stopColor={lc} stopOpacity="0.02" />
+            </linearGradient>
+          </defs>
+          {/* Zero break-even baseline */}
+          <line
+            x1="0"
+            y1={zeroY.toFixed(1)}
+            x2={W}
+            y2={zeroY.toFixed(1)}
+            stroke="#94a3b8"
+            strokeWidth="0.9"
+            strokeDasharray="4 3"
+          />
+          <path d={areaStr} fill="url(#ag-mypnl)" style={{ transition: "all 0.4s ease" }} />
+          <path d={pathStr} fill="none" stroke={lc} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ transition: "all 0.4s ease" }} />
         </svg>
         <div className="mkt-chart-xlabels">
           {xLabels.map((l, i) => <span key={i}>{l}</span>)}
@@ -156,13 +358,30 @@ function genFallback(symbol: string) {
 /* ─────────────────────────────────────────────────────────
    PORTFOLIO DONUT CHART
 ───────────────────────────────────────────────────────── */
-function DonutChart({ holdings, totalValue }: { holdings: any[]; totalValue: number }) {
+function DonutChart({
+  holdings,
+  totalValue,
+  onStockClick,
+}: {
+  holdings: any[];
+  totalValue: number;
+  onStockClick?: (h: any) => void;
+}) {
   if (!holdings || holdings.length === 0) {
     return <div className="donut-empty">No holdings yet</div>;
   }
-  const colors = ["#059669", "#0891b2", "#7c3aed", "#d97706", "#dc2626", "#10b981"];
+  const palette = [
+    { top: "#bbf7d0", mid: "#6ee7b7", bot: "#34d399" }, // glossy mint
+    { top: "#bae6fd", mid: "#7dd3fc", bot: "#38bdf8" }, // glossy sky
+    { top: "#e9d5ff", mid: "#c4b5fd", bot: "#a78bfa" }, // glossy lavender
+    { top: "#fef08a", mid: "#fde047", bot: "#facc15" }, // glossy gold
+    { top: "#fecdd3", mid: "#fda4af", bot: "#fb7185" }, // glossy rose
+  ];
   const displayHoldings = holdings.slice(0, 5);
-  const total = displayHoldings.reduce((s: number, h: any) => s + (h.current || h.price || 0), 0) || totalValue || 1;
+  const total =
+    displayHoldings.reduce((s: number, h: any) => s + (h.current || h.price || 0), 0) ||
+    totalValue ||
+    1;
 
   let cumAngle = -90;
   const slices = displayHoldings.map((h: any, i: number) => {
@@ -171,36 +390,100 @@ function DonutChart({ holdings, totalValue }: { holdings: any[]; totalValue: num
     const angle = pct * 360;
     const startA = cumAngle;
     cumAngle += angle;
-    const r = 52, cx = 68, cy = 68;
-    const s2r = (a: number) => ({ x: cx + r * Math.cos((a * Math.PI) / 180), y: cy + r * Math.sin((a * Math.PI) / 180) });
+    const r = 56, cx = 68, cy = 68;
+    const s2r = (a: number) => ({
+      x: cx + r * Math.cos((a * Math.PI) / 180),
+      y: cy + r * Math.sin((a * Math.PI) / 180),
+    });
     const s1 = s2r(startA), e1 = s2r(startA + angle);
-    return { h, pct, color: colors[i % colors.length], x1: s1.x, y1: s1.y, x2: e1.x, y2: e1.y, cx, cy, r, lg: angle > 180 ? 1 : 0, angle };
+    const theme = palette[i % palette.length];
+    return {
+      h,
+      pct,
+      gradId: `pf-gloss-${i}`,
+      gradient: `linear-gradient(180deg, ${theme.top} 0%, ${theme.mid} 50%, ${theme.bot} 100%)`,
+      barGrad: `linear-gradient(90deg, ${theme.top} 0%, ${theme.bot} 100%)`,
+      theme,
+      x1: s1.x,
+      y1: s1.y,
+      x2: e1.x,
+      y2: e1.y,
+      cx,
+      cy,
+      r,
+      lg: angle > 180 ? 1 : 0,
+      angle,
+    };
   });
 
+  const formattedTotal =
+    totalValue >= 1000
+      ? `₹${(totalValue / 1000).toFixed(1)}K`
+      : `₹${totalValue.toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+
   return (
-    <div className="donut-wrap">
-      <svg width="136" height="136" viewBox="-5 -5 146 146" style={{ overflow: 'visible' }}>
-        <g style={{ filter: 'drop-shadow(0 6px 12px rgba(0,0,0,0.15))' }}>
+    <div className="donut-wrap-modern">
+      <div className="donut-chart-box">
+        <svg width="136" height="136" viewBox="0 0 136 136">
+          <defs>
+            {slices.map((s, i) => (
+              <linearGradient key={i} id={s.gradId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={s.theme.top} />
+                <stop offset="50%" stopColor={s.theme.mid} />
+                <stop offset="100%" stopColor={s.theme.bot} />
+              </linearGradient>
+            ))}
+            <linearGradient id="pf-gloss-sheen" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.45" />
+              <stop offset="45%" stopColor="#ffffff" stopOpacity="0.08" />
+              <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+            </linearGradient>
+          </defs>
           {slices.filter(s => s.angle > 0.5).map((s, i) => (
-            <path key={i}
+            <path
+              key={i}
               d={`M ${s.cx} ${s.cy} L ${s.x1.toFixed(2)} ${s.y1.toFixed(2)} A ${s.r} ${s.r} 0 ${s.lg} 1 ${s.x2.toFixed(2)} ${s.y2.toFixed(2)} Z`}
-              fill={s.color} stroke="#fff" strokeWidth="2" />
+              fill={`url(#${s.gradId})`}
+              stroke="#ffffff"
+              strokeWidth="1.5"
+            />
           ))}
-          <circle cx="68" cy="68" r="34" fill="#fff" />
-        </g>
-        <text x="68" y="63" textAnchor="middle" fontSize="8" fill="#6b7280" fontWeight="600">Total Value</text>
-        <text x="68" y="76" textAnchor="middle" fontSize="9" fill="#0f172a" fontWeight="800">
-          ₹{(totalValue / 1000).toFixed(1)}K
-        </text>
-      </svg>
-      <div className="donut-legend">
-        {slices.map((s, i) => (
-          <div key={i} className="donut-legend-item">
-            <span className="donut-dot" style={{ background: s.color }} />
-            <span className="donut-lname">{(s.h.name || "").split(" ")[0].toUpperCase()} LTD</span>
-            <span className="donut-lpct">{(s.pct * 100).toFixed(1)}%</span>
-          </div>
-        ))}
+          <circle cx="68" cy="68" r="55" fill="url(#pf-gloss-sheen)" pointerEvents="none" />
+          <circle cx="68" cy="68" r="37" fill="#ffffff" />
+        </svg>
+        <div className="donut-center-overlay">
+          <span className="donut-center-label">Total Value</span>
+          <span className="donut-center-val">{formattedTotal}</span>
+        </div>
+      </div>
+
+      <div className="donut-legend-modern">
+        {slices.map((s, i) => {
+          const pctNum = s.pct * 100;
+          const label = `${(s.h.name || s.h.symbol || "").split(" ")[0].toUpperCase()} LTD`;
+          return (
+            <div
+              key={i}
+              className="donut-row-modern"
+              onClick={() => onStockClick?.(s.h)}
+              title={`Open ${label}`}
+            >
+              <span className="donut-swatch-modern" style={{ background: s.gradient }} />
+              <div className="donut-row-mid">
+                <div className="donut-row-top">
+                  <span className="donut-row-name">{label}</span>
+                  <span className="donut-pct-text">{pctNum.toFixed(1)}%</span>
+                </div>
+                <div className="donut-bar-track">
+                  <div
+                    className="donut-bar-fill"
+                    style={{ width: `${Math.max(3, Math.min(100, pctNum))}%`, background: s.barGrad }}
+                  />
+                </div>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -212,12 +495,12 @@ function DonutChart({ holdings, totalValue }: { holdings: any[]; totalValue: num
 function DashboardSkeleton() {
   return (
     <div className="db2-page">
-      <div className="sk-block" style={{ height: 96, borderRadius: 16, marginBottom: 20 }} />
+      <div className="sk-block" style={{ height: 96, borderRadius: 8, marginBottom: 20 }} />
       <div className="db2-grid">
         {[0, 1, 2].map(col => (
           <div key={col}>
             {[120, 300, 180].map((h, i) => (
-              <div key={i} className="sk-block" style={{ height: h, borderRadius: 14, marginBottom: 14 }} />
+              <div key={i} className="sk-block" style={{ height: h, borderRadius: 6, marginBottom: 14 }} />
             ))}
           </div>
         ))}
@@ -265,6 +548,7 @@ function getGreetingEmoji() {
 }
 
 const INDEX_CONFIGS = [
+  { key: "MY_PNL", symbol: "MY_PNL", label: "My P&L" },
   { key: "NIFTY", symbol: "^NSEI", label: "NIFTY 50" },
   { key: "SENSEX", symbol: "^BSESN", label: "SENSEX" },
   { key: "BANKNIFTY", symbol: "^NSEBANK", label: "BANKNIFTY" },
@@ -282,18 +566,89 @@ export default function Explore() {
   const [activeFollowIdx, setActiveFollowIdx] = useState(0);
   const safeFollowIdx = (followedData && followedData.length > 0) ? activeFollowIdx % followedData.length : 0;
   const followedTabsRef = useRef<HTMLDivElement>(null);
+  const mktTabRefs = useRef<Record<number, HTMLButtonElement | null>>({});
+  const followTabRefs = useRef<Record<number, HTMLButtonElement | null>>({});
+  const [mktIndicator, setMktIndicator] = useState<{ left: number; width: number }>({ left: 0, width: 0 });
+  const [followIndicator, setFollowIndicator] = useState<{ left: number; width: number }>({ left: 0, width: 0 });
+
+  const updateMktIndicator = useCallback(() => {
+    const el = mktTabRefs.current[activeIdx];
+    if (el) setMktIndicator({ left: el.offsetLeft, width: el.offsetWidth });
+  }, [activeIdx]);
+
+  const updateFollowIndicator = useCallback(() => {
+    const el = followTabRefs.current[safeFollowIdx];
+    if (el) setFollowIndicator({ left: el.offsetLeft, width: el.offsetWidth });
+  }, [safeFollowIdx, followedData]);
+
+  useLayoutEffect(() => {
+    updateMktIndicator();
+  }, [updateMktIndicator, ready]);
+
+  useLayoutEffect(() => {
+    updateFollowIndicator();
+  }, [updateFollowIndicator, ready]);
+
+  useEffect(() => {
+    const onResize = () => {
+      updateMktIndicator();
+      updateFollowIndicator();
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [updateMktIndicator, updateFollowIndicator]);
   const [indicesMap, setIndicesMap] = useState<Record<string, { price: number; change: number; percent: number }>>({});
+  const [pnlRange, setPnlRange] = useState<{ min: number; max: number } | null>(null);
   const { user } = useContext(AuthContext);
   const { lastMessage } = useWebSocket();
   const navigate = useNavigate();
 
   const HOST = import.meta.env.VITE_HOST_ADDRESS || "";
   const PYTHON_HOST = import.meta.env.VITE_PYTHON_API_URL || "http://localhost:5001";
+  const MONITOR_URL = (import.meta as any).env?.VITE_MONITOR_URL ?? "http://localhost:8001";
 
   const [activeOrders, setActiveOrders] = useState<any[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(true);
   const [news, setNews] = useState<any[]>([]);
   const [newsLoading, setNewsLoading] = useState(true);
+  const [alertsCount, setAlertsCount] = useState<number>(0);
+
+  // Fetch active alerts count for badge with monitor fallback
+  const fetchAlertsCount = useCallback(() => {
+    const uidParam = user?.uid ? `?user_id=${encodeURIComponent(user.uid)}` : "";
+    fetch(`${HOST}/api/ai/aegis/watchers${uidParam}`, { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d) => {
+        if (d && Array.isArray(d.watchers)) {
+          setAlertsCount(d.watchers.length);
+        } else {
+          throw new Error("Invalid watchers data");
+        }
+      })
+      .catch(() => {
+        // Fallback directly to monitor service
+        fetch(`${MONITOR_URL}/api/watchers/`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            const list = Array.isArray(d) ? d : d?.watchers || [];
+            const userFiltered = user?.uid
+              ? list.filter((w: any) => !w.user_id || w.user_id === user.uid || w.userId === user.uid)
+              : list;
+            setAlertsCount(userFiltered.length);
+          })
+          .catch(() => {});
+      });
+  }, [user, HOST, MONITOR_URL]);
+
+  useEffect(() => {
+    fetchAlertsCount();
+    const interval = setInterval(fetchAlertsCount, 15000);
+    window.addEventListener("focus", fetchAlertsCount);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("focus", fetchAlertsCount);
+    };
+  }, [fetchAlertsCount]);
 
   // Auto-rotate index charts every 5 seconds
   useEffect(() => {
@@ -512,9 +867,24 @@ export default function Explore() {
           </div>
         </div>
 
-        <button className="db2-add-funds-btn" onClick={() => navigate("/user/balance")}>
-          + Add Funds
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexShrink: 0 }}>
+          <button
+            type="button"
+            className="db2-alerts-btn"
+            onClick={() => navigate("/alerts")}
+            title="View & manage active stock alerts"
+          >
+            <Bell size={15} className="db2-alerts-bell-icon" />
+            <span>Alerts</span>
+            {alertsCount > 0 && (
+              <span className="db2-alerts-count">{alertsCount}</span>
+            )}
+          </button>
+
+          <button className="db2-add-funds-btn" onClick={() => navigate("/user/balance")}>
+            + Add Funds
+          </button>
+        </div>
       </div>
 
       {/* ════ 3-COLUMN DASHBOARD GRID ════ */}
@@ -525,16 +895,30 @@ export default function Explore() {
 
           {/* MARKET OVERVIEW */}
           <div className="db2-card">
-            <div className="db2-card-header" style={{ cursor: "pointer" }} onClick={() => navigate(getStockRoute(activeCfg.symbol, activeCfg.label))}>
+            <div
+              className="db2-card-header"
+              style={{ cursor: "pointer" }}
+              onClick={() =>
+                navigate(
+                  activeCfg.key === "MY_PNL"
+                    ? "/portfolio/pnl"
+                    : getStockRoute(activeCfg.symbol, activeCfg.label)
+                )
+              }
+            >
               <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                 <span className="db2-card-title">Market Overview</span>
-                <span className="db2-info-icon" title="Live index data" onClick={(e) => e.stopPropagation()}>ⓘ</span>
+                <span className="db2-info-icon" title="Live index & portfolio P&L data" onClick={(e) => e.stopPropagation()}>ⓘ</span>
               </div>
               <button
                 className="db2-link"
                 onClick={(e) => {
                   e.stopPropagation();
-                  navigate(getStockRoute(activeCfg.symbol, activeCfg.label));
+                  navigate(
+                    activeCfg.key === "MY_PNL"
+                      ? "/portfolio"
+                      : getStockRoute(activeCfg.symbol, activeCfg.label)
+                  );
                 }}
                 style={{
                   background: "none",
@@ -548,67 +932,110 @@ export default function Explore() {
                   gap: "4px"
                 }}
               >
-                View Chart →
+                {activeCfg.key === "MY_PNL" ? "View Portfolio →" : "View Chart →"}
               </button>
             </div>
 
-            <div className="mkt-tabs">
+            <div className="mkt-tabs mkt-tabs-scroll" style={{ gap: "10px" }}>
               {INDEX_CONFIGS.map((cfg, i) => (
                 <button key={cfg.key}
+                  ref={(el) => { mktTabRefs.current[i] = el; }}
                   className={`mkt-tab${activeIdx === i ? " active" : ""}`}
                   onClick={() => {
                     if (activeIdx === i) {
-                      navigate(getStockRoute(cfg.symbol, cfg.label));
+                      navigate(cfg.key === "MY_PNL" ? "/portfolio/pnl" : getStockRoute(cfg.symbol, cfg.label));
                     } else {
                       setActiveIdx(i);
                     }
                   }}
-                  title={activeIdx === i ? `Click to open ${cfg.label} stock page` : `Switch to ${cfg.label}`}>
+                  title={activeIdx === i ? `Click to open ${cfg.label}` : `Switch to ${cfg.label}`}>
                   {cfg.label}
                 </button>
               ))}
+              <span
+                className="mkt-tab-indicator"
+                style={{
+                  transform: `translateX(${mktIndicator.left}px)`,
+                  width: `${mktIndicator.width}px`,
+                }}
+              />
             </div>
 
             <div 
               className="mkt-content-clickable" 
-              onClick={() => navigate(getStockRoute(activeCfg.symbol, activeCfg.label))}
+              onClick={() =>
+                navigate(
+                  activeCfg.key === "MY_PNL"
+                    ? "/portfolio/pnl"
+                    : getStockRoute(activeCfg.symbol, activeCfg.label)
+                )
+              }
               style={{ cursor: "pointer" }}
-              title={`Click to open ${activeCfg.label} live chart`}
+              title={activeCfg.key === "MY_PNL" ? "Click to open Portfolio" : `Click to open ${activeCfg.label} live chart`}
             >
-              <div className="mkt-price-row" key={activeCfg.key} style={{ display: 'flex', alignItems: 'center', gap: '14px', animation: 'slideFadeRight 0.4s cubic-bezier(0.16, 1, 0.3, 1)' }}>
-                <StockLogo 
-                  symbol={activeCfg.symbol} 
-                  className="mkt-index-logo"
-                  style={{ width: '44px', height: '44px', borderRadius: '12px', objectFit: 'cover', border: '2px solid rgba(255,255,255,0.1)', boxShadow: '0 4px 12px rgba(0,0,0,0.3)' }}
-                  fallbackToAvatar={false}
-                />
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px' }}>
-                  <span className="mkt-price-val">
-                    {activePriceData?.price != null
-                      ? activePriceData.price.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-                      : "—"}
-                  </span>
-                  {activePriceData && (
-                    <span className={`mkt-price-chg ${activePriceData.percent >= 0 ? "pos" : "neg"}`}>
-                      &nbsp;
-                      {activePriceData.percent >= 0 ? "+" : ""}
-                      {activePriceData.change?.toFixed(2)}&nbsp;
-                      ({activePriceData.percent >= 0 ? "+" : ""}{activePriceData.percent?.toFixed(2)}%)
+              {activeCfg.key === "MY_PNL" ? (
+                <>
+                  <div className="mkt-price-row" key="MY_PNL" style={{ display: 'flex', alignItems: 'center', gap: '14px', animation: 'slideFadeRight 0.4s cubic-bezier(0.16, 1, 0.3, 1)' }}>
+                    <BullPulseLogo size={44} />
+                    <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', flexWrap: 'wrap' }}>
+                      <span className="mkt-price-val">
+                        {portfolioStats.dayPnl >= 0 ? "+" : "-"}{fmt(Math.abs(portfolioStats.dayPnl))}
+                      </span>
+                      <span className={`mkt-price-chg ${portfolioStats.dayPnl >= 0 ? "pos" : "neg"}`}>
+                        ({portfolioStats.dayPnlPct >= 0 ? "+" : ""}{portfolioStats.dayPnlPct.toFixed(2)}%)
+                      </span>
+                    </div>
+                  </div>
+
+                  <PortfolioPnLChart livePnl={holdingsSummary?.dayReturns ?? null} onRangeChange={setPnlRange} />
+
+                  <div className="mkt-day-range">
+                    <span>Day's P&L Range</span>
+                    <span>
+                      {pnlRange
+                        ? `${pnlRange.min >= 0 ? "+" : "-"}${fmt(Math.abs(pnlRange.min))} – ${pnlRange.max >= 0 ? "+" : "-"}${fmt(Math.abs(pnlRange.max))}`
+                        : "—"}
                     </span>
-                  )}
-                </div>
-              </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="mkt-price-row" key={activeCfg.key} style={{ display: 'flex', alignItems: 'center', gap: '14px', animation: 'slideFadeRight 0.4s cubic-bezier(0.16, 1, 0.3, 1)' }}>
+                    <StockLogo 
+                      symbol={activeCfg.symbol} 
+                      className="mkt-index-logo"
+                      style={{ width: '44px', height: '44px', borderRadius: '6px', objectFit: 'cover', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 4px 12px rgba(0,0,0,0.3)' }}
+                      fallbackToAvatar={false}
+                    />
+                    <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px' }}>
+                      <span className="mkt-price-val">
+                        {activePriceData?.price != null
+                          ? activePriceData.price.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                          : "—"}
+                      </span>
+                      {activePriceData && (
+                        <span className={`mkt-price-chg ${activePriceData.percent >= 0 ? "pos" : "neg"}`}>
+                          &nbsp;
+                          {activePriceData.percent >= 0 ? "+" : ""}
+                          {activePriceData.change?.toFixed(2)}&nbsp;
+                          ({activePriceData.percent >= 0 ? "+" : ""}{activePriceData.percent?.toFixed(2)}%)
+                        </span>
+                      )}
+                    </div>
+                  </div>
 
-              <MarketChart symbol={activeCfg.symbol} />
+                  <MarketChart symbol={activeCfg.symbol} />
 
-              <div className="mkt-day-range">
-                <span>Day's Range</span>
-                <span>
-                  {activePriceData
-                    ? `${(activePriceData.price * 0.995).toLocaleString("en-IN", { maximumFractionDigits: 2 })} – ${(activePriceData.price * 1.005).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`
-                    : "—"}
-                </span>
-              </div>
+                  <div className="mkt-day-range">
+                    <span>Day's Range</span>
+                    <span>
+                      {activePriceData
+                        ? `${(activePriceData.price * 0.995).toLocaleString("en-IN", { maximumFractionDigits: 2 })} – ${(activePriceData.price * 1.005).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`
+                        : "—"}
+                    </span>
+                  </div>
+                </>
+              )}
             </div>
           </div>
 
@@ -634,32 +1061,44 @@ export default function Explore() {
                 </tr>
               </thead>
               <tbody>
-                {currentMoverList.slice(0, 5).map((m: any, idx: number) => (
-                  <tr key={m.symbol} className="db2-table-row" onClick={() => handleStockClick(m)}>
-                    <td className="db2-rank">{idx + 1}</td>
-                    <td>
-                      <div className="db2-co-cell">
-                        <StockLogo symbol={m.symbol} name={m.name} className="db2-co-logo" fallbackToAvatar={false} />
-                        <div>
-                          <div className="db2-co-name">{toTitleCase(m.name)}</div>
-                          <div className="db2-co-sym">{m.symbol.replace(".NS", "")}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="db2-price-cell">
-                      ₹{(m.price || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </td>
-                    <td className={`fw6 ${m.percent >= 0 ? "pos" : "neg"}`}>
-                      {m.percent >= 0 ? "+" : ""}{(m.percent || 0).toFixed(2)}%
+                {currentMoverList.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} style={{ textAlign: "center", padding: "20px 0", color: "#64748b", fontSize: "13px" }}>
+                      Updating {moverTab} data...
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  currentMoverList.slice(0, 5).map((m: any, idx: number) => (
+                    <tr key={m.symbol} className="db2-table-row" onClick={() => handleStockClick(m)}>
+                      <td className="db2-rank">{idx + 1}</td>
+                      <td>
+                        <div className="db2-co-cell">
+                          <StockLogo symbol={m.symbol} name={m.name} className="db2-co-logo" fallbackToAvatar={false} />
+                          <div>
+                            <div className="db2-co-name">{toTitleCase(m.name)}</div>
+                            <div className="db2-co-sym">
+                              {m.symbol.includes("|")
+                                ? (m.name || "STOCK").split(" ")[0].toUpperCase()
+                                : m.symbol.replace(/\.NS$/, "")}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="db2-price-cell">
+                        ₹{(m.price || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </td>
+                      <td className={`fw6 ${m.percent >= 0 ? "pos" : "neg"}`}>
+                        {m.percent >= 0 ? "+" : ""}{(m.percent || 0).toFixed(2)}%
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
 
             <div className="db2-see-all-row">
               <button className="db2-see-all-btn" onClick={() => navigate(`/market-movers?tab=${moverTab}`)}>
-                View all {currentMoverList.length} stocks →
+                View all {currentMoverList.length > 0 ? `${currentMoverList.length} stocks` : "top movers"} →
               </button>
             </div>
           </div>
@@ -677,15 +1116,23 @@ export default function Explore() {
               <div className="db2-empty-state"><span>⭐</span><span>Follow stocks to see them here</span></div>
             ) : (
               <>
-                <div ref={followedTabsRef} className="mkt-tabs" style={{ display: 'flex', overflowX: 'auto', gap: '8px', marginBottom: '16px', paddingBottom: '8px', flexWrap: 'nowrap', WebkitOverflowScrolling: 'touch' }}>
+                <div ref={followedTabsRef} className="mkt-tabs mkt-tabs-scroll">
                   {followedData.map((stock: any, i: number) => (
                     <button key={stock.symbol}
+                      ref={(el) => { followTabRefs.current[i] = el; }}
                       style={{ flexShrink: 0 }}
                       className={`mkt-tab${safeFollowIdx === i ? " active" : ""}`}
                       onClick={() => setActiveFollowIdx(i)}>
                       {stock.symbol.replace(".NS", "")}
                     </button>
                   ))}
+                  <span
+                    className="mkt-tab-indicator"
+                    style={{
+                      transform: `translateX(${followIndicator.left}px)`,
+                      width: `${followIndicator.width}px`,
+                    }}
+                  />
                 </div>
 
                 {followedData[safeFollowIdx] && (
@@ -698,7 +1145,7 @@ export default function Explore() {
                       <StockLogo 
                         symbol={followedData[safeFollowIdx].symbol} 
                         className="db2-follow-logo"
-                        style={{ width: '44px', height: '44px', borderRadius: '12px', objectFit: 'cover', border: '2px solid rgba(255,255,255,0.1)', boxShadow: '0 4px 12px rgba(0,0,0,0.3)' }}
+                        style={{ width: '44px', height: '44px', borderRadius: '6px', objectFit: 'cover', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 4px 12px rgba(0,0,0,0.3)' }}
                         fallbackToAvatar={false}
                       />
                       <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px' }}>
@@ -771,7 +1218,7 @@ export default function Explore() {
               <span className="db2-link" onClick={() => navigate("/news")}>View all →</span>
             </div>
             {newsLoading ? (
-              <div>{[1, 2, 3].map(i => <div key={i} className="sk-block" style={{ height: 56, borderRadius: 8, marginBottom: 8 }} />)}</div>
+              <div>{[1, 2, 3].map(i => <div key={i} className="sk-block" style={{ height: 56, borderRadius: 5, marginBottom: 8 }} />)}</div>
             ) : news.length === 0 ? (
               <div className="db2-empty-state"><span>📰</span><span>No news available</span></div>
             ) : (
@@ -806,14 +1253,18 @@ export default function Explore() {
               <span className="db2-card-title">Your Portfolio</span>
               <span className="db2-link"
                 onClick={() => navigate("/dashboard", { state: { tab: "Holdings" } })}>
-                View full portfolio
+                View full portfolio →
               </span>
             </div>
             {invested?.length === 0 ? (
-              <div className="db2-empty-state"><span>📊</span><span>No investments yet</span></div>
+              <div className="db2-empty-state"><span>No investments yet</span></div>
             ) : (
               <>
-                <DonutChart holdings={invested} totalValue={portfolioStats.currentValue} />
+                <DonutChart
+                  holdings={invested}
+                  totalValue={portfolioStats.currentValue}
+                  onStockClick={handleStockClick}
+                />
                 <div className="db2-pf-separator" />
                 <div className="db2-portfolio-list">
                   {invested.slice(0, 3).map((h: any) => {
@@ -890,7 +1341,7 @@ export default function Explore() {
               <button className="db2-mini-tab" onClick={() => navigate("/dashboard", { state: { tab: "Orders" } })}>Order History</button>
             </div>
             {ordersLoading ? (
-              <div>{[1, 2].map(i => <div key={i} className="sk-block" style={{ height: 40, borderRadius: 8, marginBottom: 8 }} />)}</div>
+              <div>{[1, 2].map(i => <div key={i} className="sk-block" style={{ height: 40, borderRadius: 5, marginBottom: 8 }} />)}</div>
             ) : activeOrders.length === 0 ? (
               <div className="db2-empty-state"><span>📋</span><span>No open orders right now</span></div>
             ) : (

@@ -1,0 +1,3313 @@
+{
+  "case": {
+    "id": "S35",
+    "category": "ambiguity",
+    "prompt": "TCS: buy with an empty AND group.",
+    "expected": {
+      "name": "Fixture",
+      "tickers": [
+        "TCS.NS"
+      ],
+      "capital": 100000,
+      "timeframe": "1D",
+      "startDate": "2026-01-01",
+      "endDate": "2026-10-07",
+      "buyDsl": {
+        "operator": "AND",
+        "conditions": []
+      },
+      "sellDsl": {
+        "operator": "AND",
+        "conditions": [
+          {
+            "indicator": "Close",
+            "params": {},
+            "comparison": ">",
+            "value": 108
+          }
+        ]
+      },
+      "stopLossType": "none",
+      "stopLossPct": 0
+    },
+    "expect_rejection": true
+  },
+  "expectation": {
+    "reject": true
+  },
+  "llm_calls": 0,
+  "provider_tokens": null,
+  "validation_error": {
+    "type": "ValueError",
+    "message": "Each AND/OR group needs at least one valid condition"
+  },
+  "normalized": {
+    "buy": {
+      "operator": "AND",
+      "conditions": [
+        {
+          "indicator": "EMA",
+          "params": {
+            "period": 20
+          },
+          "comparison": ">",
+          "value": {
+            "indicator": "EMA",
+            "params": {
+              "period": 50
+            }
+          }
+        }
+      ]
+    },
+    "sell": {
+      "operator": "AND",
+      "conditions": [
+        {
+          "indicator": "Close",
+          "params": {},
+          "comparison": ">",
+          "value": 108.0
+        }
+      ]
+    }
+  },
+  "actual_signals": {
+    "buy": [
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "sell": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "backtest": {
+    "success": true,
+    "portfolio_summary": {
+      "tickers": "TCS.NS",
+      "trades": 35,
+      "initial_capital": 100000.0,
+      "final_capital": 88582.66,
+      "total_pnl": -11417.34,
+      "roi": -11.42,
+      "max_drawdown": -25.98
+    },
+    "stock_reports": [
+      {
+        "ticker": "TCS.NS",
+        "summary": {
+          "trades": 35,
+          "initial_capital": 100000.0,
+          "final_capital": 88582.66,
+          "total_pnl": -11417.34,
+          "roi": -11.42,
+          "max_drawdown": -25.98
+        },
+        "trade_log": [
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-01-02 00:00:00",
+            "price": 103.62,
+            "shares": 965,
+            "cost": 99996.3,
+            "reason": "EMA(period=20)=101.06 > EMA(period=50)=100.91"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-01-04 00:00:00",
+            "price": 108.17,
+            "shares": 965,
+            "pnl": 4386.5,
+            "capital": 104386.5,
+            "reason": "Close()=108.17 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-01-05 00:00:00",
+            "price": 110.4,
+            "shares": 945,
+            "cost": 104328.89,
+            "reason": "EMA(period=20)=102.92 > EMA(period=50)=101.72"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-01-06 00:00:00",
+            "price": 110.91,
+            "shares": 945,
+            "pnl": 476.46,
+            "capital": 104862.96,
+            "reason": "Close()=110.91 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-01-07 00:00:00",
+            "price": 111.71,
+            "shares": 938,
+            "cost": 104785.85,
+            "reason": "EMA(period=20)=104.45 > EMA(period=50)=102.46"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-01-08 00:00:00",
+            "price": 111.84,
+            "shares": 938,
+            "pnl": 119.47,
+            "capital": 104982.43,
+            "reason": "Close()=111.84 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-01-09 00:00:00",
+            "price": 112.13,
+            "shares": 936,
+            "cost": 104953.66,
+            "reason": "EMA(period=20)=105.82 > EMA(period=50)=103.19"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-01-10 00:00:00",
+            "price": 110.16,
+            "shares": 936,
+            "pnl": -1841.29,
+            "capital": 103141.14,
+            "reason": "Close()=110.16 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-01-11 00:00:00",
+            "price": 110.01,
+            "shares": 937,
+            "cost": 103081.6,
+            "reason": "EMA(period=20)=106.59 > EMA(period=50)=103.72"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-01-20 00:00:00",
+            "price": 108.08,
+            "shares": 937,
+            "pnl": -1814.11,
+            "capital": 101327.03,
+            "reason": "Close()=108.08 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-01-21 00:00:00",
+            "price": 108.53,
+            "shares": 933,
+            "cost": 101260.29,
+            "reason": "EMA(period=20)=106.92 > EMA(period=50)=104.81"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-01-22 00:00:00",
+            "price": 108.56,
+            "shares": 933,
+            "pnl": 27.42,
+            "capital": 101354.45,
+            "reason": "Close()=108.56 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-01-23 00:00:00",
+            "price": 107.83,
+            "shares": 939,
+            "cost": 101248.58,
+            "reason": "EMA(period=20)=107.14 > EMA(period=50)=105.07"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-02-27 00:00:00",
+            "price": 108.25,
+            "shares": 939,
+            "pnl": 395.49,
+            "capital": 101749.94,
+            "reason": "Close()=108.25 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-02-28 00:00:00",
+            "price": 111.41,
+            "shares": 913,
+            "cost": 101713.13,
+            "reason": "EMA(period=20)=100.12 > EMA(period=50)=99.32"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-03-01 00:00:00",
+            "price": 114.11,
+            "shares": 913,
+            "pnl": 2465.82,
+            "capital": 104215.76,
+            "reason": "Close()=114.11 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-03-02 00:00:00",
+            "price": 114.16,
+            "shares": 912,
+            "cost": 104113.33,
+            "reason": "EMA(period=20)=102.66 > EMA(period=50)=100.46"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-03-03 00:00:00",
+            "price": 115.49,
+            "shares": 912,
+            "pnl": 1209.61,
+            "capital": 105425.36,
+            "reason": "Close()=115.49 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-03-04 00:00:00",
+            "price": 115.27,
+            "shares": 914,
+            "cost": 105355.15,
+            "reason": "EMA(period=20)=104.97 > EMA(period=50)=101.61"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-03-05 00:00:00",
+            "price": 115.31,
+            "shares": 914,
+            "pnl": 39.7,
+            "capital": 105465.07,
+            "reason": "Close()=115.31 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-03-06 00:00:00",
+            "price": 114.28,
+            "shares": 922,
+            "cost": 105365.23,
+            "reason": "EMA(period=20)=106.75 > EMA(period=50)=102.62"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-03-07 00:00:00",
+            "price": 112.29,
+            "shares": 922,
+            "pnl": -1836.52,
+            "capital": 103628.55,
+            "reason": "Close()=112.29 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-03-08 00:00:00",
+            "price": 110.03,
+            "shares": 941,
+            "cost": 103535.77,
+            "reason": "EMA(period=20)=107.54 > EMA(period=50)=103.28"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-04-23 00:00:00",
+            "price": 109.73,
+            "shares": 941,
+            "pnl": -284.16,
+            "capital": 103344.39,
+            "reason": "Close()=109.73 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-04-24 00:00:00",
+            "price": 111.42,
+            "shares": 927,
+            "cost": 103283.64,
+            "reason": "EMA(period=20)=103.47 > EMA(period=50)=100.75"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-04-25 00:00:00",
+            "price": 112.96,
+            "shares": 927,
+            "pnl": 1433.1,
+            "capital": 104777.49,
+            "reason": "Close()=112.96 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-04-26 00:00:00",
+            "price": 114.2,
+            "shares": 917,
+            "cost": 104718.75,
+            "reason": "EMA(period=20)=105.31 > EMA(period=50)=101.74"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-04-27 00:00:00",
+            "price": 114.7,
+            "shares": 917,
+            "pnl": 462.63,
+            "capital": 105240.12,
+            "reason": "Close()=114.7 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-04-28 00:00:00",
+            "price": 114.87,
+            "shares": 916,
+            "cost": 105222.94,
+            "reason": "EMA(period=20)=107.03 > EMA(period=50)=102.74"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-04-29 00:00:00",
+            "price": 113.28,
+            "shares": 916,
+            "pnl": -1461.67,
+            "capital": 103778.45,
+            "reason": "Close()=113.28 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-04-30 00:00:00",
+            "price": 113.44,
+            "shares": 914,
+            "cost": 103688.62,
+            "reason": "EMA(period=20)=108.18 > EMA(period=50)=103.56"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-05-01 00:00:00",
+            "price": 111.59,
+            "shares": 914,
+            "pnl": -1699.54,
+            "capital": 102078.91,
+            "reason": "Close()=111.59 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-05-02 00:00:00",
+            "price": 109.17,
+            "shares": 935,
+            "cost": 102071.33,
+            "reason": "EMA(period=20)=108.56 > EMA(period=50)=104.08"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-06-04 00:00:00",
+            "price": 108.87,
+            "shares": 935,
+            "pnl": -277.44,
+            "capital": 101801.46,
+            "reason": "Close()=108.87 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-06-05 00:00:00",
+            "price": 110.49,
+            "shares": 921,
+            "cost": 101763.94,
+            "reason": "EMA(period=20)=98.36 > EMA(period=50)=98.08"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-06-06 00:00:00",
+            "price": 112.15,
+            "shares": 921,
+            "pnl": 1527.14,
+            "capital": 103328.61,
+            "reason": "Close()=112.15 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-06-07 00:00:00",
+            "price": 112.76,
+            "shares": 916,
+            "cost": 103285.8,
+            "reason": "EMA(period=20)=100.92 > EMA(period=50)=99.18"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-06-08 00:00:00",
+            "price": 112.15,
+            "shares": 916,
+            "pnl": -554.52,
+            "capital": 102774.09,
+            "reason": "Close()=112.15 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-06-09 00:00:00",
+            "price": 111.39,
+            "shares": 922,
+            "cost": 102697.9,
+            "reason": "EMA(period=20)=102.88 > EMA(period=50)=100.15"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-06-10 00:00:00",
+            "price": 110.28,
+            "shares": 922,
+            "pnl": -1021.57,
+            "capital": 101752.52,
+            "reason": "Close()=110.28 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-06-11 00:00:00",
+            "price": 109.02,
+            "shares": 933,
+            "cost": 101716.7,
+            "reason": "EMA(period=20)=104.1 > EMA(period=50)=100.88"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-06-12 00:00:00",
+            "price": 108.12,
+            "shares": 933,
+            "pnl": -840.11,
+            "capital": 100912.41,
+            "reason": "Close()=108.12 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-06-13 00:00:00",
+            "price": 107.72,
+            "shares": 936,
+            "cost": 100830.33,
+            "reason": "EMA(period=20)=104.8 > EMA(period=50)=101.42"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-06-20 00:00:00",
+            "price": 108.7,
+            "shares": 936,
+            "pnl": 912.05,
+            "capital": 101824.46,
+            "reason": "Close()=108.7 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-06-21 00:00:00",
+            "price": 108.12,
+            "shares": 941,
+            "cost": 101736.65,
+            "reason": "EMA(period=20)=106.04 > EMA(period=50)=102.94"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-06-22 00:00:00",
+            "price": 109.44,
+            "shares": 941,
+            "pnl": 1247.1,
+            "capital": 103071.55,
+            "reason": "Close()=109.44 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-06-23 00:00:00",
+            "price": 109.01,
+            "shares": 945,
+            "cost": 103009.97,
+            "reason": "EMA(period=20)=106.61 > EMA(period=50)=103.42"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-06-24 00:00:00",
+            "price": 108.28,
+            "shares": 945,
+            "pnl": -687.08,
+            "capital": 102384.47,
+            "reason": "Close()=108.28 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-06-25 00:00:00",
+            "price": 106.01,
+            "shares": 965,
+            "cost": 102297.13,
+            "reason": "EMA(period=20)=106.7 > EMA(period=50)=103.7"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-07-28 00:00:00",
+            "price": 110.2,
+            "shares": 965,
+            "pnl": 4043.37,
+            "capital": 106427.84,
+            "reason": "Close()=110.2 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-07-29 00:00:00",
+            "price": 112.48,
+            "shares": 946,
+            "cost": 106408.46,
+            "reason": "EMA(period=20)=100.57 > EMA(period=50)=99.1"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-07-30 00:00:00",
+            "price": 114.15,
+            "shares": 946,
+            "pnl": 1577.23,
+            "capital": 108005.07,
+            "reason": "Close()=114.15 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-07-31 00:00:00",
+            "price": 115.6,
+            "shares": 934,
+            "cost": 107973.28,
+            "reason": "EMA(period=20)=103.17 > EMA(period=50)=100.31"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-08-01 00:00:00",
+            "price": 116.52,
+            "shares": 934,
+            "pnl": 855.02,
+            "capital": 108860.09,
+            "reason": "Close()=116.52 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-08-02 00:00:00",
+            "price": 115.76,
+            "shares": 940,
+            "cost": 108814.73,
+            "reason": "EMA(period=20)=105.52 > EMA(period=50)=101.53"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-08-03 00:00:00",
+            "price": 114.65,
+            "shares": 940,
+            "pnl": -1043.71,
+            "capital": 107816.38,
+            "reason": "Close()=114.65 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-08-04 00:00:00",
+            "price": 114.3,
+            "shares": 943,
+            "cost": 107783.56,
+            "reason": "EMA(period=20)=107.14 > EMA(period=50)=102.52"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-08-05 00:00:00",
+            "price": 112.03,
+            "shares": 943,
+            "pnl": -2138.44,
+            "capital": 105677.94,
+            "reason": "Close()=112.03 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-08-06 00:00:00",
+            "price": 110.1,
+            "shares": 959,
+            "cost": 105588.48,
+            "reason": "EMA(period=20)=107.84 > EMA(period=50)=103.18"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-09-21 00:00:00",
+            "price": 109.23,
+            "shares": 959,
+            "pnl": -838.63,
+            "capital": 104839.3,
+            "reason": "Close()=109.23 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-09-22 00:00:00",
+            "price": 111.15,
+            "shares": 943,
+            "cost": 104810.44,
+            "reason": "EMA(period=20)=103.46 > EMA(period=50)=100.76"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-09-23 00:00:00",
+            "price": 112.36,
+            "shares": 943,
+            "pnl": 1147.27,
+            "capital": 105986.57,
+            "reason": "Close()=112.36 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-09-24 00:00:00",
+            "price": 113.4,
+            "shares": 934,
+            "cost": 105915.18,
+            "reason": "EMA(period=20)=105.17 > EMA(period=50)=101.69"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-09-25 00:00:00",
+            "price": 113.99,
+            "shares": 934,
+            "pnl": 552.0,
+            "capital": 106538.57,
+            "reason": "Close()=113.99 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-09-26 00:00:00",
+            "price": 113.89,
+            "shares": 935,
+            "cost": 106484.69,
+            "reason": "EMA(period=20)=106.76 > EMA(period=50)=102.63"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-09-27 00:00:00",
+            "price": 114.43,
+            "shares": 935,
+            "pnl": 502.85,
+            "capital": 107041.42,
+            "reason": "Close()=114.43 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-09-28 00:00:00",
+            "price": 112.19,
+            "shares": 954,
+            "cost": 107032.12,
+            "reason": "EMA(period=20)=107.94 > EMA(period=50)=103.45"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-09-29 00:00:00",
+            "price": 110.27,
+            "shares": 954,
+            "pnl": -1838.53,
+            "capital": 105202.89,
+            "reason": "Close()=110.27 > 108.0"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-09-30 00:00:00",
+            "price": 108.23,
+            "shares": 972,
+            "cost": 105202.69,
+            "reason": "EMA(period=20)=108.17 > EMA(period=50)=103.9"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "AUTO_CLOSE",
+            "date": "2026-10-07 00:00:00",
+            "price": 91.13,
+            "shares": 972,
+            "pnl": -16620.23,
+            "capital": 88582.66,
+            "reason": "Backtest Period Ended"
+          }
+        ],
+        "price_history": [
+          {
+            "date": "2026-01-01 00:00:00",
+            "price": 100.79,
+            "EMA_period20": 100.79,
+            "EMA_period50": 100.79,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-02 00:00:00",
+            "price": 103.62,
+            "EMA_period20": 101.06,
+            "EMA_period50": 100.91,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-03 00:00:00",
+            "price": 105.67,
+            "EMA_period20": 101.5,
+            "EMA_period50": 101.09,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-04 00:00:00",
+            "price": 108.17,
+            "EMA_period20": 102.14,
+            "EMA_period50": 101.37,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-05 00:00:00",
+            "price": 110.4,
+            "EMA_period20": 102.92,
+            "EMA_period50": 101.72,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-06 00:00:00",
+            "price": 110.91,
+            "EMA_period20": 103.68,
+            "EMA_period50": 102.08,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-07 00:00:00",
+            "price": 111.71,
+            "EMA_period20": 104.45,
+            "EMA_period50": 102.46,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-08 00:00:00",
+            "price": 111.84,
+            "EMA_period20": 105.15,
+            "EMA_period50": 102.83,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-09 00:00:00",
+            "price": 112.13,
+            "EMA_period20": 105.82,
+            "EMA_period50": 103.19,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-10 00:00:00",
+            "price": 110.16,
+            "EMA_period20": 106.23,
+            "EMA_period50": 103.47,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-11 00:00:00",
+            "price": 110.01,
+            "EMA_period20": 106.59,
+            "EMA_period50": 103.72,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-12 00:00:00",
+            "price": 107.73,
+            "EMA_period20": 106.7,
+            "EMA_period50": 103.88,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-13 00:00:00",
+            "price": 107.56,
+            "EMA_period20": 106.78,
+            "EMA_period50": 104.03,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-14 00:00:00",
+            "price": 106.34,
+            "EMA_period20": 106.74,
+            "EMA_period50": 104.12,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-15 00:00:00",
+            "price": 106.01,
+            "EMA_period20": 106.67,
+            "EMA_period50": 104.19,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-16 00:00:00",
+            "price": 105.49,
+            "EMA_period20": 106.56,
+            "EMA_period50": 104.24,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-17 00:00:00",
+            "price": 105.7,
+            "EMA_period20": 106.48,
+            "EMA_period50": 104.3,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-18 00:00:00",
+            "price": 106.76,
+            "EMA_period20": 106.5,
+            "EMA_period50": 104.4,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-19 00:00:00",
+            "price": 107.58,
+            "EMA_period20": 106.61,
+            "EMA_period50": 104.52,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-20 00:00:00",
+            "price": 108.08,
+            "EMA_period20": 106.75,
+            "EMA_period50": 104.66,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-21 00:00:00",
+            "price": 108.53,
+            "EMA_period20": 106.92,
+            "EMA_period50": 104.81,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-22 00:00:00",
+            "price": 108.56,
+            "EMA_period20": 107.07,
+            "EMA_period50": 104.96,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-23 00:00:00",
+            "price": 107.83,
+            "EMA_period20": 107.14,
+            "EMA_period50": 105.07,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-24 00:00:00",
+            "price": 107.09,
+            "EMA_period20": 107.14,
+            "EMA_period50": 105.15,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-25 00:00:00",
+            "price": 107.12,
+            "EMA_period20": 107.14,
+            "EMA_period50": 105.23,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-26 00:00:00",
+            "price": 104.79,
+            "EMA_period20": 106.91,
+            "EMA_period50": 105.21,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-27 00:00:00",
+            "price": 102.95,
+            "EMA_period20": 106.54,
+            "EMA_period50": 105.12,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-28 00:00:00",
+            "price": 100.28,
+            "EMA_period20": 105.94,
+            "EMA_period50": 104.93,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-29 00:00:00",
+            "price": 97.27,
+            "EMA_period20": 105.12,
+            "EMA_period50": 104.63,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-30 00:00:00",
+            "price": 94.32,
+            "EMA_period20": 104.09,
+            "EMA_period50": 104.23,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-01-31 00:00:00",
+            "price": 91.16,
+            "EMA_period20": 102.86,
+            "EMA_period50": 103.72,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-01 00:00:00",
+            "price": 89.41,
+            "EMA_period20": 101.58,
+            "EMA_period50": 103.15,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-02 00:00:00",
+            "price": 87.69,
+            "EMA_period20": 100.25,
+            "EMA_period50": 102.55,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-03 00:00:00",
+            "price": 85.61,
+            "EMA_period20": 98.86,
+            "EMA_period50": 101.88,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-04 00:00:00",
+            "price": 86.16,
+            "EMA_period20": 97.65,
+            "EMA_period50": 101.27,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-05 00:00:00",
+            "price": 85.81,
+            "EMA_period20": 96.52,
+            "EMA_period50": 100.66,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-06 00:00:00",
+            "price": 86.68,
+            "EMA_period20": 95.58,
+            "EMA_period50": 100.11,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-07 00:00:00",
+            "price": 88.64,
+            "EMA_period20": 94.92,
+            "EMA_period50": 99.66,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-08 00:00:00",
+            "price": 89.44,
+            "EMA_period20": 94.4,
+            "EMA_period50": 99.26,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-09 00:00:00",
+            "price": 91.98,
+            "EMA_period20": 94.17,
+            "EMA_period50": 98.98,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-10 00:00:00",
+            "price": 92.89,
+            "EMA_period20": 94.05,
+            "EMA_period50": 98.74,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-11 00:00:00",
+            "price": 94.3,
+            "EMA_period20": 94.07,
+            "EMA_period50": 98.56,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-12 00:00:00",
+            "price": 95.08,
+            "EMA_period20": 94.17,
+            "EMA_period50": 98.43,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-13 00:00:00",
+            "price": 95.87,
+            "EMA_period20": 94.33,
+            "EMA_period50": 98.33,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-14 00:00:00",
+            "price": 95.93,
+            "EMA_period20": 94.48,
+            "EMA_period50": 98.23,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-15 00:00:00",
+            "price": 96.06,
+            "EMA_period20": 94.63,
+            "EMA_period50": 98.15,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-16 00:00:00",
+            "price": 96.17,
+            "EMA_period20": 94.78,
+            "EMA_period50": 98.07,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-17 00:00:00",
+            "price": 96.57,
+            "EMA_period20": 94.95,
+            "EMA_period50": 98.01,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-18 00:00:00",
+            "price": 95.43,
+            "EMA_period20": 95.0,
+            "EMA_period50": 97.91,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-19 00:00:00",
+            "price": 95.66,
+            "EMA_period20": 95.06,
+            "EMA_period50": 97.82,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-20 00:00:00",
+            "price": 96.13,
+            "EMA_period20": 95.16,
+            "EMA_period50": 97.76,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-21 00:00:00",
+            "price": 96.44,
+            "EMA_period20": 95.28,
+            "EMA_period50": 97.7,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-22 00:00:00",
+            "price": 97.01,
+            "EMA_period20": 95.45,
+            "EMA_period50": 97.68,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-23 00:00:00",
+            "price": 99.59,
+            "EMA_period20": 95.84,
+            "EMA_period50": 97.75,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-24 00:00:00",
+            "price": 101.88,
+            "EMA_period20": 96.42,
+            "EMA_period50": 97.91,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-25 00:00:00",
+            "price": 103.59,
+            "EMA_period20": 97.1,
+            "EMA_period50": 98.14,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-26 00:00:00",
+            "price": 106.04,
+            "EMA_period20": 97.95,
+            "EMA_period50": 98.45,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-27 00:00:00",
+            "price": 108.25,
+            "EMA_period20": 98.93,
+            "EMA_period50": 98.83,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-02-28 00:00:00",
+            "price": 111.41,
+            "EMA_period20": 100.12,
+            "EMA_period50": 99.32,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-01 00:00:00",
+            "price": 114.11,
+            "EMA_period20": 101.45,
+            "EMA_period50": 99.9,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-02 00:00:00",
+            "price": 114.16,
+            "EMA_period20": 102.66,
+            "EMA_period50": 100.46,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-03 00:00:00",
+            "price": 115.49,
+            "EMA_period20": 103.88,
+            "EMA_period50": 101.05,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-04 00:00:00",
+            "price": 115.27,
+            "EMA_period20": 104.97,
+            "EMA_period50": 101.61,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-05 00:00:00",
+            "price": 115.31,
+            "EMA_period20": 105.95,
+            "EMA_period50": 102.15,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-06 00:00:00",
+            "price": 114.28,
+            "EMA_period20": 106.75,
+            "EMA_period50": 102.62,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-07 00:00:00",
+            "price": 112.29,
+            "EMA_period20": 107.27,
+            "EMA_period50": 103.0,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-08 00:00:00",
+            "price": 110.03,
+            "EMA_period20": 107.54,
+            "EMA_period50": 103.28,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-09 00:00:00",
+            "price": 107.34,
+            "EMA_period20": 107.52,
+            "EMA_period50": 103.44,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-10 00:00:00",
+            "price": 106.02,
+            "EMA_period20": 107.37,
+            "EMA_period50": 103.54,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-11 00:00:00",
+            "price": 104.28,
+            "EMA_period20": 107.08,
+            "EMA_period50": 103.57,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-12 00:00:00",
+            "price": 102.01,
+            "EMA_period20": 106.6,
+            "EMA_period50": 103.51,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-13 00:00:00",
+            "price": 100.79,
+            "EMA_period20": 106.04,
+            "EMA_period50": 103.4,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-14 00:00:00",
+            "price": 100.08,
+            "EMA_period20": 105.48,
+            "EMA_period50": 103.27,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-15 00:00:00",
+            "price": 99.98,
+            "EMA_period20": 104.95,
+            "EMA_period50": 103.14,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-16 00:00:00",
+            "price": 99.93,
+            "EMA_period20": 104.47,
+            "EMA_period50": 103.01,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-17 00:00:00",
+            "price": 99.51,
+            "EMA_period20": 104.0,
+            "EMA_period50": 102.88,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-18 00:00:00",
+            "price": 100.52,
+            "EMA_period20": 103.67,
+            "EMA_period50": 102.78,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-19 00:00:00",
+            "price": 99.72,
+            "EMA_period20": 103.29,
+            "EMA_period50": 102.66,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-20 00:00:00",
+            "price": 100.85,
+            "EMA_period20": 103.06,
+            "EMA_period50": 102.59,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-21 00:00:00",
+            "price": 100.24,
+            "EMA_period20": 102.79,
+            "EMA_period50": 102.5,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-22 00:00:00",
+            "price": 98.66,
+            "EMA_period20": 102.4,
+            "EMA_period50": 102.35,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-23 00:00:00",
+            "price": 96.92,
+            "EMA_period20": 101.88,
+            "EMA_period50": 102.14,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-24 00:00:00",
+            "price": 95.59,
+            "EMA_period20": 101.28,
+            "EMA_period50": 101.88,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-25 00:00:00",
+            "price": 94.28,
+            "EMA_period20": 100.61,
+            "EMA_period50": 101.58,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-26 00:00:00",
+            "price": 91.17,
+            "EMA_period20": 99.71,
+            "EMA_period50": 101.17,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-27 00:00:00",
+            "price": 89.66,
+            "EMA_period20": 98.76,
+            "EMA_period50": 100.72,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-28 00:00:00",
+            "price": 87.06,
+            "EMA_period20": 97.64,
+            "EMA_period50": 100.19,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-29 00:00:00",
+            "price": 85.27,
+            "EMA_period20": 96.46,
+            "EMA_period50": 99.6,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-30 00:00:00",
+            "price": 83.98,
+            "EMA_period20": 95.27,
+            "EMA_period50": 98.99,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-03-31 00:00:00",
+            "price": 84.13,
+            "EMA_period20": 94.21,
+            "EMA_period50": 98.41,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-01 00:00:00",
+            "price": 84.71,
+            "EMA_period20": 93.31,
+            "EMA_period50": 97.87,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-02 00:00:00",
+            "price": 86.12,
+            "EMA_period20": 92.62,
+            "EMA_period50": 97.41,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-03 00:00:00",
+            "price": 87.69,
+            "EMA_period20": 92.15,
+            "EMA_period50": 97.03,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-04 00:00:00",
+            "price": 88.76,
+            "EMA_period20": 91.83,
+            "EMA_period50": 96.7,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-05 00:00:00",
+            "price": 91.39,
+            "EMA_period20": 91.79,
+            "EMA_period50": 96.49,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-06 00:00:00",
+            "price": 93.43,
+            "EMA_period20": 91.94,
+            "EMA_period50": 96.37,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-07 00:00:00",
+            "price": 96.86,
+            "EMA_period20": 92.41,
+            "EMA_period50": 96.39,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-08 00:00:00",
+            "price": 99.58,
+            "EMA_period20": 93.09,
+            "EMA_period50": 96.52,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-09 00:00:00",
+            "price": 100.71,
+            "EMA_period20": 93.82,
+            "EMA_period50": 96.68,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-10 00:00:00",
+            "price": 103.28,
+            "EMA_period20": 94.72,
+            "EMA_period50": 96.94,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-11 00:00:00",
+            "price": 103.46,
+            "EMA_period20": 95.55,
+            "EMA_period50": 97.2,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-12 00:00:00",
+            "price": 104.19,
+            "EMA_period20": 96.38,
+            "EMA_period50": 97.47,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-13 00:00:00",
+            "price": 104.26,
+            "EMA_period20": 97.13,
+            "EMA_period50": 97.74,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-14 00:00:00",
+            "price": 104.6,
+            "EMA_period20": 97.84,
+            "EMA_period50": 98.01,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-15 00:00:00",
+            "price": 104.68,
+            "EMA_period20": 98.49,
+            "EMA_period50": 98.27,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-16 00:00:00",
+            "price": 104.28,
+            "EMA_period20": 99.04,
+            "EMA_period50": 98.5,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-17 00:00:00",
+            "price": 103.92,
+            "EMA_period20": 99.51,
+            "EMA_period50": 98.72,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-18 00:00:00",
+            "price": 103.68,
+            "EMA_period20": 99.9,
+            "EMA_period50": 98.91,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-19 00:00:00",
+            "price": 104.57,
+            "EMA_period20": 100.35,
+            "EMA_period50": 99.13,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-20 00:00:00",
+            "price": 104.45,
+            "EMA_period20": 100.74,
+            "EMA_period50": 99.34,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-21 00:00:00",
+            "price": 106.24,
+            "EMA_period20": 101.26,
+            "EMA_period50": 99.61,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-22 00:00:00",
+            "price": 107.76,
+            "EMA_period20": 101.88,
+            "EMA_period50": 99.93,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-23 00:00:00",
+            "price": 109.73,
+            "EMA_period20": 102.63,
+            "EMA_period50": 100.32,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-24 00:00:00",
+            "price": 111.42,
+            "EMA_period20": 103.47,
+            "EMA_period50": 100.75,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-25 00:00:00",
+            "price": 112.96,
+            "EMA_period20": 104.37,
+            "EMA_period50": 101.23,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-26 00:00:00",
+            "price": 114.2,
+            "EMA_period20": 105.31,
+            "EMA_period50": 101.74,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-27 00:00:00",
+            "price": 114.7,
+            "EMA_period20": 106.2,
+            "EMA_period50": 102.25,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-28 00:00:00",
+            "price": 114.87,
+            "EMA_period20": 107.03,
+            "EMA_period50": 102.74,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-29 00:00:00",
+            "price": 113.28,
+            "EMA_period20": 107.62,
+            "EMA_period50": 103.15,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-04-30 00:00:00",
+            "price": 113.44,
+            "EMA_period20": 108.18,
+            "EMA_period50": 103.56,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-01 00:00:00",
+            "price": 111.59,
+            "EMA_period20": 108.5,
+            "EMA_period50": 103.87,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-02 00:00:00",
+            "price": 109.17,
+            "EMA_period20": 108.56,
+            "EMA_period50": 104.08,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-03 00:00:00",
+            "price": 105.1,
+            "EMA_period20": 108.23,
+            "EMA_period50": 104.12,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-04 00:00:00",
+            "price": 102.59,
+            "EMA_period20": 107.7,
+            "EMA_period50": 104.06,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-05 00:00:00",
+            "price": 100.31,
+            "EMA_period20": 106.99,
+            "EMA_period50": 103.91,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-06 00:00:00",
+            "price": 97.71,
+            "EMA_period20": 106.11,
+            "EMA_period50": 103.67,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-07 00:00:00",
+            "price": 94.53,
+            "EMA_period20": 105.01,
+            "EMA_period50": 103.31,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-08 00:00:00",
+            "price": 93.25,
+            "EMA_period20": 103.89,
+            "EMA_period50": 102.92,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-09 00:00:00",
+            "price": 92.22,
+            "EMA_period20": 102.78,
+            "EMA_period50": 102.5,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-10 00:00:00",
+            "price": 91.66,
+            "EMA_period20": 101.72,
+            "EMA_period50": 102.07,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-11 00:00:00",
+            "price": 91.38,
+            "EMA_period20": 100.73,
+            "EMA_period50": 101.65,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-12 00:00:00",
+            "price": 92.31,
+            "EMA_period20": 99.93,
+            "EMA_period50": 101.29,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-13 00:00:00",
+            "price": 92.56,
+            "EMA_period20": 99.23,
+            "EMA_period50": 100.94,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-14 00:00:00",
+            "price": 93.46,
+            "EMA_period20": 98.68,
+            "EMA_period50": 100.65,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-15 00:00:00",
+            "price": 94.03,
+            "EMA_period20": 98.24,
+            "EMA_period50": 100.39,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-16 00:00:00",
+            "price": 94.09,
+            "EMA_period20": 97.84,
+            "EMA_period50": 100.14,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-17 00:00:00",
+            "price": 94.83,
+            "EMA_period20": 97.55,
+            "EMA_period50": 99.94,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-18 00:00:00",
+            "price": 94.79,
+            "EMA_period20": 97.29,
+            "EMA_period50": 99.73,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-19 00:00:00",
+            "price": 92.89,
+            "EMA_period20": 96.87,
+            "EMA_period50": 99.47,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-20 00:00:00",
+            "price": 92.86,
+            "EMA_period20": 96.49,
+            "EMA_period50": 99.21,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-21 00:00:00",
+            "price": 92.11,
+            "EMA_period20": 96.07,
+            "EMA_period50": 98.93,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-22 00:00:00",
+            "price": 90.71,
+            "EMA_period20": 95.56,
+            "EMA_period50": 98.61,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-23 00:00:00",
+            "price": 89.3,
+            "EMA_period20": 94.97,
+            "EMA_period50": 98.24,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-24 00:00:00",
+            "price": 87.75,
+            "EMA_period20": 94.28,
+            "EMA_period50": 97.83,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-25 00:00:00",
+            "price": 88.13,
+            "EMA_period20": 93.69,
+            "EMA_period50": 97.45,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-26 00:00:00",
+            "price": 87.72,
+            "EMA_period20": 93.12,
+            "EMA_period50": 97.07,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-27 00:00:00",
+            "price": 88.81,
+            "EMA_period20": 92.71,
+            "EMA_period50": 96.74,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-28 00:00:00",
+            "price": 89.55,
+            "EMA_period20": 92.41,
+            "EMA_period50": 96.46,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-29 00:00:00",
+            "price": 92.31,
+            "EMA_period20": 92.4,
+            "EMA_period50": 96.3,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-30 00:00:00",
+            "price": 94.81,
+            "EMA_period20": 92.63,
+            "EMA_period50": 96.24,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-05-31 00:00:00",
+            "price": 97.35,
+            "EMA_period20": 93.08,
+            "EMA_period50": 96.28,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-01 00:00:00",
+            "price": 100.46,
+            "EMA_period20": 93.78,
+            "EMA_period50": 96.45,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-02 00:00:00",
+            "price": 103.81,
+            "EMA_period20": 94.74,
+            "EMA_period50": 96.74,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-03 00:00:00",
+            "price": 106.28,
+            "EMA_period20": 95.84,
+            "EMA_period50": 97.11,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-04 00:00:00",
+            "price": 108.87,
+            "EMA_period20": 97.08,
+            "EMA_period50": 97.57,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-05 00:00:00",
+            "price": 110.49,
+            "EMA_period20": 98.36,
+            "EMA_period50": 98.08,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-06 00:00:00",
+            "price": 112.15,
+            "EMA_period20": 99.67,
+            "EMA_period50": 98.63,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-07 00:00:00",
+            "price": 112.76,
+            "EMA_period20": 100.92,
+            "EMA_period50": 99.18,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-08 00:00:00",
+            "price": 112.15,
+            "EMA_period20": 101.99,
+            "EMA_period50": 99.69,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-09 00:00:00",
+            "price": 111.39,
+            "EMA_period20": 102.88,
+            "EMA_period50": 100.15,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-10 00:00:00",
+            "price": 110.28,
+            "EMA_period20": 103.59,
+            "EMA_period50": 100.55,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-11 00:00:00",
+            "price": 109.02,
+            "EMA_period20": 104.1,
+            "EMA_period50": 100.88,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-12 00:00:00",
+            "price": 108.12,
+            "EMA_period20": 104.49,
+            "EMA_period50": 101.17,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-13 00:00:00",
+            "price": 107.72,
+            "EMA_period20": 104.8,
+            "EMA_period50": 101.42,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-14 00:00:00",
+            "price": 106.56,
+            "EMA_period20": 104.96,
+            "EMA_period50": 101.62,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-15 00:00:00",
+            "price": 106.22,
+            "EMA_period20": 105.08,
+            "EMA_period50": 101.8,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-16 00:00:00",
+            "price": 106.44,
+            "EMA_period20": 105.21,
+            "EMA_period50": 101.99,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-17 00:00:00",
+            "price": 105.77,
+            "EMA_period20": 105.27,
+            "EMA_period50": 102.13,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-18 00:00:00",
+            "price": 106.42,
+            "EMA_period20": 105.38,
+            "EMA_period50": 102.3,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-19 00:00:00",
+            "price": 106.81,
+            "EMA_period20": 105.51,
+            "EMA_period50": 102.48,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-20 00:00:00",
+            "price": 108.7,
+            "EMA_period20": 105.82,
+            "EMA_period50": 102.72,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-21 00:00:00",
+            "price": 108.12,
+            "EMA_period20": 106.04,
+            "EMA_period50": 102.94,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-22 00:00:00",
+            "price": 109.44,
+            "EMA_period20": 106.36,
+            "EMA_period50": 103.19,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-23 00:00:00",
+            "price": 109.01,
+            "EMA_period20": 106.61,
+            "EMA_period50": 103.42,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-24 00:00:00",
+            "price": 108.28,
+            "EMA_period20": 106.77,
+            "EMA_period50": 103.61,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-25 00:00:00",
+            "price": 106.01,
+            "EMA_period20": 106.7,
+            "EMA_period50": 103.7,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-26 00:00:00",
+            "price": 104.0,
+            "EMA_period20": 106.44,
+            "EMA_period50": 103.71,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-27 00:00:00",
+            "price": 101.27,
+            "EMA_period20": 105.95,
+            "EMA_period50": 103.62,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-28 00:00:00",
+            "price": 99.22,
+            "EMA_period20": 105.31,
+            "EMA_period50": 103.45,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-29 00:00:00",
+            "price": 95.92,
+            "EMA_period20": 104.41,
+            "EMA_period50": 103.15,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-06-30 00:00:00",
+            "price": 92.42,
+            "EMA_period20": 103.27,
+            "EMA_period50": 102.73,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-01 00:00:00",
+            "price": 90.91,
+            "EMA_period20": 102.09,
+            "EMA_period50": 102.27,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-02 00:00:00",
+            "price": 88.69,
+            "EMA_period20": 100.82,
+            "EMA_period50": 101.73,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-03 00:00:00",
+            "price": 86.72,
+            "EMA_period20": 99.47,
+            "EMA_period50": 101.15,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-04 00:00:00",
+            "price": 85.7,
+            "EMA_period20": 98.16,
+            "EMA_period50": 100.54,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-05 00:00:00",
+            "price": 85.97,
+            "EMA_period20": 97.0,
+            "EMA_period50": 99.97,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-06 00:00:00",
+            "price": 85.65,
+            "EMA_period20": 95.92,
+            "EMA_period50": 99.41,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-07 00:00:00",
+            "price": 86.62,
+            "EMA_period20": 95.03,
+            "EMA_period50": 98.91,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-08 00:00:00",
+            "price": 88.08,
+            "EMA_period20": 94.37,
+            "EMA_period50": 98.48,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-09 00:00:00",
+            "price": 90.11,
+            "EMA_period20": 93.97,
+            "EMA_period50": 98.15,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-10 00:00:00",
+            "price": 92.28,
+            "EMA_period20": 93.8,
+            "EMA_period50": 97.92,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-11 00:00:00",
+            "price": 93.78,
+            "EMA_period20": 93.8,
+            "EMA_period50": 97.76,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-12 00:00:00",
+            "price": 95.24,
+            "EMA_period20": 93.94,
+            "EMA_period50": 97.66,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-13 00:00:00",
+            "price": 95.46,
+            "EMA_period20": 94.08,
+            "EMA_period50": 97.57,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-14 00:00:00",
+            "price": 97.09,
+            "EMA_period20": 94.37,
+            "EMA_period50": 97.56,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-15 00:00:00",
+            "price": 96.36,
+            "EMA_period20": 94.56,
+            "EMA_period50": 97.51,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-16 00:00:00",
+            "price": 96.22,
+            "EMA_period20": 94.72,
+            "EMA_period50": 97.46,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-17 00:00:00",
+            "price": 95.51,
+            "EMA_period20": 94.79,
+            "EMA_period50": 97.38,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-18 00:00:00",
+            "price": 95.94,
+            "EMA_period20": 94.9,
+            "EMA_period50": 97.33,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-19 00:00:00",
+            "price": 95.64,
+            "EMA_period20": 94.97,
+            "EMA_period50": 97.26,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-20 00:00:00",
+            "price": 96.14,
+            "EMA_period20": 95.08,
+            "EMA_period50": 97.22,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-21 00:00:00",
+            "price": 94.93,
+            "EMA_period20": 95.07,
+            "EMA_period50": 97.13,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-22 00:00:00",
+            "price": 97.09,
+            "EMA_period20": 95.26,
+            "EMA_period50": 97.12,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-23 00:00:00",
+            "price": 98.33,
+            "EMA_period20": 95.55,
+            "EMA_period50": 97.17,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-24 00:00:00",
+            "price": 99.89,
+            "EMA_period20": 95.97,
+            "EMA_period50": 97.28,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-25 00:00:00",
+            "price": 101.63,
+            "EMA_period20": 96.51,
+            "EMA_period50": 97.45,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-26 00:00:00",
+            "price": 104.74,
+            "EMA_period20": 97.29,
+            "EMA_period50": 97.73,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-27 00:00:00",
+            "price": 106.48,
+            "EMA_period20": 98.17,
+            "EMA_period50": 98.08,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-28 00:00:00",
+            "price": 110.2,
+            "EMA_period20": 99.31,
+            "EMA_period50": 98.55,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-29 00:00:00",
+            "price": 112.48,
+            "EMA_period20": 100.57,
+            "EMA_period50": 99.1,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-30 00:00:00",
+            "price": 114.15,
+            "EMA_period20": 101.86,
+            "EMA_period50": 99.69,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-07-31 00:00:00",
+            "price": 115.6,
+            "EMA_period20": 103.17,
+            "EMA_period50": 100.31,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-01 00:00:00",
+            "price": 116.52,
+            "EMA_period20": 104.44,
+            "EMA_period50": 100.95,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-02 00:00:00",
+            "price": 115.76,
+            "EMA_period20": 105.52,
+            "EMA_period50": 101.53,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-03 00:00:00",
+            "price": 114.65,
+            "EMA_period20": 106.39,
+            "EMA_period50": 102.04,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-04 00:00:00",
+            "price": 114.3,
+            "EMA_period20": 107.14,
+            "EMA_period50": 102.52,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-05 00:00:00",
+            "price": 112.03,
+            "EMA_period20": 107.61,
+            "EMA_period50": 102.9,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-06 00:00:00",
+            "price": 110.1,
+            "EMA_period20": 107.84,
+            "EMA_period50": 103.18,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-07 00:00:00",
+            "price": 107.08,
+            "EMA_period20": 107.77,
+            "EMA_period50": 103.33,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-08 00:00:00",
+            "price": 104.67,
+            "EMA_period20": 107.48,
+            "EMA_period50": 103.39,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-09 00:00:00",
+            "price": 103.79,
+            "EMA_period20": 107.13,
+            "EMA_period50": 103.4,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-10 00:00:00",
+            "price": 102.35,
+            "EMA_period20": 106.67,
+            "EMA_period50": 103.36,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-11 00:00:00",
+            "price": 100.26,
+            "EMA_period20": 106.06,
+            "EMA_period50": 103.24,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-12 00:00:00",
+            "price": 100.53,
+            "EMA_period20": 105.53,
+            "EMA_period50": 103.13,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-13 00:00:00",
+            "price": 99.09,
+            "EMA_period20": 104.92,
+            "EMA_period50": 102.97,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-14 00:00:00",
+            "price": 99.23,
+            "EMA_period20": 104.38,
+            "EMA_period50": 102.83,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-15 00:00:00",
+            "price": 99.59,
+            "EMA_period20": 103.92,
+            "EMA_period50": 102.7,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-16 00:00:00",
+            "price": 99.57,
+            "EMA_period20": 103.51,
+            "EMA_period50": 102.58,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-17 00:00:00",
+            "price": 99.59,
+            "EMA_period20": 103.13,
+            "EMA_period50": 102.46,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-18 00:00:00",
+            "price": 100.09,
+            "EMA_period20": 102.84,
+            "EMA_period50": 102.37,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-19 00:00:00",
+            "price": 99.89,
+            "EMA_period20": 102.56,
+            "EMA_period50": 102.27,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-20 00:00:00",
+            "price": 98.98,
+            "EMA_period20": 102.22,
+            "EMA_period50": 102.14,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-21 00:00:00",
+            "price": 97.26,
+            "EMA_period20": 101.75,
+            "EMA_period50": 101.95,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-22 00:00:00",
+            "price": 94.8,
+            "EMA_period20": 101.09,
+            "EMA_period50": 101.67,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-23 00:00:00",
+            "price": 93.41,
+            "EMA_period20": 100.36,
+            "EMA_period50": 101.35,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-24 00:00:00",
+            "price": 91.65,
+            "EMA_period20": 99.53,
+            "EMA_period50": 100.97,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-25 00:00:00",
+            "price": 89.46,
+            "EMA_period20": 98.57,
+            "EMA_period50": 100.51,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-26 00:00:00",
+            "price": 86.35,
+            "EMA_period20": 97.4,
+            "EMA_period50": 99.96,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-27 00:00:00",
+            "price": 84.82,
+            "EMA_period20": 96.21,
+            "EMA_period50": 99.37,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-28 00:00:00",
+            "price": 83.93,
+            "EMA_period20": 95.04,
+            "EMA_period50": 98.76,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-29 00:00:00",
+            "price": 84.26,
+            "EMA_period20": 94.01,
+            "EMA_period50": 98.19,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-30 00:00:00",
+            "price": 85.26,
+            "EMA_period20": 93.18,
+            "EMA_period50": 97.68,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-08-31 00:00:00",
+            "price": 86.26,
+            "EMA_period20": 92.52,
+            "EMA_period50": 97.24,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-01 00:00:00",
+            "price": 87.34,
+            "EMA_period20": 92.03,
+            "EMA_period50": 96.85,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-02 00:00:00",
+            "price": 90.13,
+            "EMA_period20": 91.84,
+            "EMA_period50": 96.58,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-03 00:00:00",
+            "price": 92.84,
+            "EMA_period20": 91.94,
+            "EMA_period50": 96.44,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-04 00:00:00",
+            "price": 95.46,
+            "EMA_period20": 92.27,
+            "EMA_period50": 96.4,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-05 00:00:00",
+            "price": 96.76,
+            "EMA_period20": 92.7,
+            "EMA_period50": 96.41,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-06 00:00:00",
+            "price": 100.47,
+            "EMA_period20": 93.44,
+            "EMA_period50": 96.57,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-07 00:00:00",
+            "price": 102.01,
+            "EMA_period20": 94.26,
+            "EMA_period50": 96.79,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-08 00:00:00",
+            "price": 102.47,
+            "EMA_period20": 95.04,
+            "EMA_period50": 97.01,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-09 00:00:00",
+            "price": 104.9,
+            "EMA_period20": 95.98,
+            "EMA_period50": 97.32,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-10 00:00:00",
+            "price": 104.36,
+            "EMA_period20": 96.78,
+            "EMA_period50": 97.59,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-11 00:00:00",
+            "price": 104.16,
+            "EMA_period20": 97.48,
+            "EMA_period50": 97.85,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-12 00:00:00",
+            "price": 104.36,
+            "EMA_period20": 98.14,
+            "EMA_period50": 98.11,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-13 00:00:00",
+            "price": 104.67,
+            "EMA_period20": 98.76,
+            "EMA_period50": 98.36,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-14 00:00:00",
+            "price": 103.65,
+            "EMA_period20": 99.23,
+            "EMA_period50": 98.57,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-15 00:00:00",
+            "price": 103.91,
+            "EMA_period20": 99.67,
+            "EMA_period50": 98.78,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-16 00:00:00",
+            "price": 103.4,
+            "EMA_period20": 100.03,
+            "EMA_period50": 98.96,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-17 00:00:00",
+            "price": 103.63,
+            "EMA_period20": 100.37,
+            "EMA_period50": 99.15,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-18 00:00:00",
+            "price": 105.27,
+            "EMA_period20": 100.84,
+            "EMA_period50": 99.39,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-19 00:00:00",
+            "price": 106.08,
+            "EMA_period20": 101.34,
+            "EMA_period50": 99.65,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-20 00:00:00",
+            "price": 107.83,
+            "EMA_period20": 101.96,
+            "EMA_period50": 99.97,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-21 00:00:00",
+            "price": 109.23,
+            "EMA_period20": 102.65,
+            "EMA_period50": 100.33,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-22 00:00:00",
+            "price": 111.15,
+            "EMA_period20": 103.46,
+            "EMA_period50": 100.76,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-23 00:00:00",
+            "price": 112.36,
+            "EMA_period20": 104.31,
+            "EMA_period50": 101.21,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-24 00:00:00",
+            "price": 113.4,
+            "EMA_period20": 105.17,
+            "EMA_period50": 101.69,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-25 00:00:00",
+            "price": 113.99,
+            "EMA_period20": 106.01,
+            "EMA_period50": 102.17,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-26 00:00:00",
+            "price": 113.89,
+            "EMA_period20": 106.76,
+            "EMA_period50": 102.63,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-27 00:00:00",
+            "price": 114.43,
+            "EMA_period20": 107.49,
+            "EMA_period50": 103.09,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-28 00:00:00",
+            "price": 112.19,
+            "EMA_period20": 107.94,
+            "EMA_period50": 103.45,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-29 00:00:00",
+            "price": 110.27,
+            "EMA_period20": 108.16,
+            "EMA_period50": 103.72,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-09-30 00:00:00",
+            "price": 108.23,
+            "EMA_period20": 108.17,
+            "EMA_period50": 103.9,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-10-01 00:00:00",
+            "price": 105.11,
+            "EMA_period20": 107.88,
+            "EMA_period50": 103.94,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-10-02 00:00:00",
+            "price": 102.16,
+            "EMA_period20": 107.33,
+            "EMA_period50": 103.87,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-10-03 00:00:00",
+            "price": 99.48,
+            "EMA_period20": 106.58,
+            "EMA_period50": 103.7,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-10-04 00:00:00",
+            "price": 96.41,
+            "EMA_period20": 105.62,
+            "EMA_period50": 103.42,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-10-05 00:00:00",
+            "price": 93.77,
+            "EMA_period20": 104.49,
+            "EMA_period50": 103.04,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-10-06 00:00:00",
+            "price": 93.14,
+            "EMA_period20": 103.41,
+            "EMA_period50": 102.65,
+            "Threshold_108.0": 108.0
+          },
+          {
+            "date": "2026-10-07 00:00:00",
+            "price": 91.13,
+            "EMA_period20": 102.24,
+            "EMA_period50": 102.2,
+            "Threshold_108.0": 108.0
+          }
+        ]
+      }
+    ]
+  },
+  "backtest_stdout": "",
+  "metrics": {
+    "id": "S35",
+    "category": "ambiguity",
+    "expect_rejection": true,
+    "generation_correctness": "not_measured",
+    "parameter_accuracy": "not_measured",
+    "provider_tokens": null,
+    "validator_accepts": false,
+    "validator_contract_pass": true,
+    "normalization_preserves_rules": false,
+    "backtest_ms": 16.259900003205985,
+    "backtest_success": true,
+    "backtest_contract_pass": false,
+    "offline_ms": 18.519800010835752,
+    "prompt_content_tokens": 10,
+    "expected_spec_tokens": 95
+  }
+}

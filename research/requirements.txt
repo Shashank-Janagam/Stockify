@@ -1,0 +1,8 @@
+# Core dependencies for PaperBull AEGIS Research Evaluation Framework
+pydantic>=2.6.0
+numpy>=1.26.0
+matplotlib>=3.8.0
+pytest>=8.0.0
+langchain-core>=0.2.0
+langgraph>=0.2.0
+requests>=2.31.0

@@ -16,7 +16,9 @@ from datetime import datetime
 # Ensure the Aegis root is in path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Header
+import hashlib
+import secrets
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
@@ -58,10 +60,13 @@ class ChatRequest(BaseModel):
     model: Optional[str] = None      # Selected LLM model (e.g. gemini-2.5-flash)
 
 def select_chat_graph(mode):
-    """Default to adaptive reads; explicit original mode or deployment flag rolls back."""
-    enabled = os.getenv("AEGIS_ADAPTIVE_ENABLED", "true").strip().lower() in ("1", "true", "yes", "on")
-    if not enabled or mode == "original":
-        return market_graph
+    """Keep all chat requests on adaptive unless legacy routing is explicitly re-enabled."""
+    true_values = ("1", "true", "yes", "on")
+    allow_original = os.getenv("AEGIS_ALLOW_ORIGINAL_ROUTE", "false").strip().lower() in true_values
+    if allow_original:
+        enabled = os.getenv("AEGIS_ADAPTIVE_ENABLED", "true").strip().lower() in true_values
+        if not enabled or mode == "original":
+            return market_graph
     return adaptive_graph
 
 
@@ -96,6 +101,17 @@ def _extract_text(content) -> str:
     return str(content)
 
 
+def _chat_inputs(messages, thread_id, uid, display_name, preferences, model):
+    history = [
+        HumanMessage(content=m.content) if m.role in ("user", "human") else AIMessage(content=m.content)
+        for m in messages
+    ]
+    config = {"configurable": {"thread_id": thread_id, "uid": uid, "model": model}}
+    state = {"messages": history, "user_id": uid, "displayName": display_name,
+             "preferences": preferences, "model": model}
+    return state, config
+
+
 async def _stream_graph(messages: List[ChatMessage], thread_id: str, uid: Optional[str] = None, displayName: Optional[str] = None, preferences: Optional[dict] = None, mode: str = "deep", model: Optional[str] = None):
     """
     Run the LangGraph market_graph and yield SSE events.
@@ -112,21 +128,10 @@ async def _stream_graph(messages: List[ChatMessage], thread_id: str, uid: Option
         return f"data: {json.dumps(data, ensure_ascii=False)}\n\n"
 
     try:
-        # Convert to LangChain messages
-        lc_messages = []
-        for m in messages:
-            if m.role in ("user", "human"):
-                lc_messages.append(HumanMessage(content=m.content))
-            else:
-                lc_messages.append(AIMessage(content=m.content))
-
         if model:
             os.environ["AEGIS_MODEL"] = model
 
-        config = {"configurable": {"thread_id": thread_id, "uid": uid, "model": model}}
-        
-        # Inject user_id and displayName into the root state directly if needed, but it's passed via config
-        state_input = {"messages": lc_messages, "user_id": uid, "displayName": displayName, "preferences": preferences, "model": model}
+        state_input, config = _chat_inputs(messages, thread_id, uid, displayName, preferences, model)
 
         # Keep track of debug traces
         agents_used = []
@@ -245,7 +250,7 @@ async def _stream_graph(messages: List[ChatMessage], thread_id: str, uid: Option
                                 yield sse({"type": "token", "text": token_text})
 
                     # --- Fallback for Non-Streaming Model Invocations ---
-                    elif kind == "on_chain_end" and node_name in ("respond", "clarify", "propose", "execute", "discard", "no_pending", "direct_read", "casual_reply"):
+                    elif kind == "on_chain_end" and node_name in ("respond", "clarify", "propose", "execute", "discard", "no_pending", "direct_read", "casual_reply", "account_read", "queued_order", "studio_read"):
                         output = event.get("data", {}).get("output", {})
                         if output and isinstance(output, dict) and "messages" in output:
                             msgs = output["messages"]
@@ -301,17 +306,29 @@ async def _stream_graph(messages: List[ChatMessage], thread_id: str, uid: Option
         yield sse({"type": "done"})
 
 
+def chat_thread(req, key):
+    if not req.messages:
+        raise HTTPException(status_code=400, detail="messages array is required")
+    if not req.thread_id:
+        req.thread_id = str(uuid.uuid4())
+    thread = req.thread_id
+    if not os.getenv("AEGIS_READ_DSN") and os.getenv("AEGIS_QUEUE_ORDERS") != "1":
+        return thread
+    secret = os.getenv("AEGIS_CHAT_KEY", "")
+    if (len(secret) < 32 or not req.uid or not isinstance(key, str)
+            or not secrets.compare_digest(secret.encode(), key.encode())):
+        raise HTTPException(status_code=401, detail="Verified chat proxy required")
+    return hashlib.sha256(json.dumps([req.uid, thread]).encode()).hexdigest()
+
+
 @app.post("/chat")
-async def chat_stream(req: ChatRequest):
+async def chat_stream(req: ChatRequest, x_aegis_key: Optional[str] = Header(None)):
     """
     POST /chat
     Body: { "messages": [{"role":"user","content":"..."}], "thread_id": "optional-uuid", "uid": "..." }
     Returns: text/event-stream  SSE
     """
-    if not req.messages:
-        raise HTTPException(status_code=400, detail="messages array is required")
-
-    thread_id = req.thread_id or str(uuid.uuid4())
+    thread_id = chat_thread(req, x_aegis_key)
 
     return StreamingResponse(
         _stream_graph(req.messages, thread_id, req.uid, req.displayName, req.preferences, req.mode, req.model),
@@ -327,18 +344,11 @@ async def chat_stream(req: ChatRequest):
 # ── Simple non-streaming chat (for testing) ──────────────────────────────────
 
 @app.post("/chat/sync")
-async def chat_sync(req: ChatRequest):
+async def chat_sync(req: ChatRequest, x_aegis_key: Optional[str] = Header(None)):
     """Returns a single JSON response (non-streaming). Useful for quick tests."""
-    if not req.messages:
-        raise HTTPException(status_code=400, detail="messages array is required")
-
-    thread_id = req.thread_id or str(uuid.uuid4())
-    lc_messages = [
-        HumanMessage(content=m.content) if m.role in ("user","human") else AIMessage(content=m.content)
-        for m in req.messages
-    ]
-    config = {"configurable": {"thread_id": thread_id, "uid": req.uid, "model": req.model}}
-    state_input = {"messages": lc_messages, "user_id": req.uid, "displayName": req.displayName, "preferences": req.preferences, "model": req.model}
+    thread_id = chat_thread(req, x_aegis_key)
+    state_input, config = _chat_inputs(req.messages, thread_id, req.uid, req.displayName,
+                                      req.preferences, req.model)
     graph_to_use = select_chat_graph(req.mode)
 
     loop = asyncio.get_event_loop()
@@ -356,7 +366,7 @@ async def chat_sync(req: ChatRequest):
     return {
         "response": text,
         "agents": result.get("route_decision", []),
-        "thread_id": thread_id,
+        "thread_id": req.thread_id,
     }
 
 

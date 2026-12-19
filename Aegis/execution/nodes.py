@@ -107,6 +107,8 @@ def propose(state: AgentState, config: Optional[RunnableConfig] = None):
         params=dict(action),
     )
     summary = f"You are proposing to {kind} {action.get('quantity', '')} shares of {action.get('symbol', '')}."
+    if action.get("transport"):
+        summary += " Delivery market order. The execution price may change."
     pending["summary"] = summary
     msg = f"{summary} Reply 'yes' to confirm or 'no' to cancel."
     return {"pending_action": pending, "messages": [AIMessage(content=msg)]}
@@ -159,7 +161,12 @@ def execute(state: AgentState, config: Optional[RunnableConfig] = None):
     failed = False
 
     try:
-        if kind == "buy":
+        if params.get("transport"):
+            from execution.queued_orders import request, submit
+            if request(state) not in ("yes", "confirm") or uid != state.get("user_id"):
+                raise ValueError("Explicit confirmation required")
+            res = submit(consumed)
+        elif kind == "buy":
             res = buy_stock.invoke(
                 {
                     "symbol": params.get("symbol"),

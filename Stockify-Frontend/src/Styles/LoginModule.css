@@ -52,7 +52,7 @@ p{
   width: 52rem;
   height: 28rem;
   background: #fff;
-  border-radius: 0.75rem;
+  border-radius: 8px;
   display: flex;
   overflow: hidden;
 
@@ -135,7 +135,7 @@ p{
 .google-btn {
   width: 80%;
   padding: 0.5rem;
-  border-radius: 0.5rem;
+  border-radius: 6px;
 
   display: flex;
   align-items: center;
@@ -161,7 +161,7 @@ p{
     width: 80%;
         cursor:pointer;
 
-    border-radius: 0.5rem;
+    border-radius: 6px;
     font-weight: 450;
     font-size: 1rem;
     height: 2.7rem;

@@ -32,9 +32,10 @@ def test_sma(sample_close):
 def test_ema(sample_close):
     result = calculate_ema(sample_close, period=3)
     # EMA starts with the first value
-    assert result.iloc[0] == 1.0
+    assert pd.isna(result.iloc[0])
     # Next is 2.0 * 2/4 + 1.0 * 2/4 = 1.5
-    assert result.iloc[1] == 1.5
+    assert pd.isna(result.iloc[1])
+    assert result.iloc[2] == 2.25
 
 def test_rsi():
     # Create a simple trend for RSI

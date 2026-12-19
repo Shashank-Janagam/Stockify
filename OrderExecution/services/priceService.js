@@ -25,13 +25,15 @@ export async function getCurrentPrice(symbol) {
   const cleanSymbol = symbol.replace(/\.(NS|BO)$/i, "").toUpperCase().trim();
   const finalSymbol = `${cleanSymbol}.NS`;
 
-  // 1. Check Redis tick snapshot cache
+  // 1. Check Redis tick snapshot cache only if fresh (< 60s old)
   try {
     const snapshotRaw = await redis.hget("ticks:latest", cleanSymbol);
     if (snapshotRaw) {
       const snap = JSON.parse(snapshotRaw);
       const ltp = Number(snap.ltp || snap.price);
-      if (ltp && ltp > 0) {
+      const ts = snap?.timestamp ? new Date(snap.timestamp).getTime() : 0;
+      const isFresh = !isNaN(ts) && (Date.now() - ts) < 60_000;
+      if (ltp && ltp > 0 && isFresh) {
         return {
           symbol: finalSymbol,
           cleanSymbol,

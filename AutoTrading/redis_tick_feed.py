@@ -13,6 +13,7 @@ Usage inside connect_data_feed():
 """
 
 import os
+import sys
 import json
 import asyncio
 import logging
@@ -152,10 +153,27 @@ async def redis_tick_stream(
     channel    = f"ticks:{instrument_key}" if instrument_key else None
 
     # ── Step 2 & 3: Connect to Redis and subscribe ────────────────────────────
-    # Import here so the module loads even without redis installed
-    import redis.asyncio as aioredis  # pip install redis[asyncio]
+    try:
+        import redis.asyncio as aioredis  # pip install redis[asyncio]
+    except ModuleNotFoundError:
+        log.warning(
+            f"[redis_tick_feed] 'redis' package not installed for {sys.executable}. "
+            f"Run: \"{sys.executable}\" -m pip install \"redis>=5.0.0\". "
+            f"Falling back to HTTP snapshot polling on {FEED_API_URL}."
+        )
+        clean = symbol.upper().replace(".NS", "").replace(".BO", "").strip()
+        snap_url = f"{FEED_API_URL}/api/snapshot/{urllib.parse.quote(clean)}"
+        while True:
+            try:
+                with urllib.request.urlopen(snap_url, timeout=3) as resp:
+                    tick = json.loads(resp.read().decode("utf-8"))
+                    if tick and (tick.get("ltp") or tick.get("price")):
+                        yield tick
+            except Exception:
+                pass
+            await asyncio.sleep(0.25)
 
-    client = aioredis.from_url(REDIS_URL, decode_responses=True)
+    client = aioredis.from_url(REDIS_URL, decode_responses=True, max_connections=2)
     pubsub = client.pubsub(ignore_subscribe_messages=True)
 
     try:

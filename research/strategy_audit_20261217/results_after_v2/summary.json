@@ -1,0 +1,17 @@
+{
+  "cases": 40,
+  "executable_ground_truth": 32,
+  "ambiguity_cases": 8,
+  "validator_contract_pass": 40,
+  "backtest_contract_pass": 40,
+  "normalization_changed_rules": 0,
+  "exact_signal_matches": 32,
+  "mean_signal_agreement": 1.0,
+  "paper_decision_matches_with_oracle_signals": 32,
+  "paper_end_to_end_matches": 32,
+  "median_offline_ms": 28.025849991536234,
+  "p95_offline_ms": 69.98929999826942,
+  "llm_calls": 0,
+  "provider_tokens": null,
+  "live_generation_accuracy": null
+}

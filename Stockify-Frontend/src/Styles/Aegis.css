@@ -78,7 +78,7 @@
   padding: 10px 16px;
   background: transparent;
   border: 1px solid var(--border-light);
-  border-radius: 12px;
+  border-radius: 6px;
   color: var(--text-secondary);
   font-weight: 600;
   cursor: pointer;
@@ -137,7 +137,7 @@
   padding: 12px 16px;
   background: linear-gradient(135deg, #2f3640, #2f3640); /* Blue gradient */
   border: none;
-  border-radius: 12px;
+  border-radius: 6px;
   color: #ffffff; /* White text */
   font-weight: 700;
   cursor: pointer;
@@ -171,7 +171,7 @@
   display: flex;
   flex-direction: column;
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: 6px;
   cursor: pointer;
   background: transparent;
   color: var(--text-secondary);
@@ -192,7 +192,7 @@
 .aegis-conv-item.active {
   background: rgba(255, 255, 255, 0.15) !important;
   border-color: transparent !important;
-  border-radius: 8px !important;
+  border-radius: 6px !important;
   box-shadow: none !important;
   transform: none !important;
 }
@@ -319,7 +319,7 @@
   background: rgba(255, 255, 255, 0.03);
   border: none !important; /* Completely remove any outline */
   padding: 12px 20px;
-  border-radius: 12px;
+  border-radius: 6px;
   font-size: 14px;
   font-weight: 500;
   color: var(--text-primary);
@@ -350,7 +350,7 @@
   gap: 12px;
   background: var(--bg-card);
   border: 1px solid var(--border-light);
-  border-radius: 20px; /* Reduced radius */
+  border-radius: 8px; /* Reduced radius */
   padding: 8px 16px 8px 24px; /* Shorter height */
   width: 100%;
   max-width: 800px;
@@ -451,7 +451,7 @@
   color: #ffffff;
   border: none;
   padding: 14px 24px;
-  border-radius: 24px 24px 6px 24px;
+  border-radius: 8px 8px 3px 8px;
   max-width: 70%;
   font-size: 15px;
   line-height: 1.5;
@@ -509,7 +509,7 @@
 /* ─── SKELETONS & LOADERS ─── */
 .aegis-skeleton-bubble {
   background: var(--bg-hover);
-  border-radius: 12px;
+  border-radius: 6px;
   animation: skeletonPulse 1.5s infinite;
   margin-bottom: 8px;
 }
@@ -564,7 +564,7 @@
 .aegis-table tr:hover td { background: var(--bg-hover); }
 
 /* ─── TRADE CONFIRMATION CARD ─── */
-.aegis-trade-card { background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 12px; padding: 16px; margin: 16px 0; max-width: 400px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2); }
+.aegis-trade-card { background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 8px; padding: 16px; margin: 16px 0; max-width: 400px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2); }
 .aegis-trade-card.success { border-color: #10b981; background: rgba(16, 185, 129, 0.05); }
 .aegis-trade-header { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; color: var(--text-primary); margin-bottom: 12px; border-bottom: 1px solid var(--border-light); padding-bottom: 12px; }
 .aegis-trade-details { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
@@ -582,7 +582,7 @@
 .aegis-trade-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* ─── STOCK CHART CARD & INDICATOR CARD (STUBS) ─── */
-.aegis-stock-card { background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 14px; overflow: hidden; margin-bottom: 12px; }
+.aegis-stock-card { background: var(--bg-card); border: 1px solid var(--border-light); border-radius: 8px; overflow: hidden; margin-bottom: 12px; }
 .aegis-stock-card-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 10px; border-bottom: 1px solid var(--border-light); }
 .aegis-stock-name { font-weight: 700; color: var(--text-primary); }
 .aegis-stock-price { font-size: 20px; font-weight: 800; color: var(--text-primary); }
@@ -608,7 +608,7 @@
 .aegis-md-card {
   background: var(--bg-card);
   border: 1px solid var(--border-light);
-  border-radius: 12px;
+  border-radius: 8px;
   padding: 16px;
   transition: transform 0.2s, box-shadow 0.2s, background-color 0.2s;
   display: flex;
@@ -634,12 +634,405 @@
   line-height: 1.5;
 }
 
+/* ─── Financial Research Report Layout (Zero-box Editorial Design) ─── */
+.aegis-report-sec-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 26px 0 14px;
+  padding-bottom: 8px;
+  position: relative;
+}
+
+.aegis-report-sec-head::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 28px;
+  height: 3px;
+  background: #059669;
+  border-radius: 2px;
+}
+
+.aegis-report-sec-head .aegis-md-h1,
+.aegis-report-sec-head .aegis-md-h2,
+.aegis-report-sec-head .aegis-md-h3,
+.aegis-report-sec-head .aegis-md-h4 {
+  margin: 0;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.aegis-report-horizon {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* 1. Unified Horizontal Metric Strip */
+.aegis-report-metric-block {
+  margin: 12px 0 24px;
+}
+
+.aegis-report-metric-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 16px 0;
+  padding: 6px 0 10px;
+}
+
+.aegis-report-metric-cell {
+  min-width: 0;
+  overflow: hidden;
+  padding: 4px 18px 4px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-right: 1px solid var(--border-light);
+}
+
+.aegis-report-metric-cell:not(:first-child) {
+  padding-left: 18px;
+}
+
+.aegis-report-metric-cell:last-child {
+  border-right: none;
+  padding-right: 0;
+}
+
+.aegis-report-metric-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.aegis-report-metric-val {
+  font-size: clamp(20px, 2.1vw, 28px);
+  font-weight: 800;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.aegis-report-metric-val.is-compact {
+  font-size: clamp(16px, 1.6vw, 21px);
+}
+
+.aegis-report-metric-val.is-risk {
+  color: #c2410c;
+}
+
+.aegis-shell.dark .aegis-report-metric-val.is-risk {
+  color: #fb923c;
+}
+
+.aegis-report-metric-sub {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.aegis-report-interp {
+  margin-top: 14px;
+  padding-left: 12px;
+  border-left: 2.5px solid #c2410c;
+  font-size: 14px;
+  font-style: italic;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+/* 2. Editorial News & Analyst Rows */
+.aegis-report-editorial-list {
+  display: flex;
+  flex-direction: column;
+  margin: 8px 0 24px;
+  border-top: 1px solid var(--border-light);
+}
+
+.aegis-report-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.aegis-report-row-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 215px;
+  flex-shrink: 0;
+  padding-right: 16px;
+}
+
+.aegis-report-row-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.aegis-report-row-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.aegis-report-row-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+
+.aegis-report-row-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.aegis-report-row-body {
+  flex: 1;
+  min-width: 0;
+  font-size: 14.5px;
+  color: var(--text-secondary);
+  line-height: 1.55;
+  padding-left: 20px;
+  border-left: 1px solid var(--border-light);
+}
+
+.aegis-report-row-plain .aegis-report-row-body {
+  padding-left: 0;
+  border-left: none;
+}
+
+@media (max-width: 640px) {
+  .aegis-report-metric-cell {
+    border-right: none;
+    border-bottom: 1px solid var(--border-light);
+    padding: 10px 0 !important;
+  }
+  .aegis-report-metric-cell:last-child {
+    border-bottom: none;
+  }
+  .aegis-report-row {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .aegis-report-row-left {
+    width: auto;
+    padding-right: 0;
+  }
+  .aegis-report-row-body {
+    padding-left: 0;
+    border-left: none;
+  }
+}
+
+/* ─── Aegis Preferences Modal (ChatGPT-style Personalization) ─── */
+.aegis-pref-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.aegis-pref-modal {
+  width: 100%;
+  max-width: 540px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 14px;
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+}
+
+.aegis-pref-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 22px 14px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.aegis-pref-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.aegis-pref-subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.aegis-pref-close {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+
+.aegis-pref-close:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.aegis-pref-body {
+  padding: 18px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.aegis-pref-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.aegis-pref-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+}
+
+.aegis-pref-options {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.aegis-pref-options-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.aegis-pref-opt {
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-sidebar);
+  color: var(--text-primary);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.aegis-pref-opt:hover {
+  background: var(--bg-hover);
+}
+
+.aegis-pref-opt.active {
+  border-color: #059669;
+  background: rgba(5, 150, 105, 0.09);
+}
+
+.aegis-pref-opt-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.aegis-pref-opt-desc {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.aegis-pref-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  padding: 10px 12px;
+  font-size: 13.5px;
+  font-family: inherit;
+  resize: vertical;
+  outline: none;
+}
+
+.aegis-pref-textarea:focus {
+  border-color: #059669;
+}
+
+.aegis-pref-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 22px;
+  border-top: 1px solid var(--border-light);
+}
+
+.aegis-pref-btn-secondary {
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border-light);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.aegis-pref-btn-secondary:hover {
+  background: var(--bg-hover);
+}
+
+.aegis-pref-btn-primary {
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: none;
+  background: #059669;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.aegis-pref-btn-primary:hover {
+  background: #047857;
+}
+
 /* ─── Rich Trade Receipt Card ─── */
 .aegis-receipt-card {
   position: relative;
   background: linear-gradient(135deg, var(--bg-card), var(--bg-sidebar));
   border: 1px solid var(--border-light);
-  border-radius: 16px;
+  border-radius: 8px;
   padding: 24px;
   margin: 16px 0;
   overflow: hidden;
@@ -692,7 +1085,7 @@
   background: rgba(16, 185, 129, 0.1);
   color: #10b981;
   padding: 6px 12px;
-  border-radius: 20px;
+  border-radius: 4px;
   font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
@@ -731,7 +1124,7 @@
 .aegis-receipt-footer {
   background: var(--bg-hover);
   padding: 16px;
-  border-radius: 12px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -751,7 +1144,7 @@
   padding: 16px;
   background: var(--bg-card);
   border: 1px solid var(--border-light);
-  border-radius: 12px;
+  border-radius: 8px;
 }
 .aegis-news-carousel {
   display: flex;
@@ -770,7 +1163,7 @@
   min-width: 260px;
   background: var(--bg-sidebar);
   border: 1px solid var(--border-light);
-  border-radius: 12px;
+  border-radius: 6px;
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -811,7 +1204,7 @@
 .aegis-portfolio-card {
   background: var(--bg-card);
   border: 1px solid var(--border-light);
-  border-radius: 16px;
+  border-radius: 8px;
   padding: 24px;
   margin: 16px 0;
   box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
@@ -884,7 +1277,7 @@
   align-items: center;
   padding: 12px;
   border: 1px solid var(--border-light);
-  border-radius: 12px;
+  border-radius: 6px;
   background: var(--bg-sidebar);
 }
 .aegis-portfolio-holding-icon {
@@ -892,7 +1285,7 @@
   height: 32px;
   background: var(--bg-main);
   border: 1px solid var(--border-light);
-  border-radius: 8px;
+  border-radius: 4px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -928,7 +1321,7 @@
 .ic-panel {
   background: var(--bg-card, #1e293b);
   border: 1px solid var(--border-light, #334155);
-  border-radius: 12px;
+  border-radius: 8px;
   padding: 16px;
   display: flex;
   flex-direction: column;

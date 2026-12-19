@@ -1,0 +1,11 @@
+{
+  "Aegis/tools/strategy_tools.py": "caf19e46fe3832ff64984380597fbe38864c24194f33e4ede706e2bfc71e55cb",
+  "Aegis/tools/strategy_config.py": "da3f516c165478bc7361ad8f98af44ed571fa2e33becc66fd4b8a8edb24088e2",
+  "Aegis/graphs/strategy_read.py": "5cf01f45c98e95251168c5d477e49d349c4aec7bcfe8cb744e947ff45b1a1364",
+  "Aegis/agents/base.py": "3c90440783a79b3b60da2d7607c93cd9caf02e88f58a3a549650313567db763f",
+  "AutoTrading/backtest.py": "3f26c35bacf310ac824cba177ee311dd5b2c4fc53730603ac49db14de01e3c63",
+  "AutoTrading/live.py": "5745463f2e443c6836ca24006afbc25e85725e05b607c926c1a4ce2670decb2d",
+  "AutoTrading/indicator_engine/dsl/evaluator.py": "f1394f60b3adc6cdd3d7fafb76836d47bf8dd83ea10ee80181007c130d0cffcf",
+  "AutoTrading/indicator_engine/registry.py": "3afe2cd8b2f6a4c7d649caa2b2c8dbfda885b95ac27061101e7b318873a5e90c",
+  "AutoTrading/indicator_engine/indicators/rsi.py": "a52555373d8faeb56f09188eb6d66d65b69b1350d6141cc48bc2efdc2409114b"
+}

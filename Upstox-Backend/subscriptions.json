@@ -70,11 +70,6 @@
     "instrument_key": "NSE_EQ|INE268H01044"
   },
   {
-    "symbol": "NINSYS",
-    "name": "NINTEC SYSTEMS LIMITED",
-    "instrument_key": "NSE_EQ|INE395U01014"
-  },
-  {
     "symbol": "LEMONTREE",
     "name": "LEMON TREE HOTELS LTD",
     "instrument_key": "NSE_EQ|INE970X01018"
@@ -118,11 +113,6 @@
     "symbol": "JOCIL",
     "name": "JOCIL LIMITED",
     "instrument_key": "NSE_EQ|INE839G01010"
-  },
-  {
-    "symbol": "VINYLINDIA",
-    "name": "VINYL CHEMICALS (I) LTD.",
-    "instrument_key": "NSE_EQ|INE250B01029"
   },
   {
     "symbol": "SEJALLTD",
@@ -325,11 +315,6 @@
     "instrument_key": "NSE_EQ|INE0BTI01037"
   },
   {
-    "symbol": "SGLRES",
-    "name": "SGL RESOURCES LIMITED",
-    "instrument_key": "NSE_EQ|INE967B01028"
-  },
-  {
     "symbol": "IVALUE",
     "name": "IVALUE INFOSOLUTIONS LTD",
     "instrument_key": "NSE_EQ|INE056801025"
@@ -408,6 +393,11 @@
     "symbol": "BRIGHTOUTD",
     "name": "BRIGHT OUTDOOR MEDIA LTD",
     "instrument_key": "NSE_EQ|INE0OMI01019"
+  },
+  {
+    "symbol": "VELJAN",
+    "name": "VELJAN DENISON LTD.",
+    "instrument_key": "NSE_EQ|INE232E01013"
   },
   {
     "symbol": "EMMBI",
@@ -528,6 +518,11 @@
     "symbol": "ARFIN",
     "name": "ARFIN INDIA LIMITED",
     "instrument_key": "NSE_EQ|INE784R01023"
+  },
+  {
+    "symbol": "FIBE",
+    "name": "SOCIAL WORTH TECH LIMITED",
+    "instrument_key": "NSE_EQ|INE563X01029"
   },
   {
     "symbol": "DJML",
@@ -660,11 +655,6 @@
     "instrument_key": "NSE_EQ|INE440G01017"
   },
   {
-    "symbol": "RAJTV",
-    "name": "RAJ TV NETWORK LTD",
-    "instrument_key": "NSE_EQ|INE952H01027"
-  },
-  {
     "symbol": "ORIENTCEM",
     "name": "ORIENT CEMENT LTD.",
     "instrument_key": "NSE_EQ|INE876N01018"
@@ -718,6 +708,11 @@
     "symbol": "PNB",
     "name": "PUNJAB NATIONAL BANK",
     "instrument_key": "NSE_EQ|INE160A01022"
+  },
+  {
+    "symbol": "HEGRAPHITE",
+    "name": "HEG LIMITED",
+    "instrument_key": "NSE_EQ|INE0Y9J01020"
   },
   {
     "symbol": "ORKLAINDIA",
@@ -793,11 +788,6 @@
     "symbol": "EXXARO",
     "name": "EXXARO TILES LIMITED",
     "instrument_key": "NSE_EQ|INE0GFE01026"
-  },
-  {
-    "symbol": "RAYMOND",
-    "name": "RAYMOND LTD",
-    "instrument_key": "NSE_EQ|INE301A01014"
   },
   {
     "symbol": "VASCONEQ",
@@ -1095,6 +1085,11 @@
     "instrument_key": "NSE_EQ|INE0MLS01022"
   },
   {
+    "symbol": "MITSU",
+    "name": "MITSU CHEM PLAST LIMITED",
+    "instrument_key": "NSE_EQ|INE317V01016"
+  },
+  {
     "symbol": "BERGEPAINT",
     "name": "BERGER PAINTS (I) LTD",
     "instrument_key": "NSE_EQ|INE463A01038"
@@ -1153,6 +1148,11 @@
     "symbol": "SATIA",
     "name": "SATIA INDUSTRIES LIMITED",
     "instrument_key": "NSE_EQ|INE170E01023"
+  },
+  {
+    "symbol": "AARNAV",
+    "name": "AARNAV FASHIONS LIMITED",
+    "instrument_key": "NSE_EQ|INE750R01016"
   },
   {
     "symbol": "ACMESOLAR",
@@ -1275,9 +1275,19 @@
     "instrument_key": "NSE_EQ|INF846K01Y96"
   },
   {
+    "symbol": "ARIES",
+    "name": "ARIES AGRO LTD.",
+    "instrument_key": "NSE_EQ|INE298I01015"
+  },
+  {
     "symbol": "EIDPARRY",
     "name": "EID PARRY INDIA LTD",
     "instrument_key": "NSE_EQ|INE126A01031"
+  },
+  {
+    "symbol": "ENCUBE",
+    "name": "ENCUBE ETHICALS LIMITED",
+    "instrument_key": "NSE_EQ|INE302V01026"
   },
   {
     "symbol": "SAKHTISUG",
@@ -1348,6 +1358,11 @@
     "symbol": "LALITHAA",
     "name": "LALITHAA JEWELLERY MART L",
     "instrument_key": "NSE_EQ|INE0K9O01026"
+  },
+  {
+    "symbol": "TMCINDIA",
+    "name": "TMC TRANSFORMERS INDIA L",
+    "instrument_key": "NSE_EQ|INE1EKW01013"
   },
   {
     "symbol": "SAFARI",
@@ -1610,6 +1625,11 @@
     "instrument_key": "NSE_EQ|INE039O01029"
   },
   {
+    "symbol": "MILEGEARS",
+    "name": "MILESTONE GEARS LIMITED",
+    "instrument_key": "NSE_EQ|INE1V5E01021"
+  },
+  {
     "symbol": "DEVYANI",
     "name": "DEVYANI INTERNATIONAL LTD",
     "instrument_key": "NSE_EQ|INE872J01023"
@@ -1633,6 +1653,11 @@
     "symbol": "THEJO",
     "name": "THEJO ENGINEERING LIMITED",
     "instrument_key": "NSE_EQ|INE121N01019"
+  },
+  {
+    "symbol": "CYBERMEDIA",
+    "name": "CYBER MEDIA (INDIA) LTD.",
+    "instrument_key": "NSE_EQ|INE278G01037"
   },
   {
     "symbol": "UNIONGOLD",
@@ -1700,6 +1725,11 @@
     "instrument_key": "NSE_EQ|INF204KA1MS3"
   },
   {
+    "symbol": "PAR",
+    "name": "PAR DRUGS AND CHEM LTD",
+    "instrument_key": "NSE_EQ|INE04LG01015"
+  },
+  {
     "symbol": "ANURAS",
     "name": "ANUPAM RASAYAN INDIA LTD",
     "instrument_key": "NSE_EQ|INE930P01018"
@@ -1708,6 +1738,11 @@
     "symbol": "ANDHRSUGAR",
     "name": "ANDHRA SUGARS LTD",
     "instrument_key": "NSE_EQ|INE715B01021"
+  },
+  {
+    "symbol": "SHARDUL",
+    "name": "SHARDUL SECURITIES LTD.",
+    "instrument_key": "NSE_EQ|INE037B01020"
   },
   {
     "symbol": "SEMAC",
@@ -1885,6 +1920,11 @@
     "instrument_key": "NSE_EQ|INE920C01017"
   },
   {
+    "symbol": "MANAKSTEEL",
+    "name": "MANAKSIA STEELS LTD",
+    "instrument_key": "NSE_EQ|INE824Q01011"
+  },
+  {
     "symbol": "GLOTTIS",
     "name": "GLOTTIS LIMITED",
     "instrument_key": "NSE_EQ|INE0TQE01026"
@@ -1915,9 +1955,9 @@
     "instrument_key": "NSE_INDEX|Nifty PSE"
   },
   {
-    "symbol": "HALDER",
-    "name": "HALDER VENTURE LIMITED",
-    "instrument_key": "NSE_EQ|INE115S01010"
+    "symbol": "SWARA",
+    "name": "SWARA BABY PRODUCTS LTD",
+    "instrument_key": "NSE_EQ|INE1CDT01026"
   },
   {
     "symbol": "BCG",
@@ -2060,8 +2100,8 @@
     "instrument_key": "NSE_EQ|INE005B01027"
   },
   {
-    "symbol": "SHUKRAPHAR",
-    "name": "SHUKRA PHARMACEUTICALS L",
+    "symbol": "SHUKRAMED",
+    "name": "SHUKRA MEDTECH LIMITED",
     "instrument_key": "NSE_EQ|INE551C01044"
   },
   {
@@ -2070,14 +2110,14 @@
     "instrument_key": "NSE_EQ|INE306L01010"
   },
   {
-    "symbol": "LAHOTIOV",
-    "name": "LAHOTI OVERSEAS LTD.",
-    "instrument_key": "NSE_EQ|INE515C01023"
-  },
-  {
     "symbol": "ACGL",
     "name": "AUTOMOBILE CORPN OF GOA L",
     "instrument_key": "NSE_EQ|INE451C01013"
+  },
+  {
+    "symbol": "LAHOTIOV",
+    "name": "LAHOTI OVERSEAS LTD.",
+    "instrument_key": "NSE_EQ|INE515C01023"
   },
   {
     "symbol": "ARTEMISMED",
@@ -2135,6 +2175,11 @@
     "instrument_key": "NSE_EQ|INF251K01SU9"
   },
   {
+    "symbol": "JKSHAH",
+    "name": "JK SHAH COMMERCE EDUC LTD",
+    "instrument_key": "NSE_EQ|INE2OD001016"
+  },
+  {
     "symbol": "GRAPHITE",
     "name": "GRAPHITE INDIA LTD",
     "instrument_key": "NSE_EQ|INE371A01025"
@@ -2155,14 +2200,14 @@
     "instrument_key": "NSE_EQ|INE0VDM01015"
   },
   {
+    "symbol": "ICDSLTD",
+    "name": "ICDS LTD",
+    "instrument_key": "NSE_EQ|INE613B01010"
+  },
+  {
     "symbol": "NIFTY_NEXT_50",
     "name": "Nifty Next 50",
     "instrument_key": "NSE_INDEX|Nifty Next 50"
-  },
-  {
-    "symbol": "CRESTO",
-    "name": "CRESTO TECHNO LIMITED",
-    "instrument_key": "NSE_EQ|INE203Y01012"
   },
   {
     "symbol": "VESUVIUS",
@@ -2185,6 +2230,11 @@
     "instrument_key": "NSE_EQ|INE715T01031"
   },
   {
+    "symbol": "GFLLIMITED",
+    "name": "GFL LIMITED",
+    "instrument_key": "NSE_EQ|INE538A01037"
+  },
+  {
     "symbol": "OSWALSEEDS",
     "name": "SHREEOSWAL S AND CHE LTD",
     "instrument_key": "NSE_EQ|INE00IK01029"
@@ -2193,6 +2243,11 @@
     "symbol": "MOINFRA",
     "name": "MOTILALAMC - MOINFRA",
     "instrument_key": "NSE_EQ|INF247L01FL1"
+  },
+  {
+    "symbol": "DEEP",
+    "name": "DEEP POLYMERS LTD.",
+    "instrument_key": "NSE_EQ|INE00IY01012"
   },
   {
     "symbol": "SECLEDBETA",
@@ -2223,6 +2278,11 @@
     "symbol": "BASF",
     "name": "BASF INDIA LTD",
     "instrument_key": "NSE_EQ|INE373A01013"
+  },
+  {
+    "symbol": "ACSTECH",
+    "name": "A C S TECHNOLOGIES LTD.",
+    "instrument_key": "NSE_EQ|INE366C01021"
   },
   {
     "symbol": "GOCLCORP",
@@ -2273,11 +2333,6 @@
     "symbol": "NH",
     "name": "NARAYANA HRUDAYALAYA LTD.",
     "instrument_key": "NSE_EQ|INE410P01011"
-  },
-  {
-    "symbol": "KMSUGAR",
-    "name": "K M SUGAR MILLS LTD",
-    "instrument_key": "NSE_EQ|INE157H01023"
   },
   {
     "symbol": "CHOICEGOLD",
@@ -2370,9 +2425,19 @@
     "instrument_key": "NSE_EQ|INF247L01FY4"
   },
   {
+    "symbol": "PILANIINVS",
+    "name": "PILANI INV & IND COR LTD",
+    "instrument_key": "NSE_EQ|INE417C01014"
+  },
+  {
     "symbol": "MOSILVER",
     "name": "MOTILALAMC - MOSILVER",
     "instrument_key": "NSE_EQ|INF247L01FZ1"
+  },
+  {
+    "symbol": "KANORICHEM",
+    "name": "KANORIA CHEMICALS & INDUS",
+    "instrument_key": "NSE_EQ|INE138C01024"
   },
   {
     "symbol": "MOMIDMTM",
@@ -2448,6 +2513,11 @@
     "symbol": "NIITMTS",
     "name": "NIIT LEARNING SYSTEMS LTD",
     "instrument_key": "NSE_EQ|INE342G01023"
+  },
+  {
+    "symbol": "KICL",
+    "name": "KALYANI INVEST CO LTD",
+    "instrument_key": "NSE_EQ|INE029L01018"
   },
   {
     "symbol": "SUNCLAY",
@@ -2790,6 +2860,11 @@
     "instrument_key": "NSE_EQ|INF0R8F01067"
   },
   {
+    "symbol": "SKCIL",
+    "name": "SHRI KESHAV CMT AND INF L",
+    "instrument_key": "NSE_EQ|INE260E01014"
+  },
+  {
     "symbol": "NIFTYCASE",
     "name": "ZERODHAAMC - NIFTYCASE",
     "instrument_key": "NSE_EQ|INF0R8F01166"
@@ -2808,11 +2883,6 @@
     "symbol": "SML100CASE",
     "name": "ZERODHAAMC - SML100CASE",
     "instrument_key": "NSE_EQ|INF0R8F01141"
-  },
-  {
-    "symbol": "ELPROINTL",
-    "name": "ELPRO INTERNATIONAL LTD",
-    "instrument_key": "NSE_EQ|INE579B01039"
   },
   {
     "symbol": "BRIGHOTEL",
@@ -2838,6 +2908,11 @@
     "symbol": "VINCOFE",
     "name": "VINTAGE COFFEE N BVRGS L",
     "instrument_key": "NSE_EQ|INE498Q01014"
+  },
+  {
+    "symbol": "RADHIKAJWE",
+    "name": "RADHIKA JEWELTECH LIMITED",
+    "instrument_key": "NSE_EQ|INE583V01021"
   },
   {
     "symbol": "ARE&M",
@@ -3290,6 +3365,11 @@
     "instrument_key": "NSE_EQ|INF767K01SM1"
   },
   {
+    "symbol": "SUPTANERY",
+    "name": "SUPER TANNERY LTD.",
+    "instrument_key": "NSE_EQ|INE460D01038"
+  },
+  {
     "symbol": "EBBETF0431",
     "name": "EDELAMC - EBBETF0431",
     "instrument_key": "NSE_EQ|INF754K01LE1"
@@ -3490,7 +3570,7 @@
     "instrument_key": "NSE_EQ|INE0SII01026"
   },
   {
-    "symbol": "MOM50",
+    "symbol": "MONIFTY",
     "name": "MOTILAL OSWAL M50 ETF",
     "instrument_key": "NSE_EQ|INF247L01536"
   },
@@ -3533,6 +3613,11 @@
     "symbol": "ESSENTIA",
     "name": "INTEGRA ESSENTIA LIMITED",
     "instrument_key": "NSE_EQ|INE418N01035"
+  },
+  {
+    "symbol": "AKSHARCHEM",
+    "name": "AKSHARCHEM INDIA LIMITED",
+    "instrument_key": "NSE_EQ|INE542B01011"
   },
   {
     "symbol": "NOVAAGRI",
@@ -3600,6 +3685,11 @@
     "instrument_key": "NSE_EQ|INE064A01026"
   },
   {
+    "symbol": "CRYSTALCP",
+    "name": "CRYSTAL CROP PROTECTION L",
+    "instrument_key": "NSE_EQ|INE101P01016"
+  },
+  {
     "symbol": "WAAREEENER",
     "name": "WAAREE ENERGIES LIMITED",
     "instrument_key": "NSE_EQ|INE377N01017"
@@ -3623,6 +3713,11 @@
     "symbol": "HBESD",
     "name": "H B ESTATE DEVELOPERS L",
     "instrument_key": "NSE_EQ|INE640B01021"
+  },
+  {
+    "symbol": "LANCORHOL",
+    "name": "LANCOR HOLDINGS LIMITED",
+    "instrument_key": "NSE_EQ|INE572G01025"
   },
   {
     "symbol": "GODREJPROP",
@@ -3735,6 +3830,11 @@
     "instrument_key": "NSE_EQ|INE788H01017"
   },
   {
+    "symbol": "MILKYMIST",
+    "name": "MILKY MIST DAIRY FOOD L",
+    "instrument_key": "NSE_EQ|INE00IT01020"
+  },
+  {
     "symbol": "ANNAPURNA",
     "name": "ANNAPURNA SWADISHT LTD",
     "instrument_key": "NSE_EQ|INE0MGM01017"
@@ -3795,9 +3895,19 @@
     "instrument_key": "NSE_EQ|INE655A01013"
   },
   {
+    "symbol": "TVSHLTD",
+    "name": "TVS HOLDINGS LIMITED",
+    "instrument_key": "NSE_EQ|INE105A01035"
+  },
+  {
     "symbol": "PRASOLCHEM",
     "name": "PRASOL CHEMICALS LIMITED",
     "instrument_key": "NSE_EQ|INE455U01024"
+  },
+  {
+    "symbol": "BAJAJNIV",
+    "name": "BAJAJ NIVESH LIMITED",
+    "instrument_key": "NSE_EQ|INE288A01013"
   },
   {
     "symbol": "EBBETF0433",
@@ -3815,7 +3925,7 @@
     "instrument_key": "NSE_EQ|INE010601016"
   },
   {
-    "symbol": "MOM100",
+    "symbol": "MOMID100",
     "name": "MOTILAL OS MIDCAP100 ETF",
     "instrument_key": "NSE_EQ|INF247L01023"
   },
@@ -3840,19 +3950,24 @@
     "instrument_key": "NSE_EQ|INE045J01034"
   },
   {
+    "symbol": "TRAVELPLUS",
+    "name": "TRAVELSTACK TECH LIMITED",
+    "instrument_key": "NSE_EQ|INE077301021"
+  },
+  {
     "symbol": "TRANSCOR",
     "name": "TRANSCORP INTERNATIONAL L",
     "instrument_key": "NSE_EQ|INE330E01023"
   },
   {
+    "symbol": "PRISMOYO",
+    "name": "ORAVEL STAYS LIMITED",
+    "instrument_key": "NSE_EQ|INE561T01021"
+  },
+  {
     "symbol": "BBTCL",
     "name": "B&B TRIPLEWALL CONT LTD",
     "instrument_key": "NSE_EQ|INE01EE01011"
-  },
-  {
-    "symbol": "HARDWYN",
-    "name": "HARDWYN INDIA LIMITED",
-    "instrument_key": "NSE_EQ|INE626Z01029"
   },
   {
     "symbol": "MOLDTKPAC",
@@ -3878,11 +3993,6 @@
     "symbol": "ENERGYDEV",
     "name": "ENERGY DEVE. CO.LTD",
     "instrument_key": "NSE_EQ|INE306C01019"
-  },
-  {
-    "symbol": "KAPSTON",
-    "name": "KAPSTON SERVICES LIMITED",
-    "instrument_key": "NSE_EQ|INE542Z01028"
   },
   {
     "symbol": "LMW",
@@ -3968,6 +4078,11 @@
     "symbol": "MUFIN",
     "name": "MUFIN GREEN FINANCE LTD",
     "instrument_key": "NSE_EQ|INE08KJ01020"
+  },
+  {
+    "symbol": "EENERGY",
+    "name": "EDELAMC - EENERGY",
+    "instrument_key": "NSE_EQ|INF754K01XZ1"
   },
   {
     "symbol": "EXCELINDUS",
@@ -4130,11 +4245,6 @@
     "instrument_key": "NSE_EQ|INE320L01011"
   },
   {
-    "symbol": "AQYLON",
-    "name": "AQYLON NEXUS LIMITED",
-    "instrument_key": "NSE_EQ|INE416A01051"
-  },
-  {
     "symbol": "PSB",
     "name": "PUNJAB & SIND BANK",
     "instrument_key": "NSE_EQ|INE608A01012"
@@ -4203,6 +4313,16 @@
     "symbol": "UNIVCABLES",
     "name": "UNIVERSAL CABLES LTD",
     "instrument_key": "NSE_EQ|INE279A01012"
+  },
+  {
+    "symbol": "BCSSL",
+    "name": "BOMBAY COATED N SPECL S L",
+    "instrument_key": "NSE_EQ|INE0XFY01011"
+  },
+  {
+    "symbol": "SILINV",
+    "name": "SIL INVESTMENTS LIMITED",
+    "instrument_key": "NSE_EQ|INE923A01015"
   },
   {
     "symbol": "BCPL",
@@ -4335,6 +4455,11 @@
     "instrument_key": "NSE_EQ|INE349W01017"
   },
   {
+    "symbol": "MPDL",
+    "name": "MPDL LTD.",
+    "instrument_key": "NSE_EQ|INE493H01014"
+  },
+  {
     "symbol": "GOODLUCK",
     "name": "GOODLUCK INDIA LIMITED",
     "instrument_key": "NSE_EQ|INE127I01024"
@@ -4403,6 +4528,11 @@
     "symbol": "NIFTY FINSRV25 50",
     "name": "Nifty FinSrv25 50",
     "instrument_key": "NSE_INDEX|Nifty FinSrv25 50"
+  },
+  {
+    "symbol": "UNIVASTU",
+    "name": "UNIVASTU INDIA LIMITED",
+    "instrument_key": "NSE_EQ|INE562X01013"
   },
   {
     "symbol": "NMDC",
@@ -4515,9 +4645,9 @@
     "instrument_key": "NSE_EQ|INE640G01020"
   },
   {
-    "symbol": "SONA",
-    "name": "SONASELECTION INDIA LTD",
-    "instrument_key": "NSE_EQ|INE0LLZ01011"
+    "symbol": "HFCL",
+    "name": "HFCL LIMITED",
+    "instrument_key": "NSE_EQ|INE548A01028"
   },
   {
     "symbol": "VIVIDHA",
@@ -4543,6 +4673,11 @@
     "symbol": "SAYAJIIND",
     "name": "SAYAJI INDUSTRIES LTD.",
     "instrument_key": "NSE_EQ|INE327G01032"
+  },
+  {
+    "symbol": "KALYANIFRG",
+    "name": "KALYANI FORGE LIMITED",
+    "instrument_key": "NSE_EQ|INE314G01014"
   },
   {
     "symbol": "MONARCH",
@@ -4655,11 +4790,6 @@
     "instrument_key": "NSE_EQ|INE743M01012"
   },
   {
-    "symbol": "TERASOFT",
-    "name": "TERA SOFTWARE LIMITED",
-    "instrument_key": "NSE_EQ|INE482B01010"
-  },
-  {
     "symbol": "SUDARSCHEM",
     "name": "SUDARSHAN CHEMICAL INDS L",
     "instrument_key": "NSE_EQ|INE659A01023"
@@ -4720,14 +4850,14 @@
     "instrument_key": "NSE_EQ|INE536H01010"
   },
   {
-    "symbol": "SHADOWFAX",
-    "name": "SHADOWFAX TECHNOLOGIES L",
-    "instrument_key": "NSE_EQ|INE12UN01015"
-  },
-  {
     "symbol": "VEEFIN",
     "name": "VEEFIN SOLUTIONS LIMITED",
     "instrument_key": "NSE_EQ|INE0Q0M01015"
+  },
+  {
+    "symbol": "SHADOWFAX",
+    "name": "SHADOWFAX TECHNOLOGIES L",
+    "instrument_key": "NSE_EQ|INE12UN01015"
   },
   {
     "symbol": "LAOPALA",
@@ -4743,6 +4873,11 @@
     "symbol": "MCL",
     "name": "M TEK COPPER LIMITED",
     "instrument_key": "NSE_EQ|INE813V01022"
+  },
+  {
+    "symbol": "SCPL",
+    "name": "SHEETAL COOL PRODUCTS LTD",
+    "instrument_key": "NSE_EQ|INE501Y01019"
   },
   {
     "symbol": "EQUAL50",
@@ -4770,9 +4905,19 @@
     "instrument_key": "NSE_EQ|INE665J01013"
   },
   {
+    "symbol": "VERITASFIN",
+    "name": "VERITAS FINANCE LIMITED",
+    "instrument_key": "NSE_EQ|INE448U01011"
+  },
+  {
     "symbol": "KOVAI",
     "name": "KOVAI MEDICAL CENTER & HO",
     "instrument_key": "NSE_EQ|INE177F01017"
+  },
+  {
+    "symbol": "SIGIND",
+    "name": "SIGNET INDUSTRIES LIMITED",
+    "instrument_key": "NSE_EQ|INE529F01035"
   },
   {
     "symbol": "SELECTIPO",
@@ -5015,6 +5160,11 @@
     "instrument_key": "NSE_INDEX|Nifty Ind Defence"
   },
   {
+    "symbol": "GUJVICTORY",
+    "name": "GUJARAT VICTORY FORGING L",
+    "instrument_key": "NSE_EQ|INE2CH301028"
+  },
+  {
     "symbol": "SILVERAG",
     "name": "MIRAEAMC - MASILVER",
     "instrument_key": "NSE_EQ|INF769K01KG6"
@@ -5035,6 +5185,11 @@
     "instrument_key": "NSE_EQ|INE052I01032"
   },
   {
+    "symbol": "NSIL",
+    "name": "NALWA SONS INVESTMENT LTD",
+    "instrument_key": "NSE_EQ|INE023A01030"
+  },
+  {
     "symbol": "VADILALIND",
     "name": "VADILAL INDUSTRIES LTD",
     "instrument_key": "NSE_EQ|INE694D01016"
@@ -5048,11 +5203,6 @@
     "symbol": "COCHINSHIP",
     "name": "COCHIN SHIPYARD LIMITED",
     "instrument_key": "NSE_EQ|INE704P01025"
-  },
-  {
-    "symbol": "BALKRISHNA",
-    "name": "BALKRISHNA PAPER MILLS L",
-    "instrument_key": "NSE_EQ|INE875R01011"
   },
   {
     "symbol": "IRFC",
@@ -5195,14 +5345,14 @@
     "instrument_key": "NSE_EQ|INE645H01027"
   },
   {
-    "symbol": "GUJAPOLLO",
-    "name": "GUJ. APOLLO IND. LTD.",
-    "instrument_key": "NSE_EQ|INE826C01016"
-  },
-  {
     "symbol": "MASTERTR",
     "name": "MASTER TRUST LIMITED",
     "instrument_key": "NSE_EQ|INE677D01037"
+  },
+  {
+    "symbol": "GUJAPOLLO",
+    "name": "GUJ. APOLLO IND. LTD.",
+    "instrument_key": "NSE_EQ|INE826C01016"
   },
   {
     "symbol": "MAKEINDIA",
@@ -5223,6 +5373,11 @@
     "symbol": "HDFCAMC",
     "name": "HDFC AMC LIMITED",
     "instrument_key": "NSE_EQ|INE127D01025"
+  },
+  {
+    "symbol": "VALIANTLAB",
+    "name": "VALIANT LABORATORIES LTD",
+    "instrument_key": "NSE_EQ|INE0JWS01017"
   },
   {
     "symbol": "REMSONSIND",
@@ -5293,6 +5448,11 @@
     "symbol": "EMPIND",
     "name": "EMPIRE INDUSTRIES LTD.",
     "instrument_key": "NSE_EQ|INE515H01014"
+  },
+  {
+    "symbol": "ATOMBERG",
+    "name": "ATOMBERG TECHNOLOGIES LTD",
+    "instrument_key": "NSE_EQ|INE0PF101013"
   },
   {
     "symbol": "ATHERENERG",
@@ -5390,6 +5550,16 @@
     "instrument_key": "NSE_EQ|INE083B01024"
   },
   {
+    "symbol": "MOPVTBANK",
+    "name": "MOTILALAMC - MOPVTBANK",
+    "instrument_key": "NSE_EQ|INF247L01IB6"
+  },
+  {
+    "symbol": "MOREIT",
+    "name": "MOTILALAMC - MOREIT",
+    "instrument_key": "NSE_EQ|INF247L01IC4"
+  },
+  {
     "symbol": "PERNIASPOP",
     "name": "PURPLE STYLE LABS LIMITED",
     "instrument_key": "NSE_EQ|INE0I1B01016"
@@ -5405,6 +5575,11 @@
     "instrument_key": "NSE_EQ|INF769K01HP3"
   },
   {
+    "symbol": "MOPSUBANK",
+    "name": "MOTILALAMC - MOPSUBANK",
+    "instrument_key": "NSE_EQ|INF247L01IA8"
+  },
+  {
     "symbol": "ZIMLAB",
     "name": "ZIM LABORATORIES LIMITED",
     "instrument_key": "NSE_EQ|INE518E01015"
@@ -5418,6 +5593,16 @@
     "symbol": "BIGBLOC",
     "name": "BIGBLOC CONSTRUCTION LTD",
     "instrument_key": "NSE_EQ|INE412U01025"
+  },
+  {
+    "symbol": "MO10YGSEC",
+    "name": "MOTILALAMC - MO10YGSEC",
+    "instrument_key": "NSE_EQ|INF247L01HY0"
+  },
+  {
+    "symbol": "MOGROWTH",
+    "name": "MOTILALAMC - MOGROWTH",
+    "instrument_key": "NSE_EQ|INF247L01HZ7"
   },
   {
     "symbol": "NIFTY OIL AND GAS",
@@ -5515,6 +5700,11 @@
     "instrument_key": "NSE_EQ|INE609C01024"
   },
   {
+    "symbol": "AKI",
+    "name": "AKI INDIA LIMITED",
+    "instrument_key": "NSE_EQ|INE642Z01026"
+  },
+  {
     "symbol": "NEXT50",
     "name": "MIRAEAMC - MANXT50",
     "instrument_key": "NSE_EQ|INF769K01FN2"
@@ -5523,6 +5713,11 @@
     "symbol": "NIFTY TOP 10 EW",
     "name": "Nifty Top 10 EW",
     "instrument_key": "NSE_INDEX|Nifty Top 10 EW"
+  },
+  {
+    "symbol": "SPECTSTM",
+    "name": "SPECTRUM TALENT MGMT LTD",
+    "instrument_key": "NSE_EQ|INE0OL001018"
   },
   {
     "symbol": "LICHSGFIN",
@@ -5625,14 +5820,14 @@
     "instrument_key": "NSE_EQ|INE375Y01018"
   },
   {
-    "symbol": "MAITHANALL",
-    "name": "MAITHAN ALLOYS LTD",
-    "instrument_key": "NSE_EQ|INE683C01011"
-  },
-  {
     "symbol": "WAAREEINDO",
     "name": "INDOSOLAR LIMITED",
     "instrument_key": "NSE_EQ|INE866K01023"
+  },
+  {
+    "symbol": "MAITHANALL",
+    "name": "MAITHAN ALLOYS LTD",
+    "instrument_key": "NSE_EQ|INE683C01011"
   },
   {
     "symbol": "PARKHOSPS",
@@ -5810,11 +6005,6 @@
     "instrument_key": "NSE_EQ|INE117A01022"
   },
   {
-    "symbol": "DCI",
-    "name": "DC INFOTECH AND COMUN LTD",
-    "instrument_key": "NSE_EQ|INE0A1101019"
-  },
-  {
     "symbol": "GREENPLY",
     "name": "GREENPLY INDUSTRIES LTD",
     "instrument_key": "NSE_EQ|INE461C01038"
@@ -5960,6 +6150,11 @@
     "instrument_key": "NSE_EQ|INE013P01021"
   },
   {
+    "symbol": "GICL",
+    "name": "GLOBE INTL CARRIERS LTD",
+    "instrument_key": "NSE_EQ|INE947T01022"
+  },
+  {
     "symbol": "SYMPHONY",
     "name": "SYMPHONY LIMITED",
     "instrument_key": "NSE_EQ|INE225D01027"
@@ -5988,6 +6183,11 @@
     "symbol": "PURVA",
     "name": "PURAVANKARA LIMITED",
     "instrument_key": "NSE_EQ|INE323I01011"
+  },
+  {
+    "symbol": "SHAHALLOYS",
+    "name": "SHAH ALLOYS LIMITED",
+    "instrument_key": "NSE_EQ|INE640C01011"
   },
   {
     "symbol": "ZENITHEXPO",
@@ -6130,11 +6330,6 @@
     "instrument_key": "NSE_EQ|INE102A01024"
   },
   {
-    "symbol": "NECCLTD",
-    "name": "NORTH EAST CARRY CORP LTD",
-    "instrument_key": "NSE_EQ|INE553C01016"
-  },
-  {
     "symbol": "FEDDERSHOL",
     "name": "FEDDERS HOLDING LTD.",
     "instrument_key": "NSE_EQ|INE417D01020"
@@ -6223,11 +6418,6 @@
     "symbol": "EMAMIPAP",
     "name": "EMAMI PAPER MILLS LIMITED",
     "instrument_key": "NSE_EQ|INE830C01026"
-  },
-  {
-    "symbol": "PROZONER",
-    "name": "PROZONE REALTY LIMITED",
-    "instrument_key": "NSE_EQ|INE195N01013"
   },
   {
     "symbol": "WELENT",
@@ -6345,6 +6535,11 @@
     "instrument_key": "NSE_INDEX|Nifty Pharma"
   },
   {
+    "symbol": "ABINFRA",
+    "name": "A B INFRABUILD LIMITED",
+    "instrument_key": "NSE_EQ|INE00YB01025"
+  },
+  {
     "symbol": "COUNCODOS",
     "name": "COUNTRY CONDO S LIMITED",
     "instrument_key": "NSE_EQ|INE695B01025"
@@ -6353,6 +6548,11 @@
     "symbol": "HINDOILEXP",
     "name": "HINDUSTAN OIL EXPLORATION",
     "instrument_key": "NSE_EQ|INE345A01011"
+  },
+  {
+    "symbol": "ALPHAGEO",
+    "name": "ALPHAGEO (INDIA) LIMITED",
+    "instrument_key": "NSE_EQ|INE137C01018"
   },
   {
     "symbol": "GEOJITFSL",
@@ -6605,6 +6805,11 @@
     "instrument_key": "NSE_EQ|INE203G01027"
   },
   {
+    "symbol": "MAHACOAL",
+    "name": "MAHANADI COALFIELDS LTD",
+    "instrument_key": "NSE_EQ|INE03K401026"
+  },
+  {
     "symbol": "NEWGEN",
     "name": "NEWGEN SOFTWARE TECH LTD",
     "instrument_key": "NSE_EQ|INE619B01017"
@@ -6693,6 +6898,11 @@
     "symbol": "NIFTY CEMENT",
     "name": "Nifty Cement",
     "instrument_key": "NSE_INDEX|Nifty Cement"
+  },
+  {
+    "symbol": "MODISONLTD",
+    "name": "MODISON LIMITED",
+    "instrument_key": "NSE_EQ|INE737D01021"
   },
   {
     "symbol": "AZADIND",
@@ -6845,9 +7055,9 @@
     "instrument_key": "NSE_EQ|INE149A01033"
   },
   {
-    "symbol": "ORTINGLOBE",
-    "name": "ORTIN GLOBAL LIMITED",
-    "instrument_key": "NSE_EQ|INE749B01020"
+    "symbol": "LALBABA",
+    "name": "LALBABA ENGINEERING LTD",
+    "instrument_key": "NSE_EQ|INE1EEP01028"
   },
   {
     "symbol": "MALLCOM",
@@ -6968,6 +7178,11 @@
     "symbol": "GILLANDERS",
     "name": "GILLANDERS ARBUTHNOT LTD",
     "instrument_key": "NSE_EQ|INE047B01011"
+  },
+  {
+    "symbol": "QMSMEDI",
+    "name": "QMS MEDICAL ALLIED S LTD",
+    "instrument_key": "NSE_EQ|INE0FMW01018"
   },
   {
     "symbol": "JSWCEMENT",
@@ -7100,9 +7315,9 @@
     "instrument_key": "NSE_EQ|INE0N2P01017"
   },
   {
-    "symbol": "TAKE",
-    "name": "TAKE LIMITED",
-    "instrument_key": "NSE_EQ|INE142I01023"
+    "symbol": "MHLXMIRU",
+    "name": "MAHALAXMI RUBTECH LIMITED",
+    "instrument_key": "NSE_EQ|INE112D01035"
   },
   {
     "symbol": "PWL",
@@ -7118,6 +7333,11 @@
     "symbol": "SYMBIOTEC",
     "name": "SYMBIOTEC PHARMALAB LTD",
     "instrument_key": "NSE_EQ|INE899I01028"
+  },
+  {
+    "symbol": "NIRAJISPAT",
+    "name": "NIRAJ ISPAT IND LTD",
+    "instrument_key": "NSE_EQ|INE326T01011"
   },
   {
     "symbol": "SMCGLOBAL",
@@ -7172,7 +7392,7 @@
   {
     "symbol": "SPAL",
     "name": "S. P. APPARELS LIMITED",
-    "instrument_key": "NSE_EQ|INE212I01016"
+    "instrument_key": "NSE_EQ|INE212I01024"
   },
   {
     "symbol": "NIFTY SMLCAP 50",
@@ -7420,11 +7640,6 @@
     "instrument_key": "NSE_EQ|INE186H01022"
   },
   {
-    "symbol": "BALAXI",
-    "name": "BALAXI PHARMA LTD",
-    "instrument_key": "NSE_EQ|INE618N01022"
-  },
-  {
     "symbol": "GEEKAYWIRE",
     "name": "GEEKAY WIRES LIMITED",
     "instrument_key": "NSE_EQ|INE669X01032"
@@ -7600,6 +7815,11 @@
     "instrument_key": "NSE_INDEX|Nifty GrowSect 15"
   },
   {
+    "symbol": "INTEGRIS",
+    "name": "INTEGRIS MEDTECH LIMITED",
+    "instrument_key": "NSE_EQ|INE05GT01023"
+  },
+  {
     "symbol": "ELDEHSG",
     "name": "ELDECO HSG & IND LTD.",
     "instrument_key": "NSE_EQ|INE668G01021"
@@ -7695,6 +7915,11 @@
     "instrument_key": "NSE_EQ|INE947Q01028"
   },
   {
+    "symbol": "KAMAHOLD",
+    "name": "KAMA HOLDINGS LTD.",
+    "instrument_key": "NSE_EQ|INE411F01010"
+  },
+  {
     "symbol": "ENDURANCE",
     "name": "ENDURANCE TECHNO. LTD.",
     "instrument_key": "NSE_EQ|INE913H01037"
@@ -7785,14 +8010,14 @@
     "instrument_key": "NSE_EQ|INE390H01020"
   },
   {
-    "symbol": "GOYALALUM",
-    "name": "GOYAL ALUMINIUMS LIMITED",
-    "instrument_key": "NSE_EQ|INE705X01026"
-  },
-  {
     "symbol": "POLYPLEX",
     "name": "POLYPLEX CORPORATION LTD",
     "instrument_key": "NSE_EQ|INE633B01018"
+  },
+  {
+    "symbol": "BIRLAPREC",
+    "name": "BIRLA PRECISION TECH L",
+    "instrument_key": "NSE_EQ|INE372E01025"
   },
   {
     "symbol": "STARHEALTH",
@@ -7850,6 +8075,11 @@
     "instrument_key": "NSE_EQ|INE501G01024"
   },
   {
+    "symbol": "TOTAL",
+    "name": "TOTAL TRANSPORT SYS LTD",
+    "instrument_key": "NSE_EQ|INE336X01012"
+  },
+  {
     "symbol": "PNCINFRA",
     "name": "PNC INFRATECH LTD.",
     "instrument_key": "NSE_EQ|INE195J01029"
@@ -7898,11 +8128,6 @@
     "symbol": "STLNETWORK",
     "name": "STL NETWORKS LIMITED",
     "instrument_key": "NSE_EQ|INE1VXE01018"
-  },
-  {
-    "symbol": "DOLLEX",
-    "name": "DOLLEX AGROTECH LIMITED",
-    "instrument_key": "NSE_EQ|INE0JHH01011"
   },
   {
     "symbol": "TECHNVISN",
@@ -8100,11 +8325,6 @@
     "instrument_key": "NSE_EQ|INE13B501022"
   },
   {
-    "symbol": "TRU",
-    "name": "TRUCAP FINANCE LIMITED",
-    "instrument_key": "NSE_EQ|INE615R01029"
-  },
-  {
     "symbol": "KANPRPLA",
     "name": "KANPUR PLASTIPACK LIMITED",
     "instrument_key": "NSE_EQ|INE694E01014"
@@ -8133,6 +8353,11 @@
     "symbol": "SHRJAGP",
     "name": "SHRI JAGDAMBA POLYMERS L",
     "instrument_key": "NSE_EQ|INE564J01026"
+  },
+  {
+    "symbol": "TPHQ",
+    "name": "TEAMO PRODUCTIONS HQ LTD",
+    "instrument_key": "NSE_EQ|INE065J01024"
   },
   {
     "symbol": "FORCEMOT",
@@ -8168,6 +8393,11 @@
     "symbol": "TVSMOTOR",
     "name": "TVS MOTOR COMPANY  LTD",
     "instrument_key": "NSE_EQ|INE494B01023"
+  },
+  {
+    "symbol": "IVZSILVER",
+    "name": "RELIGARAMC - IVZSILVER",
+    "instrument_key": "NSE_EQ|INF205KA1CP9"
   },
   {
     "symbol": "NGIL",
@@ -8218,6 +8448,11 @@
     "symbol": "HNGSNGBEES",
     "name": "NIP IND ETF HANGSENG BEES",
     "instrument_key": "NSE_EQ|INF204KB19I1"
+  },
+  {
+    "symbol": "IVZBSEBK10",
+    "name": "INVESCOAMC - IVZBSEBK10",
+    "instrument_key": "NSE_EQ|INF205KA1CW5"
   },
   {
     "symbol": "GOLDBEES",
@@ -8350,6 +8585,11 @@
     "instrument_key": "NSE_EQ|INE046A01015"
   },
   {
+    "symbol": "GULFPETRO",
+    "name": "GP PETROLEUMS LIMITED",
+    "instrument_key": "NSE_EQ|INE586G01017"
+  },
+  {
     "symbol": "EUREKAFORB",
     "name": "EUREKA FORBES LIMITED",
     "instrument_key": "NSE_EQ|INE0KCE01017"
@@ -8408,6 +8648,11 @@
     "symbol": "NIITLTD",
     "name": "NIIT LIMITED",
     "instrument_key": "NSE_EQ|INE161A01038"
+  },
+  {
+    "symbol": "RBZJEWEL",
+    "name": "RBZ JEWELLERS LIMITED",
+    "instrument_key": "NSE_EQ|INE0PEQ01016"
   },
   {
     "symbol": "SHYAMMETL",
@@ -8560,6 +8805,11 @@
     "instrument_key": "NSE_EQ|INE110A01019"
   },
   {
+    "symbol": "BURNPUR",
+    "name": "BURNPUR CEMENT LIMITED",
+    "instrument_key": "NSE_EQ|INE817H01022"
+  },
+  {
     "symbol": "DIGIDRIVE",
     "name": "DIGIDRIVE DISTRIBUTORS L",
     "instrument_key": "NSE_EQ|INE0PSC01024"
@@ -8605,6 +8855,11 @@
     "instrument_key": "NSE_EQ|INE418L01047"
   },
   {
+    "symbol": "DAICHI",
+    "name": "DAI-ICHI KARKARIA LTD.",
+    "instrument_key": "NSE_EQ|INE928C01010"
+  },
+  {
     "symbol": "GSPCROP",
     "name": "GSP CROP SCIENCE LIMITED",
     "instrument_key": "NSE_EQ|INE713R01022"
@@ -8623,6 +8878,16 @@
     "symbol": "UBL",
     "name": "UNITED BREWERIES LTD",
     "instrument_key": "NSE_EQ|INE686F01025"
+  },
+  {
+    "symbol": "IGLSPIRITS",
+    "name": "IGL SPIRITS LIMITED",
+    "instrument_key": "NSE_EQ|INE2W6901017"
+  },
+  {
+    "symbol": "MEDICAMEQ",
+    "name": "MEDICAMEN BIOTECH LIMITED",
+    "instrument_key": "NSE_EQ|INE646B01010"
   },
   {
     "symbol": "MIDCAPADD",
@@ -8698,6 +8963,11 @@
     "symbol": "TVTODAY",
     "name": "TV TODAY NETWORK LTD",
     "instrument_key": "NSE_EQ|INE038F01029"
+  },
+  {
+    "symbol": "MYSORPETRO",
+    "name": "MYSORE PETRO CHEMICALS L",
+    "instrument_key": "NSE_EQ|INE741A01011"
   },
   {
     "symbol": "NIFTY INFRA",
@@ -8855,6 +9125,11 @@
     "instrument_key": "NSE_EQ|INE0CAZ01013"
   },
   {
+    "symbol": "SWARAJ",
+    "name": "SWARAJ SUITING LIMITED",
+    "instrument_key": "NSE_EQ|INE0GMR01016"
+  },
+  {
     "symbol": "ORIENTALTL",
     "name": "ORIENTAL TRIMEX LTD",
     "instrument_key": "NSE_EQ|INE998H01012"
@@ -8943,6 +9218,11 @@
     "symbol": "SUDARSHAN",
     "name": "SUDARSHAN PHARMA IND LTD",
     "instrument_key": "NSE_EQ|INE00TV01023"
+  },
+  {
+    "symbol": "AMBALALSA",
+    "name": "AMBALAL SARABHAI ENT L",
+    "instrument_key": "NSE_EQ|INE432A01017"
   },
   {
     "symbol": "AJOONI",
@@ -9115,14 +9395,14 @@
     "instrument_key": "NSE_EQ|INF109KC16V9"
   },
   {
-    "symbol": "CHOICEIN",
-    "name": "CHOICE INTERNATIONAL LTD",
-    "instrument_key": "NSE_EQ|INE102B01014"
-  },
-  {
     "symbol": "AEROPLANE",
     "name": "AMIR CHAND JAG KUM (E) L",
     "instrument_key": "NSE_EQ|INE05TO01019"
+  },
+  {
+    "symbol": "CHOICEIN",
+    "name": "CHOICE INTERNATIONAL LTD",
+    "instrument_key": "NSE_EQ|INE102B01014"
   },
   {
     "symbol": "AUBANK",
@@ -9230,6 +9510,11 @@
     "instrument_key": "NSE_EQ|INE812G01025"
   },
   {
+    "symbol": "MINALIND",
+    "name": "MINAL INDUSTRIES LTD.",
+    "instrument_key": "NSE_EQ|INE097E01028"
+  },
+  {
     "symbol": "PARACABLES",
     "name": "PARAMOUNT COMM LTD",
     "instrument_key": "NSE_EQ|INE074B01023"
@@ -9268,11 +9553,6 @@
     "symbol": "JSFB",
     "name": "JANA SMALL FIN BANK LTD",
     "instrument_key": "NSE_EQ|INE953L01027"
-  },
-  {
-    "symbol": "ORCHASP",
-    "name": "ORCHASP LIMITED",
-    "instrument_key": "NSE_EQ|INE215B01022"
   },
   {
     "symbol": "SAMMAANCAP",
@@ -9480,6 +9760,11 @@
     "instrument_key": "NSE_EQ|INE524A01029"
   },
   {
+    "symbol": "SRIKPRIND",
+    "name": "SRI KPR INDUSTRIES LTD.",
+    "instrument_key": "NSE_EQ|INE009C01019"
+  },
+  {
     "symbol": "IKIO",
     "name": "IKIO TECHNOLOGIES LIMITED",
     "instrument_key": "NSE_EQ|INE0LOJ01019"
@@ -9595,6 +9880,11 @@
     "instrument_key": "NSE_EQ|INE614B01018"
   },
   {
+    "symbol": "AMDIND",
+    "name": "AMD INDUSTRIES LIMITED",
+    "instrument_key": "NSE_EQ|INE005I01014"
+  },
+  {
     "symbol": "TMPV",
     "name": "TATA MOTORS PASS VEH LTD",
     "instrument_key": "NSE_EQ|INE155A01022"
@@ -9635,9 +9925,9 @@
     "instrument_key": "NSE_EQ|INE106T01025"
   },
   {
-    "symbol": "NATCAPSUQ",
-    "name": "NATURAL CAPSULES LIMITED",
-    "instrument_key": "NSE_EQ|INE936B01015"
+    "symbol": "SIKKO",
+    "name": "SIKKO INDUSTRIES LIMITED",
+    "instrument_key": "NSE_EQ|INE112X01025"
   },
   {
     "symbol": "NRBBEARING",
@@ -9658,6 +9948,11 @@
     "symbol": "SUMICHEM",
     "name": "SUMITOMO CHEM INDIA LTD",
     "instrument_key": "NSE_EQ|INE258G01013"
+  },
+  {
+    "symbol": "FOODLINK",
+    "name": "FOODLINK F&B HOLD IND L",
+    "instrument_key": "NSE_EQ|INE0PJD01021"
   },
   {
     "symbol": "KPRMILL",
@@ -9693,11 +9988,6 @@
     "symbol": "CINELINE",
     "name": "CINELINE INDIA LIMITED",
     "instrument_key": "NSE_EQ|INE704H01022"
-  },
-  {
-    "symbol": "DRAGARWQ",
-    "name": "DR. AGARWAL'S EYE HOSP L",
-    "instrument_key": "NSE_EQ|INE934C01018"
   },
   {
     "symbol": "SHAILY",
@@ -9817,7 +10107,7 @@
   {
     "symbol": "INTERARCH",
     "name": "INTERARCH BLDNG SOLTN LTD",
-    "instrument_key": "NSE_EQ|INE00M901018"
+    "instrument_key": "NSE_EQ|INE00M901026"
   },
   {
     "symbol": "MUTHOOTCAP",
@@ -9905,11 +10195,6 @@
     "instrument_key": "NSE_EQ|INE572E01012"
   },
   {
-    "symbol": "TRANSWORLD",
-    "name": "TRANSWORLD SHIP LINES LTD",
-    "instrument_key": "NSE_EQ|INE757B01015"
-  },
-  {
     "symbol": "TOP10ADD",
     "name": "DSPAMC - TOP10ADD",
     "instrument_key": "NSE_EQ|INF740KA1UR9"
@@ -9930,6 +10215,11 @@
     "instrument_key": "NSE_EQ|INE344S01016"
   },
   {
+    "symbol": "INCRDFIN",
+    "name": "INCRED HOLDINGS LIMITED",
+    "instrument_key": "NSE_EQ|INE732W01014"
+  },
+  {
     "symbol": "BBTC",
     "name": "BOMBAY BURMAH TRADING COR",
     "instrument_key": "NSE_EQ|INE050A01025"
@@ -9938,6 +10228,11 @@
     "symbol": "NEXT30ADD",
     "name": "DSPAMC - NEXT30ADD",
     "instrument_key": "NSE_EQ|INF740KA1VE5"
+  },
+  {
+    "symbol": "KRONOX",
+    "name": "KRONOX LAB SCIENCES LTD",
+    "instrument_key": "NSE_EQ|INE0ATZ01017"
   },
   {
     "symbol": "FINKURVE",
@@ -10050,11 +10345,6 @@
     "instrument_key": "NSE_EQ|INE270B01035"
   },
   {
-    "symbol": "TOKYOPLAST",
-    "name": "TOKYO PLAST INTL LTD",
-    "instrument_key": "NSE_EQ|INE932C01012"
-  },
-  {
     "symbol": "RUDRA",
     "name": "RUDRA GLOBAL INFRA PROD L",
     "instrument_key": "NSE_EQ|INE027T01023"
@@ -10063,11 +10353,6 @@
     "symbol": "NITIRAJ",
     "name": "NITIRAJ ENGINEERS LTD",
     "instrument_key": "NSE_EQ|INE439T01012"
-  },
-  {
-    "symbol": "THOMASCOTT",
-    "name": "THOMAS SCOTT (INDIA) LTD",
-    "instrument_key": "NSE_EQ|INE480M01011"
   },
   {
     "symbol": "EBIX",
@@ -10158,11 +10443,6 @@
     "symbol": "ABDL",
     "name": "ALLIED BLEND N DISTILS L",
     "instrument_key": "NSE_EQ|INE552Z01027"
-  },
-  {
-    "symbol": "RUSHIL",
-    "name": "RUSHIL DECOR LIMITED",
-    "instrument_key": "NSE_EQ|INE573K01025"
   },
   {
     "symbol": "VIJAYA",
@@ -10395,6 +10675,11 @@
     "instrument_key": "NSE_EQ|INE397H01017"
   },
   {
+    "symbol": "DIGJAMLMTD",
+    "name": "DIGJAM LTD",
+    "instrument_key": "NSE_EQ|INE731U01028"
+  },
+  {
     "symbol": "GEMAROMA",
     "name": "GEM AROMATICS LIMITED",
     "instrument_key": "NSE_EQ|INE06XZ01023"
@@ -10505,6 +10790,11 @@
     "instrument_key": "NSE_EQ|INE727B01026"
   },
   {
+    "symbol": "LADDERUP",
+    "name": "LADDERUP FINANCE LTD.",
+    "instrument_key": "NSE_EQ|INE519D01015"
+  },
+  {
     "symbol": "LAGNAM",
     "name": "LAGNAM SPINTEX LIMITED",
     "instrument_key": "NSE_EQ|INE548Z01017"
@@ -10518,6 +10808,11 @@
     "symbol": "PINELABS",
     "name": "PINE LABS LIMITED",
     "instrument_key": "NSE_EQ|INE15B701018"
+  },
+  {
+    "symbol": "MENNPIS",
+    "name": "MENON PISTONS LTD.",
+    "instrument_key": "NSE_EQ|INE650G01029"
   },
   {
     "symbol": "POEL",
@@ -10650,8 +10945,8 @@
     "instrument_key": "NSE_EQ|INE038A01020"
   },
   {
-    "symbol": "ROML",
-    "name": "RAJ OIL MILLS LIMITED",
+    "symbol": "RAJCC",
+    "name": "RAJ CONSUMER CARE LIMITED",
     "instrument_key": "NSE_EQ|INE294G01026"
   },
   {
@@ -10725,6 +11020,11 @@
     "instrument_key": "NSE_EQ|INE878K01010"
   },
   {
+    "symbol": "LYKALABS",
+    "name": "LYKA LABS LTD",
+    "instrument_key": "NSE_EQ|INE933A01014"
+  },
+  {
     "symbol": "NIFTY500 EW",
     "name": "Nifty500 EW",
     "instrument_key": "NSE_INDEX|Nifty500 EW"
@@ -10790,6 +11090,11 @@
     "instrument_key": "NSE_EQ|INE0EK901012"
   },
   {
+    "symbol": "KSR",
+    "name": "KSR FOOTWEAR LIMITED",
+    "instrument_key": "NSE_EQ|INE1SPP01016"
+  },
+  {
     "symbol": "INCREDIBLE",
     "name": "INCREDIBLE INDUSTRIES LTD",
     "instrument_key": "NSE_EQ|INE452L01012"
@@ -10835,11 +11140,6 @@
     "instrument_key": "NSE_EQ|INE131A01031"
   },
   {
-    "symbol": "BNALTD",
-    "name": "B & A LTD.",
-    "instrument_key": "NSE_EQ|INE489D01011"
-  },
-  {
     "symbol": "SALONA",
     "name": "SALONA COTSPIN LTD.",
     "instrument_key": "NSE_EQ|INE498E01010"
@@ -10860,8 +11160,8 @@
     "instrument_key": "NSE_EQ|INE778K01012"
   },
   {
-    "symbol": "TAJGVK",
-    "name": "TAJ GVK HOTELS & RESORTS",
+    "symbol": "KRISHNAGVK",
+    "name": "KRISHNA GVK LUXURY HOTELS",
     "instrument_key": "NSE_EQ|INE586B01026"
   },
   {
@@ -11350,6 +11650,11 @@
     "instrument_key": "NSE_EQ|INE0H5O01029"
   },
   {
+    "symbol": "KOTARISUG",
+    "name": "KOTHARI SUG & CHEM LTD.",
+    "instrument_key": "NSE_EQ|INE419A01022"
+  },
+  {
     "symbol": "NIFTY_500",
     "name": "Nifty 500",
     "instrument_key": "NSE_INDEX|Nifty 500"
@@ -11378,11 +11683,6 @@
     "symbol": "HDFCPVTBAN",
     "name": "HDFCAMC - HDFCPVTBAN",
     "instrument_key": "NSE_EQ|INF179KC1HZ7"
-  },
-  {
-    "symbol": "HALEOSLABS",
-    "name": "HALEOS LABS LIMITED",
-    "instrument_key": "NSE_EQ|INE320X01016"
   },
   {
     "symbol": "HDFCSENSEX",
@@ -11543,6 +11843,11 @@
     "symbol": "SASKEN",
     "name": "SASKEN TECHNOLOGIES LTD",
     "instrument_key": "NSE_EQ|INE231F01020"
+  },
+  {
+    "symbol": "MUKKA",
+    "name": "MUKKA PROTEINS LIMITED",
+    "instrument_key": "NSE_EQ|INE0CG401037"
   },
   {
     "symbol": "JUSTDIAL",
@@ -11710,6 +12015,11 @@
     "instrument_key": "NSE_EQ|INE2KCE01013"
   },
   {
+    "symbol": "SREEL",
+    "name": "SREELEATHERS LIMITED",
+    "instrument_key": "NSE_EQ|INE099F01013"
+  },
+  {
     "symbol": "KIRLOSIND",
     "name": "KIRLOSKAR INDUSTRIES LTD",
     "instrument_key": "NSE_EQ|INE250A01039"
@@ -11738,11 +12048,6 @@
     "symbol": "RVNL",
     "name": "RAIL VIKAS NIGAM LIMITED",
     "instrument_key": "NSE_EQ|INE415G01027"
-  },
-  {
-    "symbol": "HINDWAREAP",
-    "name": "HINDWARE HME INOVATON LTD",
-    "instrument_key": "NSE_EQ|INE05AN01011"
   },
   {
     "symbol": "CSLFINANCE",
@@ -11898,6 +12203,11 @@
     "symbol": "INSECTICID",
     "name": "INSECTICIDES (I) LTD",
     "instrument_key": "NSE_EQ|INE070I01018"
+  },
+  {
+    "symbol": "GRADIENTE",
+    "name": "GRADIENTE INFOTAINMENT L",
+    "instrument_key": "NSE_EQ|INE361K01017"
   },
   {
     "symbol": "JAYNECOIND",
@@ -12370,6 +12680,11 @@
     "instrument_key": "NSE_EQ|INF200KA16D8"
   },
   {
+    "symbol": "TANFACIND",
+    "name": "TANFAC INDUSTRIES LIMITED",
+    "instrument_key": "NSE_EQ|INE639B01023"
+  },
+  {
     "symbol": "MAZDOCK",
     "name": "MAZAGON DOCK SHIPBUIL LTD",
     "instrument_key": "NSE_EQ|INE249Z01020"
@@ -12380,8 +12695,13 @@
     "instrument_key": "NSE_EQ|INE979R01011"
   },
   {
-    "symbol": "UMIYA-MRO",
-    "name": "UMIYA BUILDCON LIMITED",
+    "symbol": "GRAVISSHO",
+    "name": "GRAVISS HOSPITALITY LTD.",
+    "instrument_key": "NSE_EQ|INE214F01026"
+  },
+  {
+    "symbol": "MROTEK",
+    "name": "MRO-TEK NETWORKS LIMITED",
     "instrument_key": "NSE_EQ|INE398B01018"
   },
   {
@@ -12538,6 +12858,11 @@
     "symbol": "AXITA",
     "name": "AXITA COTTON LIMITED",
     "instrument_key": "NSE_EQ|INE02EZ01022"
+  },
+  {
+    "symbol": "CALSOFT",
+    "name": "CALIFORNIA SOFTWARE CO LT",
+    "instrument_key": "NSE_EQ|INE526B01014"
   },
   {
     "symbol": "IIFL",
@@ -12830,11 +13155,6 @@
     "instrument_key": "NSE_EQ|INE752G01015"
   },
   {
-    "symbol": "SALASAR",
-    "name": "SALASAR TECHNO ENGG. LTD.",
-    "instrument_key": "NSE_EQ|INE170V01027"
-  },
-  {
     "symbol": "LAMBODHARA",
     "name": "LAMBODHARA TEXTILES LTD.",
     "instrument_key": "NSE_EQ|INE112F01022"
@@ -12860,19 +13180,9 @@
     "instrument_key": "NSE_EQ|INE964W01021"
   },
   {
-    "symbol": "MITTAL",
-    "name": "MITTAL LIFE STYLE LIMITED",
-    "instrument_key": "NSE_EQ|INE997Y01027"
-  },
-  {
     "symbol": "NIFTY SMLCAP 250",
     "name": "NIFTY SMLCAP 250",
     "instrument_key": "NSE_INDEX|NIFTY SMLCAP 250"
-  },
-  {
-    "symbol": "AERONEU",
-    "name": "AEROFLEX NEU LIMITED",
-    "instrument_key": "NSE_EQ|INE035801013"
   },
   {
     "symbol": "3IINFOLTD",
@@ -12923,11 +13233,6 @@
     "symbol": "GROWWNXT50",
     "name": "GROWWAMC - GROWWNXT50",
     "instrument_key": "NSE_EQ|INF666M01LZ8"
-  },
-  {
-    "symbol": "NATIONSTD",
-    "name": "NATIONAL STAND (INDIA) L",
-    "instrument_key": "NSE_EQ|INE166R01015"
   },
   {
     "symbol": "JAICORPLTD",
@@ -13235,6 +13540,11 @@
     "instrument_key": "NSE_EQ|INE00VM01036"
   },
   {
+    "symbol": "SHEKHAWATI",
+    "name": "SHEKHAWATI INDUSTRIES LTD",
+    "instrument_key": "NSE_EQ|INE268L01046"
+  },
+  {
     "symbol": "JAYKAY",
     "name": "JAYKAY ENTERPRISES LTD",
     "instrument_key": "NSE_EQ|INE903A01025"
@@ -13253,11 +13563,6 @@
     "symbol": "POWERMECH",
     "name": "POWER MECH PROJECTS LTD.",
     "instrument_key": "NSE_EQ|INE211R01019"
-  },
-  {
-    "symbol": "TERAI",
-    "name": "TERAI TEA CO. LTD.",
-    "instrument_key": "NSE_EQ|INE390D01011"
   },
   {
     "symbol": "RELAXO",
@@ -13500,14 +13805,14 @@
     "instrument_key": "NSE_EQ|INE284A01012"
   },
   {
-    "symbol": "A2ZINFRA",
-    "name": "A2Z INFRA ENGINEERING LTD",
-    "instrument_key": "NSE_EQ|INE619I01012"
-  },
-  {
     "symbol": "CONFIPET",
     "name": "CONFIDENCE PETRO IND LTD.",
     "instrument_key": "NSE_EQ|INE552D01024"
+  },
+  {
+    "symbol": "BIRLALIQID",
+    "name": "BIRLASLAMC - BIRLALIQID",
+    "instrument_key": "NSE_EQ|INF209KC1AB7"
   },
   {
     "symbol": "RALLIS",
@@ -13520,14 +13825,14 @@
     "instrument_key": "NSE_EQ|INE801L01010"
   },
   {
+    "symbol": "VGL",
+    "name": "VARVEE GLOBAL LIMITED",
+    "instrument_key": "NSE_EQ|INE273D01035"
+  },
+  {
     "symbol": "ROHLTD",
     "name": "ROYAL ORCHID HOTELS LTD",
     "instrument_key": "NSE_EQ|INE283H01019"
-  },
-  {
-    "symbol": "VGL",
-    "name": "VARVEE GLOBAL LIMITED",
-    "instrument_key": "NSE_EQ|INE273D01027"
   },
   {
     "symbol": "GOLD360",
@@ -13795,6 +14100,11 @@
     "instrument_key": "NSE_EQ|INE129A01019"
   },
   {
+    "symbol": "CFEL",
+    "name": "CONFIDENCE FUTURIST ENE L",
+    "instrument_key": "NSE_EQ|INE700F01024"
+  },
+  {
     "symbol": "ARIHANTSUP",
     "name": "ARIHANT SUPERSTRUCT LTD",
     "instrument_key": "NSE_EQ|INE643K01018"
@@ -13853,6 +14163,11 @@
     "symbol": "SUKHJITS",
     "name": "SUKHJIT STARCH & CHEM LTD",
     "instrument_key": "NSE_EQ|INE450E01029"
+  },
+  {
+    "symbol": "DHABRIYA",
+    "name": "DHABRIYA POLYWOOD LTD.",
+    "instrument_key": "NSE_EQ|INE260R01016"
   },
   {
     "symbol": "SBFC",
@@ -13955,6 +14270,11 @@
     "instrument_key": "NSE_EQ|INE0BX301013"
   },
   {
+    "symbol": "CTE",
+    "name": "CAMBRIDGE TECH ENTER LTD",
+    "instrument_key": "NSE_EQ|INE627H01017"
+  },
+  {
     "symbol": "RSYSTEMS",
     "name": "R SYS INTERNATIONAL LTD",
     "instrument_key": "NSE_EQ|INE411H01032"
@@ -14003,11 +14323,6 @@
     "symbol": "CSBBANK",
     "name": "CSB BANK LIMITED",
     "instrument_key": "NSE_EQ|INE679A01013"
-  },
-  {
-    "symbol": "MLKFOOD",
-    "name": "MILKFOOD LTD.",
-    "instrument_key": "NSE_EQ|INE588G01021"
   },
   {
     "symbol": "INDOTHAI",
@@ -14115,6 +14430,11 @@
     "instrument_key": "NSE_EQ|INE711A01022"
   },
   {
+    "symbol": "ABMINTLLTD",
+    "name": "ABM INTERNATIONAL LTD",
+    "instrument_key": "NSE_EQ|INE251C01025"
+  },
+  {
     "symbol": "OMINFRAL",
     "name": "OM INFRA LIMITED",
     "instrument_key": "NSE_EQ|INE239D01028"
@@ -14155,6 +14475,11 @@
     "instrument_key": "NSE_EQ|INE505V01016"
   },
   {
+    "symbol": "RNBDENIMS",
+    "name": "R&B DENIMS LIMITED",
+    "instrument_key": "NSE_EQ|INE012Q01039"
+  },
+  {
     "symbol": "APCOTEXIND",
     "name": "APCOTEX INDUSTRIES LIMITE",
     "instrument_key": "NSE_EQ|INE116A01032"
@@ -14183,6 +14508,11 @@
     "symbol": "SBICONS",
     "name": "SBIAMC-SBICONS",
     "instrument_key": "NSE_EQ|INF200KA1X17"
+  },
+  {
+    "symbol": "ANMOL",
+    "name": "ANMOL INDIA LIMITED",
+    "instrument_key": "NSE_EQ|INE02AR01019"
   },
   {
     "symbol": "XPROINDIA",
@@ -14380,11 +14710,6 @@
     "instrument_key": "NSE_EQ|INF666M01JV1"
   },
   {
-    "symbol": "FLEXITUFF",
-    "name": "FLEXITUFF VENTURES INT L",
-    "instrument_key": "NSE_EQ|INE060J01017"
-  },
-  {
     "symbol": "FLAIR",
     "name": "FLAIR WRITING INDUST LTD",
     "instrument_key": "NSE_EQ|INE00Y201027"
@@ -14488,11 +14813,6 @@
     "symbol": "PTCIL",
     "name": "PTC INDUSTRIES LIMITED",
     "instrument_key": "NSE_EQ|INE596F01018"
-  },
-  {
-    "symbol": "TECILCHEM",
-    "name": "TECIL CHEMICALS",
-    "instrument_key": "NSE_EQ|INE014B01011"
   },
   {
     "symbol": "APOLLO",

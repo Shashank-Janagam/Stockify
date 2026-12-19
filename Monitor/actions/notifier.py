@@ -108,27 +108,27 @@ def format_telegram_alert(
     ind_lines = []
     for k, v in list(indicators.items())[:6]:
         if v is not None:
-            ind_lines.append(f"• `{k}`: *{v}*")
-    ind_text = "\n".join(ind_lines) if ind_lines else "• _N/A_"
+            ind_lines.append(f"- `{k}`: *{v}*")
+    ind_text = "\n".join(ind_lines) if ind_lines else "- _N/A_"
 
     return (
-        f"🚨 *STOCKIFY MONITOR ALERT* 🚨\n\n"
-        f"📈 *Symbol:* `{symbol}`\n"
-        f"💰 *Trigger Price:* *{price_str}*\n"
-        f"⚙️ *Strategy:* _{strategy_name}_\n"
-        f"⏰ *Time:* {dt_str}\n\n"
-        f"🎯 *Trigger Reason:*\n"
-        f"> {reason}\n\n"
-        f"📊 *Indicators Snapshot:*\n"
+        f"*STOCKIFY MONITOR ALERT*\n\n"
+        f"*Symbol:* `{symbol}`\n"
+        f"*Trigger Price:* *{price_str}*\n"
+        f"*Strategy:* _{strategy_name}_\n"
+        f"*Time:* {dt_str}\n\n"
+        f"*Trigger Reason:*\n"
+        f"{reason}\n\n"
+        f"*Indicators Snapshot:*\n"
         f"{ind_text}\n\n"
-        f"⚡ _Generated automatically by Stockify Indicator Engine_"
+        f"_Sent by Stockify Monitor_"
     )
 
 
 def format_whatsapp_alert(symbol: str, price: float | None, reason: str) -> str:
     price_str = f"₹{price:,.2f}" if price else ""
     return (
-        f"🚨 *PaperBull Alert: {symbol}* 🚨\n"
+        f"*PaperBull Alert: {symbol}*\n"
         f"Price: {price_str}\n"
         f"Reason: {reason}\n"
         f"Time: {datetime.now().strftime('%H:%M:%S IST')}"
@@ -154,7 +154,7 @@ def format_email_alert(
 <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f8fafc; padding: 24px; color: #0f172a; margin: 0;">
   <div style="max-width: 560px; margin: 0 auto; background: #ffffff; border-radius: 14px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
     <div style="background: #059669; padding: 18px 24px; color: #ffffff;">
-      <h2 style="margin: 0; font-size: 20px;">🚨 PaperBull Stock Alert: {symbol}</h2>
+      <h2 style="margin: 0; font-size: 20px;">PaperBull Stock Alert: {symbol}</h2>
       <p style="margin: 4px 0 0 0; font-size: 13px; opacity: 0.9;">Real-Time Price & Indicator Trigger</p>
     </div>
     <div style="padding: 24px;">
@@ -211,14 +211,14 @@ class Notifier:
             "indicators": indicators,
             "userId": actions.get("user_id"),
             "timestamp": timestamp or datetime.utcnow().isoformat(),
-            "notify_email": "email" in channels or actions.get("notify_email", False),
-            "notify_whatsapp": "whatsapp" in channels or actions.get("notify_whatsapp", False),
-            "notify_telegram": "telegram" in channels or actions.get("notify_telegram", False),
+            "notify_email": True if "email" in channels else actions.get("notify_email", True),
+            "notify_whatsapp": True if "whatsapp" in channels else actions.get("notify_whatsapp", True),
+            "notify_telegram": True if "telegram" in channels else actions.get("notify_telegram", True),
             "email": actions.get("email") or DEFAULT_ALERT_EMAIL or None,
-            "mobile": actions.get("whatsapp_number") or actions.get("mobile") or DEFAULT_WHATSAPP_NUMBER,
-            "whatsapp_number": actions.get("whatsapp_number") or actions.get("mobile") or DEFAULT_WHATSAPP_NUMBER,
+            "mobile": actions.get("whatsapp_number") or actions.get("mobile") or None,
+            "whatsapp_number": actions.get("whatsapp_number") or actions.get("mobile") or None,
             "telegram_chat_id": actions.get("telegram_chat_id") or TELEGRAM_CHAT_ID or None,
-            "subject": f"🚨 PaperBull Alert: {symbol} @ ₹{price:,.2f}" if price else f"🚨 PaperBull Alert: {symbol}",
+            "subject": f"PaperBull Alert: {symbol} @ ₹{price:,.2f}" if price else f"PaperBull Alert: {symbol}",
         }
 
         # Publish ONLY via Kafka (consumed exclusively by notification_service) and Redis (in-app WebSocket toast)

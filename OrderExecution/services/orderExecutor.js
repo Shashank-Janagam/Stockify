@@ -1,6 +1,7 @@
 import db from "../db/sql.js";
 import redis from "../cache/redisClient.js";
 import { getCurrentPrice } from "./priceService.js";
+import { verified, checkSession } from "./aegisOrders.js";
 
 /**
  * Resolves user ID and metadata from message payload.
@@ -46,6 +47,71 @@ async function resolveStock(client, symbol, priceInfo) {
 }
 
 /**
+ * Marks a PENDING order as FAILED and publishes ORDER_FAILED to Redis for live UI notification.
+ */
+async function markOrderFailedAndNotify(client, { orderId, userId, userUid, symbol, side, quantity, error, message }) {
+  if (orderId) {
+    await client.query(
+      `UPDATE orders SET status = 'FAILED', updated_at = NOW() AT TIME ZONE 'Asia/Kolkata'
+       WHERE id = $1 AND user_id = $2 AND status = 'PENDING' AND side = $3 AND quantity = $4
+         AND COALESCE(idempotency_key, '') NOT LIKE 'q1:%'`,
+      [orderId, userId, side, quantity]
+    ).catch((err) => console.error(`[OrderExecutor] Failed to mark order #${orderId} as FAILED:`, err.message));
+  }
+
+  await redis.publish(
+    "ORDER_FAILED",
+    JSON.stringify({
+      userId,
+      userUid,
+      symbol,
+      side: side || "BUY",
+      orderId,
+      quantity,
+      status: "FAILED",
+      error,
+      message,
+    })
+  ).catch(() => {});
+}
+
+/**
+ * Checks & locks an incoming order by orderId or idempotencyKey inside an active transaction.
+ * Prevents duplicate execution on Kafka message redelivery.
+ */
+async function checkWorkerOrderIdempotency(client, order, userId, stockId) {
+  if (order.orderId) {
+    const res = await client.query(
+      `SELECT id, status, price, executed_at, idempotency_key FROM orders
+       WHERE id = $1 AND user_id = $2 AND stock_id = $3 AND side = $4 AND quantity = $5 FOR UPDATE`,
+      [order.orderId, userId, stockId, order.side.toUpperCase(), order.quantity]
+    );
+    const row = res.rows[0];
+    if (!row || (order[verified] ? row.idempotency_key !== "q1:" + order.idempotencyKey
+                                : row.idempotency_key?.startsWith("q1:"))) {
+      throw new Error("Pending order mismatch");
+    }
+    if (row && row.status !== "PENDING") {
+      return { alreadyProcessed: true, existing: row };
+    }
+    return { alreadyProcessed: false, existing: row || null };
+  }
+
+  if (order.idempotencyKey) {
+    const res = await client.query(
+      `SELECT id, status, price, executed_at FROM orders WHERE user_id = $1 AND idempotency_key = $2 FOR UPDATE`,
+      [userId, order.idempotencyKey]
+    );
+    const row = res.rows[0];
+    if (row) {
+      return { alreadyProcessed: true, existing: row };
+    }
+  }
+
+  return { alreadyProcessed: false, existing: null };
+}
+
+/**
  * Central BUY execution function.
  */
 async function executeBuyOrder(order) {
@@ -57,20 +123,43 @@ async function executeBuyOrder(order) {
     const quantity = Number(order.quantity);
     const productType = order.productType === "Intraday" ? "Intraday" : "Delivery";
 
+    if (order[verified]) checkSession(order);
     // 1. Resolve live market price
     const priceInfo = order.executionPrice && order.executionPrice > 0
       ? { pricePerShare: Number(order.executionPrice), name: order.symbol, exchange: "NSE" }
       : await getCurrentPrice(order.symbol);
 
     const pricePerShare = Number(priceInfo.pricePerShare);
-    if (!pricePerShare || isNaN(pricePerShare)) {
+    if (!Number.isFinite(pricePerShare) || pricePerShare <= 0) {
       throw new Error(`Market price unavailable for ${order.symbol}`);
     }
 
+    if (order[verified]) checkSession(order, priceInfo);
     const { stockId, stockName } = await resolveStock(client, order.symbol, priceInfo);
     const totalCost = pricePerShare * quantity;
 
     await client.query("BEGIN");
+
+    const idem = await checkWorkerOrderIdempotency(client, order, user.id, stockId);
+    if (idem.alreadyProcessed) {
+      await client.query("ROLLBACK");
+      console.log(`[OrderExecutor] ♻️ Idempotent replay skipped for BUY order #${idem.existing.id} (${idem.existing.status})`);
+      return {
+        success: idem.existing.status === "EXECUTED",
+        idempotentReplay: true,
+        error: idem.existing.status !== "EXECUTED" ? idem.existing.status : undefined,
+        data: {
+          orderId: idem.existing.id,
+          userId: user.id,
+          userUid: user.uid,
+          symbol: order.symbol,
+          side: "BUY",
+          quantity,
+          status: idem.existing.status,
+          idempotencyKey: order.idempotencyKey || null,
+        },
+      };
+    }
 
     // 2. Lock and verify wallet balance
     const walletRes = await client.query(
@@ -79,12 +168,27 @@ async function executeBuyOrder(order) {
     );
 
     const currentBalance = Number(walletRes.rows[0]?.available_balance ?? 0);
+    if (order[verified]) {
+      checkSession(order, priceInfo);
+      if (walletRes.rows.length !== 1 || !Number.isFinite(currentBalance)) throw new Error("Invalid wallet");
+    }
     if (currentBalance < totalCost) {
       await client.query("ROLLBACK");
+      const message = `Insufficient balance. Available: ₹${currentBalance.toFixed(2)}, Required: ₹${totalCost.toFixed(2)}`;
+      await markOrderFailedAndNotify(client, {
+        orderId: order.orderId,
+        userId: user.id,
+        userUid: user.uid,
+        symbol: order.symbol,
+        side: "BUY",
+        quantity,
+        error: "INSUFFICIENT_FUNDS",
+        message,
+      });
       return {
         success: false,
         error: "INSUFFICIENT_FUNDS",
-        message: `Insufficient balance. Available: ₹${currentBalance.toFixed(2)}, Required: ₹${totalCost.toFixed(2)}`,
+        message,
         userId: user.id,
         userUid: user.uid,
         orderId: order.orderId,
@@ -107,16 +211,16 @@ async function executeBuyOrder(order) {
       await client.query(
         `UPDATE orders 
          SET price = $1, status = 'EXECUTED', executed_at = NOW() AT TIME ZONE 'Asia/Kolkata', updated_at = NOW() AT TIME ZONE 'Asia/Kolkata' 
-         WHERE id = $2`,
+         WHERE id = $2 AND status = 'PENDING'`,
         [pricePerShare, orderId]
       );
     } else {
       const orderIns = await client.query(
         `INSERT INTO orders
-         (user_id, stock_id, side, order_type, quantity, price, status, created_at, executed_at, updated_at, sell_type, category)
-         VALUES ($1, $2, 'BUY', 'MARKET', $3, $4, 'EXECUTED', NOW() AT TIME ZONE 'Asia/Kolkata', NOW() AT TIME ZONE 'Asia/Kolkata', NOW() AT TIME ZONE 'Asia/Kolkata', $5, 'STANDARD')
+         (user_id, stock_id, side, order_type, quantity, price, status, created_at, executed_at, updated_at, sell_type, category, idempotency_key)
+         VALUES ($1, $2, 'BUY', 'MARKET', $3, $4, 'EXECUTED', NOW() AT TIME ZONE 'Asia/Kolkata', NOW() AT TIME ZONE 'Asia/Kolkata', NOW() AT TIME ZONE 'Asia/Kolkata', $5, 'STANDARD', $6)
          RETURNING id`,
-        [user.id, stockId, quantity, pricePerShare, productType]
+        [user.id, stockId, quantity, pricePerShare, productType, order.idempotencyKey || null]
       );
       orderId = orderIns.rows[0].id;
     }
@@ -147,6 +251,7 @@ async function executeBuyOrder(order) {
       [user.id, String(tradeId), totalCost, newBalance]
     );
 
+    if (order[verified]) checkSession(order, priceInfo);
     await client.query("COMMIT");
 
     // 8. Invalidate Redis balance & portfolio caches
@@ -231,6 +336,16 @@ async function executeBuyOrder(order) {
   } catch (err) {
     await client.query("ROLLBACK").catch(() => {});
     console.error(`[OrderExecutor] ❌ BUY execution error:`, err);
+    await markOrderFailedAndNotify(client, {
+      orderId: order.orderId,
+      userId: order.userId,
+      userUid: order.userUid,
+      symbol: order.symbol,
+      side: "BUY",
+      quantity: order.quantity,
+      error: "EXECUTION_FAILED",
+      message: err.message,
+    });
     return {
       success: false,
       error: "EXECUTION_FAILED",
@@ -255,33 +370,61 @@ async function executeSellOrder(order) {
     const quantity = Number(order.quantity);
     const productType = order.productType === "Intraday" ? "Intraday" : "Delivery";
 
+    if (order[verified]) checkSession(order);
     // 1. Resolve live market price
     const priceInfo = order.executionPrice && order.executionPrice > 0
       ? { pricePerShare: Number(order.executionPrice), name: order.symbol, exchange: "NSE" }
       : await getCurrentPrice(order.symbol);
 
     const pricePerShare = Number(priceInfo.pricePerShare);
-    if (!pricePerShare || isNaN(pricePerShare)) {
+    if (!Number.isFinite(pricePerShare) || pricePerShare <= 0) {
       throw new Error(`Market price unavailable for ${order.symbol}`);
     }
 
+    if (order[verified]) checkSession(order, priceInfo);
     const { stockId, stockName } = await resolveStock(client, order.symbol, priceInfo);
     const sellValue = pricePerShare * quantity;
 
     await client.query("BEGIN");
+
+    const idemSell = await checkWorkerOrderIdempotency(client, order, user.id, stockId);
+    if (idemSell.alreadyProcessed) {
+      await client.query("ROLLBACK");
+      console.log(`[OrderExecutor] ♻️ Idempotent replay skipped for SELL order #${idemSell.existing.id} (${idemSell.existing.status})`);
+      return {
+        success: idemSell.existing.status === "EXECUTED",
+        idempotentReplay: true,
+        error: idemSell.existing.status !== "EXECUTED" ? idemSell.existing.status : undefined,
+        data: {
+          orderId: idemSell.existing.id,
+          userId: user.id,
+          userUid: user.uid,
+          symbol: order.symbol,
+          side: "SELL",
+          quantity,
+          status: idemSell.existing.status,
+          idempotencyKey: order.idempotencyKey || null,
+        },
+      };
+    }
 
     // 2. Lock open positions (FIFO)
     const posRes = await client.query(
       `SELECT id, remaining_quantity, entry_price
        FROM positions
        WHERE user_id = $1 AND stock_id = $2 AND status = 'OPEN' AND sell_type = $3
+         AND ($4::boolean = false OR replay_session_id IS NULL)
        ORDER BY created_at ASC
        FOR UPDATE`,
-      [user.id, stockId, productType]
+      [user.id, stockId, productType, Boolean(order[verified])]
     );
 
     let available = 0;
     posRes.rows.forEach((r) => (available += Number(r.remaining_quantity)));
+    if (order[verified]) {
+      checkSession(order, priceInfo);
+      if (!Number.isFinite(available)) throw new Error("Invalid positions");
+    }
 
     if (available < quantity) {
       await client.query("ROLLBACK");
@@ -327,6 +470,9 @@ async function executeSellOrder(order) {
       [sellValue, user.id]
     );
     const newBalance = Number(updatedWalletRes.rows[0].available_balance);
+    if (order[verified] && (updatedWalletRes.rows.length !== 1 || !Number.isFinite(newBalance))) {
+      throw new Error("Invalid wallet");
+    }
 
     // 5. Update or insert order row
     let orderId = order.orderId;
@@ -334,16 +480,16 @@ async function executeSellOrder(order) {
       await client.query(
         `UPDATE orders 
          SET price = $1, status = 'EXECUTED', executed_at = NOW() AT TIME ZONE 'Asia/Kolkata', updated_at = NOW() AT TIME ZONE 'Asia/Kolkata' 
-         WHERE id = $2`,
+         WHERE id = $2 AND status = 'PENDING'`,
         [pricePerShare, orderId]
       );
     } else {
       const orderIns = await client.query(
         `INSERT INTO orders
-         (user_id, stock_id, side, order_type, quantity, price, status, created_at, executed_at, updated_at, sell_type, category)
-         VALUES ($1, $2, 'SELL', 'MARKET', $3, $4, 'EXECUTED', NOW() AT TIME ZONE 'Asia/Kolkata', NOW() AT TIME ZONE 'Asia/Kolkata', NOW() AT TIME ZONE 'Asia/Kolkata', $5, 'STANDARD')
+         (user_id, stock_id, side, order_type, quantity, price, status, created_at, executed_at, updated_at, sell_type, category, idempotency_key)
+         VALUES ($1, $2, 'SELL', 'MARKET', $3, $4, 'EXECUTED', NOW() AT TIME ZONE 'Asia/Kolkata', NOW() AT TIME ZONE 'Asia/Kolkata', NOW() AT TIME ZONE 'Asia/Kolkata', $5, 'STANDARD', $6)
          RETURNING id`,
-        [user.id, stockId, quantity, pricePerShare, productType]
+        [user.id, stockId, quantity, pricePerShare, productType, order.idempotencyKey || null]
       );
       orderId = orderIns.rows[0].id;
     }
@@ -371,7 +517,7 @@ async function executeSellOrder(order) {
       `SELECT id, quantity, stop_trigger_price
        FROM orders
        WHERE user_id = $1 AND stock_id = $2 AND side = 'SELL' 
-         AND status = 'PENDING' AND sell_type = $3
+         AND status = 'PENDING' AND sell_type = $3 AND stop_trigger_price IS NOT NULL
        ORDER BY created_at ASC
        FOR UPDATE`,
       [user.id, stockId, productType]
@@ -402,6 +548,7 @@ async function executeSellOrder(order) {
       remainingSellQty -= reduction;
     }
 
+    if (order[verified]) checkSession(order, priceInfo);
     await client.query("COMMIT");
 
     // Publish stoploss cancellations to Redis for live monitor
@@ -513,7 +660,7 @@ async function executeSellOrder(order) {
  * Universal dispatcher for any incoming order message.
  */
 export async function executeOrder(order) {
-  if (!order || !order.side) {
+  if (!order || typeof order.side !== "string" || !Number.isSafeInteger(Number(order.quantity)) || Number(order.quantity) <= 0) {
     return { success: false, error: "INVALID_ORDER", message: "Missing order side" };
   }
 

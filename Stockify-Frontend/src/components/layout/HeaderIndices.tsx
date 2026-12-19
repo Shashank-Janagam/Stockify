@@ -15,13 +15,15 @@ type IndexQuote = {
 function IndexSkeleton() {
   return (
     <div className="hi-bar hi-bar--skeleton">
-      {Array.from({ length: 5 }).map((_, i) => (
-        <div key={i} className="hi-item hi-item--skeleton">
-          <span className="hi-sk hi-sk--name" />
-          <span className="hi-sk hi-sk--price" />
-          <span className="hi-sk hi-sk--change" />
-        </div>
-      ))}
+      <div className="hi-bar-inner">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div key={i} className="hi-item hi-item--skeleton">
+            <span className="hi-sk hi-sk--name" />
+            <span className="hi-sk hi-sk--price" />
+            <span className="hi-sk hi-sk--change" />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -35,15 +37,15 @@ function IndexItem({ idx, onClick }: { idx: IndexQuote; onClick: () => void }) {
       <span className="hi-label">{idx.label}</span>
       <span className="hi-price">
         {idx.price !== null
-          ? idx.price.toLocaleString("en-IN", { maximumFractionDigits: 2 })
+          ? idx.price.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
           : "—"}
       </span>
       <span className={`hi-change ${colorClass}`}>
-        {positive ? "+" : ""}
-        {idx.change.toFixed(2)}&nbsp;
+        <span className="hi-arrow">{positive ? "▲" : "▼"}</span>
+        {Math.abs(idx.change).toFixed(2)}
         <span className="hi-pct">
-          ({positive ? "+" : ""}
-          {idx.percent.toFixed(2)}%)
+          ({positive ? "+" : "-"}
+          {Math.abs(idx.percent).toFixed(2)}%)
         </span>
       </span>
     </div>
@@ -82,22 +84,20 @@ export default function HeaderIndices() {
 
   return (
     <div className="hi-bar" aria-label="Live market indices">
-      <div className="hi-track">
-        {indices.map((idx) => (
-          <IndexItem
-            key={idx.symbol}
-            idx={idx}
-            onClick={() => navigate(`/stocks/${idx.symbol}/${slugify(idx.label)}`)}
-          />
-        ))}
-        {/* Duplicate list for a seamless train marquee loop */}
-        {indices.map((idx) => (
-          <IndexItem
-            key={idx.symbol + "_dup"}
-            idx={idx}
-            onClick={() => navigate(`/stocks/${idx.symbol}/${slugify(idx.label)}`)}
-          />
-        ))}
+      <div className="hi-bar-inner">
+        <div className="hi-viewport">
+          <div className="hi-track">
+            {[0, 1, 2, 3].map((copy) =>
+              indices.map((idx) => (
+                <IndexItem
+                  key={`${idx.symbol}_${copy}`}
+                  idx={idx}
+                  onClick={() => navigate(`/stocks/${idx.symbol}/${slugify(idx.label)}`)}
+                />
+              ))
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

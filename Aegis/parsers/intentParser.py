@@ -91,12 +91,33 @@ def parse_intent(messages: List[BaseMessage], model: str = None) -> Intent:
     """
     Parses the intent from a list of LangChain messages using dynamic model selection.
     """
-    full_prompt = [SystemMessage(content=INTENT_PARSER_PROMPT)] + messages
+    from datetime import date
+    context_rules = """
+Interpret the latest user instruction before choosing tools.
+Latest explicit instructions override earlier messages and saved defaults only for specified fields.
+Keep all unspecified settings unchanged. Never turn analysis into execution, creation into backtesting,
+or a draft into a saved result. Distinguish data duration (1mo = one month of history) from candle
+interval (1m = one-minute candles). In 'from 1y to 1m', both describe historical duration unless
+the user explicitly discusses candles or timeframe. Populate historical_period separately.
+Resolve this/it/that only from a single clear recent target. If multiple targets fit, list unresolved
+facts, set needs_clarification and ask a short question. Never guess a symbol, amount, period,
+recipient, or approval for a financial action. Corrections replace the relevant earlier parameter.
+Preserve units, direction, dates, quantities and requested scope in the goal.
+"""
+    full_prompt = [SystemMessage(content=INTENT_PARSER_PROMPT + context_rules +
+                                "\nCurrent date: " + date.today().isoformat())] + messages
 
     try:
         llm = get_llm(temperature=0.0, model=model)
         structured_llm = llm.with_structured_output(Intent)
-        return structured_llm.invoke(full_prompt)
+        intent = structured_llm.invoke(full_prompt)
+        intent.request_text = next((m.content for m in reversed(messages)
+                                    if isinstance(m, HumanMessage) and isinstance(m.content, str)), "")
+        if intent.unresolved:
+            intent.needs_clarification = True
+            if not intent.clarification_question:
+                intent.clarification_question = "Please clarify " + ", ".join(intent.unresolved) + "."
+        return intent
     except Exception as e:
         log.warning(f"[parse_intent] Structured parser error ({e}), extracting direct intent from message content.")
         last_user_text = ""

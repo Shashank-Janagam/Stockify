@@ -1,9 +1,25 @@
-import { useState, useRef, useEffect, useContext, useCallback } from "react";
+import { memo, useLayoutEffect, useState, useRef, useEffect, useContext, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { AuthContext } from "../auth/AuthProvider";
-import { StockChartIndia } from "../components/charts/StocksChartIndia";
+import { useWebSocket } from "../context/WebSocketContext";
+import { StockChartIndia, GraphSkeleton } from "../components/charts/StocksChartIndia";
+import StockChart from "../components/charts/StockChart";
+import StockHeader from "../components/stocks/StockHeader";
+import OrderPanel from "../components/stocks/OrderPanel";
+import TimeframeBar from "../components/charts/TimeframeBar";
+import { AlgoBacktestChart } from "../components/charts/AlgoBacktestChart";
+import StockLogo from "../components/common/StockLogo";
 import { PieChart, Pie, Cell, Tooltip as RechartsTooltip, Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid } from 'recharts';
 import "../Styles/Aegis.css";
+import "../Styles/PaperBullStudio.css";
+import "../Styles/stock.css";
+import { StudioResultsView } from "../components/studio/StudioResultsView";
+import { persistStrategy } from '../components/studio/strategyPersistence';
+import { StrategyDraftCard } from "../components/studio/StrategyDraftCard";
+import { CreateAgentCard } from "../components/agents/CreateAgentCard";
+import { AgentDashboardCard } from "../components/agents/AgentDashboardCard";
+import { AgentActivityCard } from "../components/agents/AgentActivityCard";
+import { AgentWorkspaceView } from "../components/agents/AgentWorkspaceView";
 import aegisLogo from "../assets/logos/aegis.png";
 
 const HOST = import.meta.env.VITE_HOST_ADDRESS || "";
@@ -38,7 +54,7 @@ interface ConvMeta { id: string; title: string; updatedAt: string; }
 
 
 /* ─── SVG Icons (inline, no deps) ─── */
-const I = {
+export const AegisIcons = {
   Chat: () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>,
   Markets: () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" /></svg>,
   Portfolio: () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8M12 17v4" /></svg>,
@@ -69,54 +85,164 @@ const I = {
   ArrowDownRight: (p: any) => <svg width={p.size || "16"} height={p.size || "16"} viewBox="0 0 24 24" fill="none" stroke={p.color || "currentColor"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}><line x1="7" y1="7" x2="17" y2="17" /><polyline points="17 7 17 17 7 17" /></svg>,
   Shield2: (p: any) => <svg width={p.size || "14"} height={p.size || "14"} viewBox="0 0 24 24" fill="none" stroke={p.color || "currentColor"} strokeWidth="2" {...p}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>,
 };
+const I = AegisIcons;
 
 
 
-/* ─── Inline markdown-lite renderer (text only, no tables) ─── */
+/* ─── Inline markdown-lite renderer (editorial financial report layout) ─── */
 function renderMarkdownText(text: string): string {
   let parsed = text.trim();
-  
-  // Group consecutive bullet points (even with empty lines between) into a card grid
+
+  // Group consecutive bullet points into adaptive report layouts:
+  // 1. Numeric/percentage metrics -> Unified horizontal metric strip (no boxes, vertical dividers, contextual risk color, consolidated note)
+  // 2. Technical indicators -> Clean indicator rows with visual badge/scale
+  // 3. News / Analyst / Narrative -> Editorial stacked rows with icons, horizontal dividers & empty-state sublabels
   const bulletBlockRegex = /(?:^[*-]\s+.*(?:\n\s*)*)+/gm;
-  
+  const kpiValueRegex = /^([+-]?(?:₹|\$|€)?\d[\d,]*(?:\.\d+)?(?:\s*%|[xX]|[kKmMbB])?)\s*(.*)$/;
+
   parsed = parsed.replace(bulletBlockRegex, (match) => {
     const lines = match.split('\n').filter(l => /^[*-]\s+/.test(l.trim()));
-    const cardsHtml = lines.map(line => {
+    const items = lines.map(line => {
       const content = line.trim().replace(/^[*-]\s+/, '').trim();
-      const titleMatch = content.match(/^\*\*(.+?)\*\*[:\s-]*([\s\S]*)$/);
-      
+      const titleMatch = content.match(/^\*\*(.+?)\*\*:?\s*(?:[-–—]\s+)?([\s\S]*)$/);
       if (titleMatch) {
-        return `<div class="aegis-md-card"><div class="aegis-md-card-title">${titleMatch[1]}</div><div class="aegis-md-card-desc">${titleMatch[2]}</div></div>`;
-      } else {
-        // Fallback for list items without bold titles
-        const parts = content.split(/:\s(.+)/);
-        if (parts.length > 1) {
-            return `<div class="aegis-md-card"><div class="aegis-md-card-title">${parts[0]}</div><div class="aegis-md-card-desc">${parts[1]}</div></div>`;
-        }
-        return `<div class="aegis-md-card"><div class="aegis-md-card-desc">${content}</div></div>`;
+        return { title: titleMatch[1].replace(/:$/, '').trim(), desc: titleMatch[2].trim() };
       }
+      const parts = content.split(/:\s(.+)/);
+      if (parts.length > 1) {
+        return { title: parts[0].trim(), desc: parts[1].trim() };
+      }
+      return { title: '', desc: content };
+    });
+
+    const kpiCount = items.filter(it => it.title && kpiValueRegex.test(it.desc)).length;
+    const isMetricStrip = items.length >= 2 && items.length <= 6 && kpiCount >= Math.ceil(items.length / 2);
+
+    if (isMetricStrip) {
+      const interpretations: string[] = [];
+      const cellsHtml = items.map(({ title, desc }) => {
+        const valMatch = desc.match(kpiValueRegex);
+        let displayVal = valMatch ? valMatch[1] : desc;
+        const extraNote = valMatch && valMatch[2] ? valMatch[2].replace(/^\((.+)\)$/, '$1').trim() : '';
+        const lowerTitle = title.toLowerCase();
+        const numVal = parseFloat(displayVal.replace(/[^\d.-]/g, ''));
+
+        // Compact very large INR / numeric values so they fit cleanly in the metric strip
+        if (!isNaN(numVal) && lowerTitle.includes('market cap') && displayVal.length > 12) {
+          const isRupee = displayVal.includes('₹');
+          const prefix = isRupee ? '₹' : '';
+          if (numVal >= 1e12) displayVal = `${prefix}${(numVal / 1e12).toFixed(2)}L Cr`;
+          else if (numVal >= 1e7) displayVal = `${prefix}${(numVal / 1e7).toFixed(2)} Cr`;
+        } else if (!isNaN(numVal) && lowerTitle.includes('volume') && displayVal.length > 10) {
+          if (numVal >= 1e7) displayVal = `${(numVal / 1e7).toFixed(2)} Cr`;
+          else if (numVal >= 1e5) displayVal = `${(numVal / 1e5).toFixed(2)} L`;
+        }
+
+        // Contextual risk coloring for high drawdown / volatility / beta
+        let isHighRisk = false;
+        if (!isNaN(numVal)) {
+          if (lowerTitle.includes('drawdown') && numVal >= 35) isHighRisk = true;
+          else if (lowerTitle.includes('volatility') && numVal >= 45) isHighRisk = true;
+          else if (lowerTitle.includes('beta') && numVal >= 1.5) isHighRisk = true;
+        }
+
+        // Keep short sub-caption under metric, move long sentence to consolidated interpretation
+        let shortSub = '';
+        if (extraNote) {
+          if (extraNote.length > 42) {
+            interpretations.push(extraNote.charAt(0).toUpperCase() + extraNote.slice(1).replace(/\.?$/, '.'));
+          } else {
+            shortSub = extraNote;
+          }
+        }
+        if (!shortSub) {
+          if (lowerTitle.includes('beta')) shortSub = 'vs NIFTY 50 benchmark';
+          else if (lowerTitle.includes('volatility')) shortSub = 'Historical price variability';
+          else if (lowerTitle.includes('drawdown')) shortSub = 'Peak-to-trough decline';
+        }
+
+        const isCompact = displayVal.length >= 11;
+        const valClasses = [
+          'aegis-report-metric-val',
+          isHighRisk ? 'is-risk' : '',
+          isCompact ? 'is-compact' : '',
+        ].filter(Boolean).join(' ');
+        return `<div class="aegis-report-metric-cell">` +
+          `<div class="aegis-report-metric-label">${title}</div>` +
+          `<div class="${valClasses}">${displayVal}</div>` +
+          (shortSub ? `<div class="aegis-report-metric-sub">${shortSub}</div>` : '') +
+        `</div>`;
+      }).join('');
+
+      const interpHtml = interpretations.length > 0
+        ? `<div class="aegis-report-interp">${interpretations.join(' ')}</div>`
+        : '';
+
+      return `<div class="aegis-report-metric-block"><div class="aegis-report-metric-strip">${cellsHtml}</div>${interpHtml}</div>\n\n`;
+    }
+
+    // Editorial stacked rows (News, Analyst insights, Technicals, Conclusions)
+    const rowsHtml = items.map(({ title, desc }) => {
+      const lowerTitle = title.toLowerCase();
+      const lowerDesc = desc.toLowerCase();
+      const isUnavailable = /no active|no specific|unavailable|not found|none tracked|no recent/.test(lowerDesc);
+
+      // Minimal Lucide-style inline SVG icons
+      let iconSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>`;
+      if (/news|headline|media|press/.test(lowerTitle)) {
+        iconSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>`;
+      } else if (/analyst|rating|recommend|broker|coverage/.test(lowerTitle)) {
+        iconSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
+      } else if (/rsi|macd|sma|ema|bollinger|technical|indicator/.test(lowerTitle)) {
+        iconSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>`;
+      }
+
+      const emptySub = isUnavailable && /analyst|rating|coverage/.test(lowerTitle)
+        ? `<div class="aegis-report-row-sub">No ratings available</div>`
+        : '';
+
+      if (title) {
+        return `<div class="aegis-report-row">` +
+          `<div class="aegis-report-row-left">` +
+            `<span class="aegis-report-row-icon">${iconSvg}</span>` +
+            `<div class="aegis-report-row-meta"><div class="aegis-report-row-title">${title}</div>${emptySub}</div>` +
+          `</div>` +
+          `<div class="aegis-report-row-body">${desc}</div>` +
+        `</div>`;
+      }
+      return `<div class="aegis-report-row aegis-report-row-plain"><div class="aegis-report-row-body">${desc}</div></div>`;
     }).join('');
-    
-    return `<div class="aegis-md-cards-grid">${cardsHtml}</div>\n\n`;
+
+    return `<div class="aegis-report-editorial-list">${rowsHtml}</div>\n\n`;
   });
 
+  // Format headings with optional right-aligned horizon tag e.g. "(1-Year Horizon)"
+  const formatHeading = (tag: string, cls: string, rawTitle: string) => {
+    const horizonMatch = rawTitle.match(/^(.*?)\s*\(([^)]*(?:year|month|day|horizon|period)[^)]*)\)\s*$/i);
+    if (horizonMatch) {
+      const cleanTitle = horizonMatch[1].replace(/^\d+\.\s*/, '').trim();
+      const horizon = horizonMatch[2].replace(/\s*horizon/i, '').trim().toLowerCase();
+      return `<div class="aegis-report-sec-head"><${tag} class="${cls}">${cleanTitle}</${tag}><span class="aegis-report-horizon">${horizon}</span></div>`;
+    }
+    const cleanTitle = rawTitle.replace(/^\d+\.\s*/, '').trim();
+    return `<div class="aegis-report-sec-head"><${tag} class="${cls}">${cleanTitle}</${tag}></div>`;
+  };
+
   return parsed
-    .replace(/^#{4}\s+(.+)$/gm, '<h4 class="aegis-md-h4">$1</h4>')
-    .replace(/^#{3}\s+(.+)$/gm, '<h3 class="aegis-md-h3">$1</h3>')
-    .replace(/^#{2}\s+(.+)$/gm, '<h2 class="aegis-md-h2">$1</h2>')
-    .replace(/^#{1}\s+(.+)$/gm, '<h1 class="aegis-md-h1">$1</h1>')
+    .replace(/^#{4}\s+(.+)$/gm, (_, t) => formatHeading('h4', 'aegis-md-h4', t))
+    .replace(/^#{3}\s+(.+)$/gm, (_, t) => formatHeading('h3', 'aegis-md-h3', t))
+    .replace(/^#{2}\s+(.+)$/gm, (_, t) => formatHeading('h2', 'aegis-md-h2', t))
+    .replace(/^#{1}\s+(.+)$/gm, (_, t) => formatHeading('h1', 'aegis-md-h1', t))
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/\*(.+?)\*/g, '<em>$1</em>')
     .replace(/`(.+?)`/g, '<code class="aegis-md-code">$1</code>')
     .replace(/^---+$/gm, '<hr class="aegis-md-hr"/>')
     .replace(/\n{3,}/g, '\n\n')
     .replace(/\n/g, '<br/>')
-    // Clean up unwanted <br/> tags inside and around our grid container and block elements
-    .replace(/(?:<br\/>\s*)+<div class="aegis-md-cards-grid">/g, '<div class="aegis-md-cards-grid">')
+    // Clean up unwanted <br/> tags inside and around our layout containers and block elements
+    .replace(/(?:<br\/>\s*)+<div class="aegis-report-(?:metric-block|editorial-list|sec-head)">/g, (m) => m.replace(/(?:<br\/>\s*)+/g, ''))
     .replace(/<\/div>\s*(?:<br\/>\s*)+/g, '</div>')
-    .replace(/<div class="aegis-md-cards-grid">(?:<br\/>\s*)+/g, '<div class="aegis-md-cards-grid">')
-    .replace(/(<\/h[1-4]>)\s*(?:<br\/>\s*)+/g, '$1')
-    .replace(/(?:<br\/>\s*)+(<h[1-4])/g, '$1')
+    .replace(/<div class="aegis-report-(?:metric-block|editorial-list|sec-head)">(?:<br\/>\s*)+/g, (m) => m.replace(/(?:<br\/>\s*)+/g, ''))
     .replace(/(<hr[^>]*>)\s*(?:<br\/>\s*)+/g, '$1');
 }
 
@@ -125,7 +251,8 @@ function renderMarkdownText(text: string): string {
 function parseMarkdownTable(block: string): { headers: string[]; rows: string[][] } | null {
   const lines = block.trim().split('\n').filter(l => l.trim().startsWith('|'));
   if (lines.length < 2) return null;
-  const parse = (line: string) => line.split('|').map(c => c.trim()).filter(Boolean);
+  const parse = (line: string) => line.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/)
+    .map(c => c.trim().replace(/\\\|/g, '|') || '—');
   const headers = parse(lines[0]);
   const dataLines = lines.filter(l => !l.match(/^\s*\|[-:\s|]+\|\s*$/));
   if (dataLines.length < 2) return null;
@@ -190,9 +317,229 @@ function BeautifulTable({ headers, rows }: { headers: string[]; rows: string[][]
   );
 }
 
+/* ─── Order Panel Card (uses exact Stock page OrderPanel) ─── */
+function OrderPanelCard({ payload }: { payload: any }) {
+  const symbol = payload.symbol || "RELIANCE.NS";
+  const [price, setPrice] = useState<number>(Number(payload.price || 0));
+  const [changePercent, setChangePercent] = useState<number>(Number(payload.change_percent || 0));
+  const [companyName, setCompanyName] = useState<string>(payload.company_name || symbol.replace(/\.(NS|BO)$/i, ""));
+  const [availableQty, setAvailableQty] = useState<number>(0);
+  const [deliveryQty, setDeliveryQty] = useState<number>(0);
+  const [intradayQty, setIntradayQty] = useState<number>(0);
+  const [trades, setTrades] = useState<any[]>([]);
+  const [refresh, setRefresh] = useState<number>(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`${HOST}/api/stocks/${encodeURIComponent(symbol)}/quote`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((q) => {
+        if (!q || cancelled) return;
+        if (q.regularMarketPrice != null) setPrice(Number(q.regularMarketPrice));
+        if (q.regularMarketChangePercent != null) setChangePercent(Number(q.regularMarketChangePercent));
+        if (q.longName || q.shortName) setCompanyName(q.longName || q.shortName);
+      })
+      .catch(() => {});
+
+    fetch(`${HOST}/api/holdings/stock/${encodeURIComponent(symbol)}`, { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((h) => {
+        if (!h || cancelled) return;
+        setAvailableQty(Number(h.availableQty ?? 0));
+        setDeliveryQty(Number(h.deliveryQty ?? 0));
+        setIntradayQty(Number(h.intradayQty ?? 0));
+        if (Array.isArray(h.trades)) setTrades(h.trades);
+      })
+      .catch(() => {});
+
+    return () => { cancelled = true; };
+  }, [symbol, refresh]);
+
+  return (
+    <div style={{ width: '100%', maxWidth: '420px', margin: '8px 0 12px' }}>
+      <OrderPanel
+        symbol={symbol}
+        companyName={companyName}
+        price={price}
+        changePercent={changePercent}
+        fullExchangeName={symbol.endsWith('.BO') ? 'BSE' : 'NSE'}
+        onLoginClick={() => {}}
+        rerefresh={() => setRefresh((r) => r + 1)}
+        trades={trades}
+        availableQty={availableQty}
+        deliveryQty={deliveryQty}
+        intradayQty={intradayQty}
+        refresh={refresh}
+        initialTab={String(payload.side || "").toUpperCase() === "SELL" ? "SELL" : "BUY"}
+        initialMode={String(payload.mode || "").toLowerCase() === "intraday" ? "Intraday" : "Delivery"}
+        initialQty={payload.qty ?? ""}
+      />
+    </div>
+  );
+}
+
+/* ─── Order History Card ─── */
+function OrderHistoryCard({ payload, onAction }: { payload: any; onAction: (msg: string) => void }) {
+  const orders = payload.orders || [];
+  return (
+    <div className="studio-form-card" style={{ margin: '8px 0 12px', width: '100%', padding: '14px 16px', gap: '10px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ fontWeight: 700, fontSize: '14px', color: 'var(--s-text)' }}>Order History</div>
+        <span style={{ fontSize: '11px', color: 'var(--s-text-muted)', fontWeight: 600 }}>{orders.length} order(s)</span>
+      </div>
+      {orders.length === 0 ? (
+        <div style={{ fontSize: '12px', color: 'var(--s-text-muted)' }}>No orders found.</div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '320px', overflowY: 'auto' }}>
+          {orders.map((o: any, idx: number) => {
+            const side = String(o.side || o.type || 'BUY').toUpperCase();
+            const isBuy = side === 'BUY';
+            const sym = o.symbol || '';
+            const qty = o.quantity ?? o.shares ?? 0;
+            const px = Number(o.price ?? o.price_per_share ?? 0);
+            const pnl = o.realized_pnl ?? o.pnl;
+            const dt = o.created_at || o.createdAt || o.date;
+            return (
+              <div
+                key={idx}
+                onClick={() => sym && onAction(`Show live chart for ${sym}`)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '8px 10px',
+                  borderRadius: '8px',
+                  background: 'var(--s-surface)',
+                  border: '1px solid var(--s-border)',
+                  cursor: sym ? 'pointer' : 'default',
+                  gap: '10px',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <StockLogo symbol={sym} fallbackToAvatar style={{ width: '24px', height: '24px', borderRadius: '50%' }} />
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <span style={{
+                        fontSize: '10px', fontWeight: 800, padding: '2px 6px', borderRadius: '4px',
+                        background: isBuy ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)',
+                        color: isBuy ? '#10b981' : '#ef4444',
+                      }}>{side}</span>
+                      <span style={{ fontWeight: 700, fontSize: '13px', color: 'var(--s-text)' }}>{sym}</span>
+                    </div>
+                    {dt && (
+                      <div style={{ fontSize: '10px', color: 'var(--s-text-muted)', marginTop: '2px' }}>
+                        {new Date(dt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontWeight: 700, fontSize: '12px', color: 'var(--s-text)' }}>
+                    {qty} × ₹{px.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                  </div>
+                  {pnl != null && (
+                    <div style={{ fontSize: '11px', fontWeight: 700, color: Number(pnl) >= 0 ? '#10b981' : '#ef4444' }}>
+                      {Number(pnl) >= 0 ? '+' : ''}₹{Number(pnl).toFixed(2)}
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ─── Pending Stop-Loss Orders Card ─── */
+function PendingStoplossCard({ payload }: { payload: any }) {
+  const [orders, setOrders] = useState<any[]>(payload.orders || []);
+  const [cancellingId, setCancellingId] = useState<number | null>(null);
+
+  const handleCancel = async (orderId: number) => {
+    setCancellingId(orderId);
+    try {
+      const res = await fetch(`${HOST}/api/holdings/cancel-stoploss/${orderId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      if (res.ok) {
+        setOrders((prev) => prev.filter((o) => o.id !== orderId));
+      }
+    } catch {
+      // ignore
+    } finally {
+      setCancellingId(null);
+    }
+  };
+
+  return (
+    <div className="studio-form-card" style={{ margin: '8px 0 12px', width: '100%', padding: '14px 16px', gap: '10px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ fontWeight: 700, fontSize: '14px', color: 'var(--s-text)' }}>Pending Stop-Loss Orders</div>
+        <span style={{ fontSize: '11px', color: 'var(--s-text-muted)', fontWeight: 600 }}>{orders.length} active</span>
+      </div>
+      {orders.length === 0 ? (
+        <div style={{ fontSize: '12px', color: 'var(--s-text-muted)' }}>No pending stop-loss orders.</div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          {orders.map((o: any, idx: number) => {
+            const sym = o.symbol || '';
+            const trig = Number(o.trigger_price ?? o.sl_price ?? o.price ?? 0);
+            const qty = o.quantity ?? o.shares ?? 0;
+            return (
+              <div
+                key={o.id ?? idx}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '8px 10px',
+                  borderRadius: '8px',
+                  background: 'var(--s-surface)',
+                  border: '1px solid var(--s-border)',
+                  gap: '10px',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <StockLogo symbol={sym} fallbackToAvatar style={{ width: '24px', height: '24px', borderRadius: '50%' }} />
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: '13px', color: 'var(--s-text)' }}>{sym}</div>
+                    <div style={{ fontSize: '11px', color: 'var(--s-text-muted)' }}>
+                      Qty: {qty} · Trigger: ₹{trig.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                    </div>
+                  </div>
+                </div>
+                {o.id != null && (
+                  <button
+                    className="pb-btn"
+                    disabled={cancellingId === o.id}
+                    onClick={() => handleCancel(o.id)}
+                    style={{
+                      padding: '4px 10px',
+                      fontSize: '11px',
+                      fontWeight: 600,
+                      background: 'rgba(239,68,68,0.12)',
+                      color: '#ef4444',
+                      border: '1px solid rgba(239,68,68,0.25)',
+                    }}
+                  >
+                    {cancellingId === o.id ? 'Cancelling...' : 'Cancel SL'}
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* ─── Trade Confirmation Card ─── */
 function TradeConfirmCard({ payload }: { payload: any }) {
-  const [status, setStatus] = useState<'pending' | 'processing' | 'success' | 'error'>('pending');
+  const [status, setStatus] = useState<'pending' | 'processing' | 'queued' | 'success' | 'error'>('pending');
   const [resultMsg, setResultMsg] = useState('');
 
   const handleConfirm = async () => {
@@ -212,12 +559,18 @@ function TradeConfirmCard({ payload }: { payload: any }) {
           sl_enabled: payload.stop_loss != null,
           sl_price: payload.stop_loss,
           product_type: payload.product_type || "Delivery",
+          idempotency_key: payload.idempotencyKey || payload.proposalId,
         })
       });
       const data = await res.json();
       if (res.ok) {
-        setStatus('success');
-        setResultMsg(`Successfully placed ${payload.action} order for ${payload.quantity} ${payload.symbol}`);
+        const backendStatus = String(data.status || 'PENDING').toUpperCase();
+        setStatus(backendStatus === 'EXECUTED' ? 'success' : 'queued');
+        setResultMsg(
+          backendStatus === 'EXECUTED'
+            ? `Executed ${payload.action} order for ${payload.quantity} ${payload.symbol}`
+            : `Order queued (${backendStatus}) for ${payload.quantity} ${payload.symbol}${data.orderId ? ` (#${data.orderId})` : ''}`
+        );
       } else {
         setStatus('error');
         setResultMsg(data.error || data.message || 'Failed to place order');
@@ -228,13 +581,14 @@ function TradeConfirmCard({ payload }: { payload: any }) {
     }
   };
 
-  if (status === 'success') {
+  if (status === 'success' || status === 'queued') {
+    const isQueued = status === 'queued';
     return (
-      <div className="aegis-trade-card success">
+      <div className={`aegis-trade-card ${isQueued ? 'queued' : 'success'}`}>
         <div className="aegis-trade-header">
-          <I.Shield /> <span>Trade Executed</span>
+          <I.Shield /> <span>{isQueued ? 'Order Queued (Pending)' : 'Trade Executed'}</span>
         </div>
-        <div className="aegis-trade-success-msg">✅ {resultMsg}</div>
+        <div className="aegis-trade-success-msg">{isQueued ? '⏳' : '✅'} {resultMsg}</div>
       </div>
     );
   }
@@ -276,9 +630,24 @@ function TradeConfirmCard({ payload }: { payload: any }) {
 
 /* ─── Trade Result Card (Receipt) ─── */
 function TradeResultCard({ payload }: { payload: any }) {
-  const isBuy = payload.action === 'buy';
+  const actionStr = String(payload.action || payload.side || 'buy').toLowerCase();
+  const isBuy = actionStr === 'buy';
   const Icon = isBuy ? I.ArrowUpRight : I.ArrowDownRight;
-  const actionColorClass = isBuy ? 'buy' : 'sell';
+  const orderStatus = String(payload.orderStatus || (payload.status === 'trade_executed' ? 'EXECUTED' : payload.status === 'order_pending' ? 'PENDING' : 'FAILED')).toUpperCase();
+  const isExecuted = orderStatus === 'EXECUTED';
+  const isPending = orderStatus === 'PENDING';
+  const title = isExecuted
+    ? 'Trade Executed'
+    : isPending
+      ? 'Order Queued (Pending)'
+      : orderStatus === 'CANCELLED' || orderStatus === 'CANCELED'
+        ? 'Order Cancelled'
+        : orderStatus === 'REJECTED'
+          ? 'Order Rejected'
+          : orderStatus === 'UNCERTAIN'
+            ? 'Order Status Uncertain'
+            : 'Order Failed';
+  const statusColorClass = isExecuted ? (isBuy ? 'buy' : 'sell') : isPending ? '' : 'sell';
 
   return (
     <div className="aegis-receipt-card">
@@ -286,12 +655,12 @@ function TradeResultCard({ payload }: { payload: any }) {
       
       <div className="aegis-receipt-header">
         <div className="aegis-receipt-title">
-          <I.CheckCircle2 color="#10b981" />
-          Trade Executed
+          <I.CheckCircle2 color={isExecuted ? "#10b981" : isPending ? "#f59e0b" : "#ef4444"} />
+          {title}
         </div>
         <div className="aegis-receipt-badge">
           <Icon size={14} />
-          {String(payload.action).toUpperCase()}
+          {actionStr.toUpperCase()}
         </div>
       </div>
 
@@ -306,12 +675,12 @@ function TradeResultCard({ payload }: { payload: any }) {
         </div>
         <div className="aegis-receipt-item">
           <span className="aegis-receipt-label">Status</span>
-          <span className={`aegis-receipt-value ${actionColorClass}`}>Success</span>
+          <span className={`aegis-receipt-value ${statusColorClass}`}>{orderStatus}</span>
         </div>
       </div>
 
       <div className="aegis-receipt-footer">
-        <span>Order successfully processed by Aegis.</span>
+        <span>{isExecuted ? 'Order executed by Aegis.' : isPending ? 'Order queued in execution pipeline.' : (payload.error || 'Order did not execute.')}</span>
         <span>Action: <strong>{isBuy ? 'PURCHASE' : 'SELL'}</strong></span>
       </div>
     </div>
@@ -498,17 +867,32 @@ function PortfolioAllocationCard({ payload, onAction }: { payload: any, onAction
       <div className="aegis-portfolio-holdings">
         {data.map((item: any, i: number) => {
           const isUp = (item.change_pct || 0) >= 0;
+          const sym = item.symbol || item.name;
           return (
-            <div key={i} className="aegis-portfolio-holding-row" style={{ cursor: 'pointer' }} onClick={() => onAction("Give me a deep dive on " + (item.symbol || item.name))}>
-              <div className="aegis-portfolio-holding-icon">
-                {item.name ? item.name[0] : item.symbol[0]}
-              </div>
-              <div className="aegis-portfolio-holding-details">
+            <div key={i} className="aegis-portfolio-holding-row" style={{ cursor: 'pointer', gap: '10px' }} onClick={() => onAction("Give me a deep dive on " + sym)}>
+              <StockLogo symbol={sym} fallbackToAvatar style={{ width: '28px', height: '28px', borderRadius: '50%', flexShrink: 0 }} />
+              <div className="aegis-portfolio-holding-details" style={{ flex: 1 }}>
                 <span className="aegis-portfolio-holding-name">{item.name || item.symbol}</span>
                 <span className="aegis-portfolio-holding-price">₹{item.price || item.value}</span>
               </div>
               <div className={`aegis-portfolio-holding-change ${isUp ? 'text-green' : 'text-red'}`}>
                 {isUp ? '+' : ''}{item.change_pct || 0}%
+              </div>
+              <div style={{ display: 'flex', gap: '4px' }} onClick={(e) => e.stopPropagation()}>
+                <button
+                  className="pb-btn"
+                  style={{ padding: '2px 7px', fontSize: '10px', background: 'rgba(16,185,129,0.12)', color: '#10b981', border: '1px solid rgba(16,185,129,0.25)' }}
+                  onClick={() => onAction(`Buy 1 share of ${sym}`)}
+                >
+                  Buy
+                </button>
+                <button
+                  className="pb-btn"
+                  style={{ padding: '2px 7px', fontSize: '10px', background: 'rgba(239,68,68,0.12)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.25)' }}
+                  onClick={() => onAction(`Sell 1 share of ${sym}`)}
+                >
+                  Sell
+                </button>
               </div>
             </div>
           );
@@ -579,18 +963,20 @@ function StrategyConfirmModal({ payload, onConfirm, onCancel, isSaving }: { payl
     } catch { return typeof dsl === 'string' ? dsl : JSON.stringify(dsl); }
   };
 
-  const tickers = cfg.tickers || (cfg.portfolio?.symbols) || [];
+  const tickers = cfg.tickers || cfg.portfolio?.symbols || (cfg.ticker ? [cfg.ticker] : (payload.symbol ? [payload.symbol] : []));
+  const rawCap = cfg.capital ?? cfg.initial_capital ?? cfg.portfolio?.capital;
+  const rawSlPct = cfg.stopLossPct ?? (cfg.stop_loss_pct != null ? (Number(cfg.stop_loss_pct) < 1 ? Number((Number(cfg.stop_loss_pct) * 100).toFixed(2)) : cfg.stop_loss_pct) : cfg.stopLoss?.value);
   const rows: { label: string; value: string; color?: string }[] = [
     { label: 'Strategy Name', value: payload.name || cfg.name || '—', color: '#c4b5fd' },
     { label: 'Tickers', value: Array.isArray(tickers) ? tickers.join(', ') : (String(tickers) || '—') },
-    { label: 'Capital', value: cfg.capital != null ? `₹${Number(cfg.capital).toLocaleString('en-IN')}` : (cfg.portfolio?.capital ? `₹${Number(cfg.portfolio.capital).toLocaleString('en-IN')}` : '—') },
+    { label: 'Capital', value: rawCap != null ? `₹${Number(rawCap).toLocaleString('en-IN')}` : '—' },
     { label: 'Timeframe', value: cfg.timeframe || cfg.portfolio?.interval || '—' },
-    { label: 'Start Date', value: cfg.startDate || cfg.portfolio?.start || '—' },
-    { label: 'End Date', value: cfg.endDate || cfg.portfolio?.end || '—' },
-    { label: 'Stop-Loss %', value: cfg.stopLossPct != null ? `${cfg.stopLossPct}%` : (cfg.stopLoss?.value != null ? `${cfg.stopLoss.value}%` : '—') },
-    { label: 'Stop-Loss Type', value: cfg.stopLossType || cfg.stopLoss?.type || '—' },
-    { label: 'Buy Logic', value: parseDsl(cfg.buyDsl || cfg.entry), color: '#86efac' },
-    { label: 'Sell Logic', value: parseDsl(cfg.sellDsl || cfg.exit), color: '#fca5a5' },
+    { label: 'Start Date', value: cfg.startDate || cfg.start_date || cfg.portfolio?.start || '—' },
+    { label: 'End Date', value: cfg.endDate || cfg.end_date || cfg.portfolio?.end || '—' },
+    { label: 'Stop-Loss %', value: rawSlPct != null ? `${rawSlPct}%` : '—' },
+    { label: 'Stop-Loss Type', value: cfg.stopLossType || cfg.stop_loss_type || cfg.stopLoss?.type || '—' },
+    { label: 'Buy Logic', value: parseDsl(cfg.buyDsl || cfg.buy_strategy || cfg.entry), color: '#86efac' },
+    { label: 'Sell Logic', value: parseDsl(cfg.sellDsl || cfg.sell_strategy || cfg.exit), color: '#fca5a5' },
   ];
 
   return (
@@ -661,35 +1047,44 @@ function StrategyBacktestCard({ payload }: { payload: any }) {
 
   const cfg = payload.config || {};
 
-  const doSave = async () => {
-    setIsSaving(true);
-    try {
+  const [savedId, setSavedId] = useState<string | null>(cfg._id || null);
+  const [saveError, setSaveError] = useState('');
+  const toStudio = () => {
+      const rawBuy = cfg.buyDsl ?? cfg.buy_strategy ?? cfg.entry;
+      const rawSell = cfg.sellDsl ?? cfg.sell_strategy ?? cfg.exit;
+      const rawTickers = cfg.tickers ?? cfg.portfolio?.symbols ?? (cfg.ticker ? [cfg.ticker] : (payload.symbol || '').split(',').map((s: string) => s.trim()).filter(Boolean));
+      const rawSlPct = cfg.stopLossPct ?? (cfg.stop_loss_pct != null ? (Number(cfg.stop_loss_pct) < 1 ? Number((Number(cfg.stop_loss_pct) * 100).toFixed(2)) : cfg.stop_loss_pct) : cfg.stopLoss?.value ?? 0);
       // Build the payload in the exact schema the PaperBull backend expects
       const strategyPayload: Record<string, any> = {
         name: payload.name || cfg.name || `Strategy: ${payload.symbol || 'Auto'}`,
-        buyDsl: typeof cfg.buyDsl === 'string' ? cfg.buyDsl : (cfg.buyDsl ? JSON.stringify(cfg.buyDsl) : undefined),
-        sellDsl: typeof cfg.sellDsl === 'string' ? cfg.sellDsl : (cfg.sellDsl ? JSON.stringify(cfg.sellDsl) : undefined),
-        capital: cfg.capital ?? cfg.portfolio?.capital ?? 100000,
-        tickers: cfg.tickers ?? cfg.portfolio?.symbols ?? [payload.symbol || 'RELIANCE.NS'],
+        buyDsl: typeof rawBuy === 'string' ? rawBuy : (rawBuy ? JSON.stringify(rawBuy) : undefined),
+        sellDsl: typeof rawSell === 'string' ? rawSell : (rawSell ? JSON.stringify(rawSell) : undefined),
+        capital: cfg.capital ?? cfg.initial_capital ?? cfg.portfolio?.capital ?? 100000,
+        tickers: Array.isArray(rawTickers) ? rawTickers : [String(rawTickers)],
         timeframe: cfg.timeframe ?? cfg.portfolio?.interval ?? '1D',
-        startDate: cfg.startDate ?? cfg.portfolio?.start ?? '2023-01-01',
+        startDate: cfg.startDate ?? cfg.start_date ?? cfg.portfolio?.start ?? '',
         startTime: cfg.startTime ?? '09:15',
-        endDate: cfg.endDate ?? cfg.portfolio?.end ?? '2024-01-01',
+        endDate: cfg.endDate ?? cfg.end_date ?? cfg.portfolio?.end ?? '',
         endTime: cfg.endTime ?? '15:30',
-        stopLossPct: cfg.stopLossPct ?? cfg.stopLoss?.value ?? 5,
-        stopLossType: cfg.stopLossType ?? cfg.stopLoss?.type ?? 'fixed',
+        stopLossPct: rawSlPct,
+        stopLossType: cfg.stopLossType ?? cfg.stop_loss_type ?? cfg.stopLoss?.type ?? 'none',
       };
-      // Remove undefined keys
-      Object.keys(strategyPayload).forEach(k => strategyPayload[k] === undefined && delete strategyPayload[k]);
+      return strategyPayload;
+  };
 
-      const res = await fetch(`${HOST}/api/paperbull/strategy`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(strategyPayload),
-      });
-      setSaveResult(res.ok ? 'success' : 'error');
-    } catch {
+  const openStudio = () => navigate('/algo-backtest/studio', {
+    state: { strategy: { _id: savedId, config: toStudio() } }
+  });
+
+  const doSave = async () => {
+    if (isSaving) return;
+    setIsSaving(true);
+    try {
+      const saved = await persistStrategy(HOST, toStudio(), savedId);
+      setSavedId(saved._id);
+      setSaveResult('success');
+    } catch (err: any) {
+      setSaveError(err.message);
       setSaveResult('error');
     } finally {
       setIsSaving(false);
@@ -697,6 +1092,52 @@ function StrategyBacktestCard({ payload }: { payload: any }) {
       setTimeout(() => setSaveResult('idle'), 3000);
     }
   };
+
+  if (payload.report?.stock_reports?.length > 0) {
+    return (
+      <>
+        {showConfirm && (
+          <StrategyConfirmModal
+            payload={payload}
+            onConfirm={doSave}
+            onCancel={() => setShowConfirm(false)}
+            isSaving={isSaving}
+          />
+        )}
+        <div style={{ width: '100%', marginTop: '8px' }}>
+          {saveResult !== 'idle' && (
+            <div style={{ marginBottom: '10px', padding: '8px 12px', borderRadius: '8px', fontSize: '12px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px', background: saveResult === 'success' ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)', border: `1px solid ${saveResult === 'success' ? 'rgba(16,185,129,0.3)' : 'rgba(239,68,68,0.3)'}`, color: saveResult === 'success' ? '#10b981' : '#ef4444' }}>
+              {saveResult === 'success'
+                ? 'Strategy saved successfully to PaperBull Studio!'
+                : saveError}
+            </div>
+          )}
+          <StudioResultsView
+            results={payload.report}
+            embedded
+            extraActions={
+              <>
+                <button
+                  className="pb-btn"
+                  onClick={openStudio}
+                  style={{ fontSize: '10px', padding: '4px 10px', height: '26px' }}
+                >
+                  Open in Studio
+                </button>
+                <button
+                  className="studio-cta-btn"
+                  onClick={() => { setSaveResult('idle'); setShowConfirm(true); }}
+                  style={{ padding: '4px 10px', fontSize: '10px', minHeight: '26px', height: '26px', borderRadius: '6px' }}
+                >
+                  Save to Studio
+                </button>
+              </>
+            }
+          />
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
@@ -799,7 +1240,7 @@ function StrategyBacktestCard({ payload }: { payload: any }) {
             {saveResult === 'success' ? (
               <><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Strategy saved successfully to PaperBull Studio!</>
             ) : (
-              <><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> Failed to save. The name may already exist.</>
+              <><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> {saveError}</>
             )}
           </div>
         )}
@@ -807,7 +1248,7 @@ function StrategyBacktestCard({ payload }: { payload: any }) {
         {/* ── Actions ── */}
         <div style={{ padding: '0 16px 16px', display: 'flex', gap: '8px' }}>
           <button
-            onClick={() => navigate('/algo-backtest', { state: { strategy: payload } })}
+            onClick={openStudio}
             style={{ flex: 1, padding: '9px', borderRadius: '8px', background: 'transparent', color: '#2f3640', border: '1px solid rgba(96,165,250,0.3)', fontWeight: 600, fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9h6M9 12h6M9 15h4"/></svg>
@@ -826,37 +1267,126 @@ function StrategyBacktestCard({ payload }: { payload: any }) {
   );
 }
 
-/* ─── Historical Chart Card ─── */
+/* ─── Historical Chart Card (uses Studio AlgoBacktestChart) ─── */
 function HistoricalChartCard({ payload }: { payload: any }) {
   const data = payload.data || [];
   if (data.length === 0) return null;
+
+  const lineData = data
+    .map((d: any) => ({
+      x: new Date(d.date || d.timestamp).getTime(),
+      y: Number(d.price ?? d.close ?? 0),
+    }))
+    .filter((d: any) => !Number.isNaN(d.x) && !Number.isNaN(d.y));
+
+  const firstY = lineData[0]?.y || 0;
+  const lastY = lineData[lineData.length - 1]?.y || 0;
+  const pct = firstY > 0 ? (((lastY - firstY) / firstY) * 100).toFixed(2) : '0.00';
+
+  const indicatorKeySet = new Set<string>();
+  data.forEach((d: any) => {
+    Object.keys(d).forEach((k) => {
+      if (!['date', 'timestamp', 'price', 'close'].includes(k)) indicatorKeySet.add(k);
+    });
+  });
+  const colors = ['#6366f1', '#f59e0b', '#06b6d4', '#ec4899'];
+  const indicatorSeries = Array.from(indicatorKeySet).map((k, idx) => ({
+    key: k,
+    label: k.toUpperCase(),
+    color: colors[idx % colors.length],
+    width: 2,
+    values: data
+      .map((d: any) => ({ x: new Date(d.date || d.timestamp).getTime(), y: d[k] }))
+      .filter((d: any) => d.y != null && !Number.isNaN(d.x)),
+  }));
+
   return (
-    <div className="aegis-receipt-card">
-      <div className="aegis-receipt-header" style={{ marginBottom: '16px', borderBottom: 'none' }}>
-        <div className="aegis-receipt-title">
-          <I.Activity color="#2f3640" size={20} />
-          Price History: {payload.symbol}
+    <div className="studio-equity-section" style={{ width: '100%', margin: '8px 0 12px', padding: '14px 16px' }}>
+      <div className="studio-equity-title" style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
+        <StockLogo symbol={payload.symbol || ''} fallbackToAvatar style={{ width: '20px', height: '20px', borderRadius: '50%' }} />
+        <span>{payload.symbol}</span>
+        {payload.timeframe && <span className="studio-equity-subtitle">({payload.timeframe})</span>}
+      </div>
+      <div className="studio-chart-wrap" style={{ height: '280px' }}>
+        <div className="studio-chart-inner">
+          <AlgoBacktestChart
+            indicatorSeries={indicatorSeries}
+            lineData={lineData}
+            timeframe="ALL"
+            marketState="CLOSED"
+            percent={pct}
+            trades={[]}
+          />
         </div>
       </div>
-      <div style={{ height: 250, width: '100%' }}>
-        <ResponsiveContainer>
-          <AreaChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-            <defs>
-              <linearGradient id="colorPrice" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#2f3640" stopOpacity={0.3}/>
-                <stop offset="95%" stopColor="#2f3640" stopOpacity={0}/>
-              </linearGradient>
-            </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
-            <XAxis dataKey="date" stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} />
-            <YAxis stroke="#94a3b8" fontSize={12} tickLine={false} axisLine={false} domain={['auto', 'auto']} />
-            <RechartsTooltip 
-              contentStyle={{ background: '#121822', border: '1px solid #334155', borderRadius: '8px' }}
-              itemStyle={{ color: '#fff' }}
-            />
-            <Area type="monotone" dataKey="price" stroke="#2f3640" strokeWidth={2} fillOpacity={1} fill="url(#colorPrice)" />
-          </AreaChart>
-        </ResponsiveContainer>
+    </div>
+  );
+}
+
+/* ─── Market Movers Card (matches MarketMoversPage) ─── */
+function MarketMoversCard({ payload, onAction }: { payload: any; onAction: (msg: string) => void }) {
+  const gainers = payload.top_gainers || [];
+  const losers = payload.top_losers || [];
+  const [tab, setTab] = useState<'gainers' | 'losers'>(gainers.length > 0 ? 'gainers' : 'losers');
+  const rows = tab === 'gainers' ? gainers : losers;
+  if (gainers.length === 0 && losers.length === 0) return null;
+
+  return (
+    <div className="studio-form-card" style={{ margin: '8px 0 12px', width: '100%', padding: '14px 16px', gap: '12px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ fontWeight: 700, fontSize: '14px', color: 'var(--s-text)' }}>Market Movers</div>
+        <div className="studio-pill-row">
+          <button className={`studio-pill ${tab === 'gainers' ? 'active' : ''}`} onClick={() => setTab('gainers')}>
+            Top Gainers
+          </button>
+          <button className={`studio-pill ${tab === 'losers' ? 'active' : ''}`} onClick={() => setTab('losers')}>
+            Top Losers
+          </button>
+        </div>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+        {rows.map((item: any, idx: number) => {
+          const chg = Number(item.change_percent ?? item.percent ?? 0);
+          const isUp = chg >= 0;
+          return (
+            <div
+              key={idx}
+              onClick={() => onAction(`Show quote and chart for ${item.symbol}`)}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '8px 10px',
+                borderRadius: '8px',
+                background: 'var(--s-surface)',
+                border: '1px solid var(--s-border)',
+                cursor: 'pointer',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <StockLogo symbol={item.symbol} fallbackToAvatar style={{ width: '24px', height: '24px', borderRadius: '50%' }} />
+                <span style={{ fontWeight: 700, fontSize: '13px', color: 'var(--s-text)' }}>{item.symbol}</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <span style={{ fontWeight: 600, fontSize: '13px', color: 'var(--s-text)' }}>
+                  ₹{Number(item.price || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                </span>
+                <span
+                  style={{
+                    fontWeight: 700,
+                    fontSize: '12px',
+                    padding: '2px 8px',
+                    borderRadius: '6px',
+                    background: isUp ? 'rgba(16,185,129,0.12)' : 'rgba(239,68,68,0.12)',
+                    color: isUp ? '#10b981' : '#ef4444',
+                  }}
+                >
+                  {isUp ? '+' : ''}{chg.toFixed(2)}%
+                </span>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -1079,13 +1609,13 @@ function NewsCarouselCard({ payload, onAction }: { payload: any, onAction: (msg:
 }
 
 /* ─── Smart Message Renderer ─── */
-function SmartMessage({ content, onAction }: { content: string; onAction: (msg: string) => void }) {
+export function SmartMessage({ content, onAction }: { content: string; onAction: (msg: string) => void }) {
 
   // Intercept structured JSON payloads
   let cleanContent = content;
   const parsedPayloads: any[] = [];
   
-  const statusRegex = /"status"\s*:\s*"(pending_confirmation|trade_executed|portfolio_allocation|risk_profile|financial_snapshot|news_sentiment|historical_chart|strategy_backtest|monitor_created)"/;
+  const statusRegex = /"status"\s*:\s*"(pending_confirmation|trade_executed|order_pending|order_failed|order_rejected|order_cancelled|order_uncertain|order_panel|order_history|pending_stoploss|portfolio_allocation|risk_profile|financial_snapshot|news_sentiment|historical_chart|live_stock_chart|strategy_backtest|strategy_draft|market_movers|monitor_created|agent_create_form|agent_list|agent_activity)"/;
 
   // ── Step 1: Extract JSON from ```json ... ``` fenced blocks (LLM default output) ──
   {
@@ -1152,7 +1682,9 @@ function SmartMessage({ content, onAction }: { content: string; onAction: (msg: 
         }
       }
     }
-    currentIndex = startIdx + 1;
+    // Skip complete non-card objects. An unfinished streamed object needs more tokens.
+    if (endIdx === -1) break;
+    currentIndex = endIdx + 1;
   }
 
   // Otherwise, split the message into text segments and table segments
@@ -1189,23 +1721,29 @@ function SmartMessage({ content, onAction }: { content: string; onAction: (msg: 
     segments.push({ type: 'text', content: currentText.join('\n') });
   }
 
-  return (
+  const hasBacktest = parsedPayloads.some(p =>
+    ['strategy_backtest', 'strategy_draft', 'historical_chart', 'live_stock_chart', 'market_movers', 'portfolio_allocation', 'order_panel', 'order_history', 'pending_stoploss', 'agent_create_form', 'agent_list', 'agent_activity'].includes(p.status)
+  );
+
+  const renderedSegments = segments.map((seg, i) => {
+    if (seg.type === 'table') {
+      const parsed = parseMarkdownTable(seg.content);
+      if (parsed) {
+        return <BeautifulTable key={i} headers={parsed.headers} rows={parsed.rows} />;
+      }
+    }
+    return (
+      <div key={i} className="aegis-msg-ai-text"
+        dangerouslySetInnerHTML={{ __html: renderMarkdownText(seg.content) }} />
+    );
+  });
+
+  const renderedPayloads = (
     <>
-      {segments.map((seg, i) => {
-        if (seg.type === 'table') {
-          const parsed = parseMarkdownTable(seg.content);
-          if (parsed) {
-            return <BeautifulTable key={i} headers={parsed.headers} rows={parsed.rows} />;
-          }
-        }
-        return (
-          <div key={i} className="aegis-msg-ai-text"
-            dangerouslySetInnerHTML={{ __html: renderMarkdownText(seg.content) }} />
-        );
-      })}
       {/* Grouped Trade Executions */}
       {(() => {
-        const executed = parsedPayloads.filter(p => p.status === 'trade_executed');
+        const orderStatuses = ['trade_executed', 'order_pending', 'order_failed', 'order_rejected', 'order_cancelled', 'order_uncertain'];
+        const executed = parsedPayloads.filter(p => orderStatuses.includes(p.status));
         if (executed.length > 1) {
           return <MultiTradeResultCard payloads={executed} />;
         }
@@ -1213,50 +1751,177 @@ function SmartMessage({ content, onAction }: { content: string; onAction: (msg: 
       })()}
 
       {/* Render Single Trades & Other Payloads */}
-      {parsedPayloads.filter(p => p.status !== 'trade_executed' || parsedPayloads.filter(x => x.status === 'trade_executed').length === 1).map((payload, idx) => (
+      {parsedPayloads.filter(p => {
+        const orderStatuses = ['trade_executed', 'order_pending', 'order_failed', 'order_rejected', 'order_cancelled', 'order_uncertain'];
+        return !orderStatuses.includes(p.status) || parsedPayloads.filter(x => orderStatuses.includes(x.status)).length === 1;
+      }).map((payload, idx) => (
         <div key={`payload-${idx}`}>
           {payload.status === 'pending_confirmation' && <TradeConfirmCard payload={payload} />}
-          {payload.status === 'trade_executed' && <TradeResultCard payload={payload} />}
+          {['trade_executed', 'order_pending', 'order_failed', 'order_rejected', 'order_cancelled', 'order_uncertain'].includes(payload.status) && <TradeResultCard payload={payload} />}
+          {payload.status === 'order_panel' && <OrderPanelCard payload={payload} />}
+          {payload.status === 'order_history' && <OrderHistoryCard payload={payload} onAction={onAction} />}
+          {payload.status === 'pending_stoploss' && <PendingStoplossCard payload={payload} />}
           {payload.status === 'portfolio_allocation' && <PortfolioAllocationCard payload={payload} onAction={onAction} />}
           {payload.status === 'strategy_backtest' && <StrategyBacktestCard payload={payload} />}
+          {payload.status === 'strategy_draft' && <StrategyDraftCard payload={payload} onAction={onAction} />}
           {payload.status === 'risk_profile' && <RiskRadarCard payload={payload} />}
           {payload.status === 'historical_chart' && <HistoricalChartCard payload={payload} />}
+          {payload.status === 'live_stock_chart' && <StockChartCard symbol={payload.symbol} initialQuote={payload.quote} />}
+          {payload.status === 'market_movers' && <MarketMoversCard payload={payload} onAction={onAction} />}
           {payload.status === 'financial_snapshot' && <FinancialSnapshotCard payload={payload} />}
           {payload.status === 'news_sentiment' && <NewsCarouselCard payload={payload} onAction={onAction} />}
           {payload.status === 'monitor_created' && <MonitorActiveCard payload={payload} />}
+          {payload.status === 'agent_create_form' && <CreateAgentCard defaults={payload.defaults} onAction={onAction} />}
+          {payload.status === 'agent_list' && <AgentDashboardCard agents={payload.agents} onAction={onAction} />}
+          {payload.status === 'agent_activity' && <AgentActivityCard agent={payload.agent} activity={payload.activity} approvals={payload.approvals} onAction={onAction} />}
         </div>
       ))}
+    </>
+  );
+
+  return hasBacktest ? (
+    <>
+      {renderedPayloads}
+      {renderedSegments}
+    </>
+  ) : (
+    <>
+      {renderedSegments}
+      {renderedPayloads}
     </>
   );
 }
 
 
 
-/* ─── Stock Chart Card ─── */
-function StockChartCard({ symbol }: { symbol: string }) {
+/* ─── Stock Chart Card (exact Stock page StockHeader + TimeframeBar + StockChartIndia/StockChart) ─── */
+export function StockChartCard({ symbol, initialQuote }: { symbol: string; initialQuote?: QuoteData | null }) {
   const [lineData, setLineData] = useState<LinePoint[]>([]);
-  const [quote, setQuote] = useState<QuoteData | null>(null);
+  const [candlesData, setCandlesData] = useState<any[]>([]);
+  const [quote, setQuote] = useState<any>(initialQuote || null);
   const [timeframe, setTimeframe] = useState("1D");
+  const [chartType, setChartType] = useState<"line" | "candle">("line");
+  const [candleInterval, setCandleInterval] = useState<"1m" | "5m">("1m");
   const [loading, setLoading] = useState(true);
-  const tfs = ["1D", "1W", "1M", "3M", "1Y"];
+
+  const { lastMessage, subscribe, unsubscribe } = useWebSocket();
+
+  const timeframeToDays: Record<string, number> = {
+    "1D": 1, "1W": 7, "1M": 30, "3M": 90, "6M": 180, "1Y": 365, "5Y": 1825, "ALL": 3650,
+  };
+
+  useEffect(() => {
+    if (timeframe !== "1D") return;
+    subscribe("STOCK_LIVE", { symbol, interval: candleInterval });
+    return () => {
+      unsubscribe("STOCK_LIVE", { symbol, interval: candleInterval });
+    };
+  }, [symbol, timeframe, candleInterval]);
+
+  useEffect(() => {
+    if (!lastMessage) return;
+    const symClean = symbol.replace(/\.(NS|BO)$/i, "").toUpperCase();
+    const msgSymClean = (lastMessage.symbol || "").replace(/\.(NS|BO)$/i, "").toUpperCase();
+    const isIndex = symbol.startsWith("^") || ["NIFTY", "SENSEX", "BANKNIFTY", "FINNIFTY"].includes(symClean);
+
+    if (lastMessage.type === "INDICES_UPDATE" && isIndex && Array.isArray(lastMessage.data)) {
+      const entry = lastMessage.data.find((e: any) => {
+        const es = (e.symbol || "").replace(/\.(NS|BO)$/i, "").toUpperCase();
+        return es === symClean || (symClean === "^NSEI" && ["NIFTY", "NIFTY 50", "^NSEI"].includes(es)) || (symClean === "^BSESN" && ["SENSEX", "^BSESN"].includes(es)) || (symClean === "^NSEBANK" && ["BANKNIFTY", "^NSEBANK"].includes(es));
+      });
+      if (entry && entry.price != null) {
+        setLoading(false);
+        setLineData((prev) => {
+          if (!prev || prev.length === 0) return [{ x: Date.now() + 5.5 * 3600 * 1000, y: entry.price }];
+          const updated = [...prev];
+          updated[updated.length - 1] = { ...updated[updated.length - 1], y: entry.price };
+          return updated;
+        });
+        setQuote((prev: any) => ({
+          ...(prev || { symbol }),
+          regularMarketPrice: entry.price,
+          regularMarketChange: entry.change ?? prev?.regularMarketChange ?? 0,
+          regularMarketChangePercent: entry.percent ?? prev?.regularMarketChangePercent ?? 0,
+          regularMarketDayHigh: entry.high ?? prev?.regularMarketDayHigh,
+          regularMarketDayLow: entry.low ?? prev?.regularMarketDayLow,
+          regularMarketOpen: entry.open ?? prev?.regularMarketOpen,
+          regularMarketPreviousClose: entry.prev_close ?? prev?.regularMarketPreviousClose,
+          marketState: "REGULAR",
+        }));
+      }
+      return;
+    }
+
+    if (symClean !== msgSymClean) return;
+
+    if (lastMessage.type === "TICK_PRICE") {
+      const { price: newPrice, change: newChange, percent: newPercent, high, low, open, prev_close } = lastMessage.data || {};
+      if (newPrice != null) {
+        setLoading(false);
+        setLineData((prev) => {
+          if (!prev || prev.length === 0) return [{ x: Date.now() + 5.5 * 3600 * 1000, y: newPrice }];
+          const updated = [...prev];
+          updated[updated.length - 1] = { ...updated[updated.length - 1], y: newPrice };
+          return updated;
+        });
+        setCandlesData((prev) => {
+          if (!prev || prev.length === 0) return [{ x: Date.now() + 5.5 * 3600 * 1000, o: newPrice, h: newPrice, l: newPrice, c: newPrice }];
+          const updated = [...prev];
+          const last = updated[updated.length - 1];
+          updated[updated.length - 1] = {
+            ...last,
+            c: newPrice,
+            h: Math.max(last.h ?? newPrice, newPrice),
+            l: Math.min(last.l ?? newPrice, newPrice),
+          };
+          return updated;
+        });
+        setQuote((prev: any) => ({
+          ...(prev || { symbol }),
+          regularMarketPrice: newPrice,
+          regularMarketChange: newChange ?? prev?.regularMarketChange ?? 0,
+          regularMarketChangePercent: newPercent ?? prev?.regularMarketChangePercent ?? 0,
+          regularMarketDayHigh: high ?? prev?.regularMarketDayHigh,
+          regularMarketDayLow: low ?? prev?.regularMarketDayLow,
+          regularMarketOpen: open ?? prev?.regularMarketOpen,
+          regularMarketPreviousClose: prev_close ?? prev?.regularMarketPreviousClose,
+          marketState: "REGULAR",
+        }));
+      }
+    } else if (lastMessage.type === "STOCK_UPDATE") {
+      const { candles, quote: newQuote } = lastMessage.data || {};
+      if (Array.isArray(candles) && candles.length > 0) {
+        const shifted = candles.map((d: any) => ({ ...d, x: d.x + 5.5 * 3600 * 1000 }));
+        setCandlesData(shifted);
+        setLineData(shifted.map((d: any) => ({ x: d.x, y: d.c })));
+        setLoading(false);
+      }
+      if (newQuote) {
+        setQuote((prev: any) => ({ ...(prev || {}), ...newQuote }));
+      }
+    }
+  }, [lastMessage, symbol]);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const days = { "1D": 1, "1W": 7, "1M": 30, "3M": 90, "1Y": 365 }[timeframe] || 1;
-      const interval = timeframe === "1D" ? "1m" : "1d";
+      const days = timeframeToDays[timeframe] ?? 1;
+      const interval = timeframe === "1D" ? candleInterval : "1d";
       const [qRes, hRes] = await Promise.all([
         fetch(`${HOST}/api/stocks/${encodeURIComponent(symbol)}/quote`),
         fetch(`${HOST}/api/stocks/${encodeURIComponent(symbol)}/history?days=${days}&interval=${interval}`),
       ]);
       if (qRes.ok) setQuote(await qRes.json());
       if (hRes.ok) {
-        const candles = await hRes.json();
+        let candles = await hRes.json();
+        if ((!Array.isArray(candles) || candles.length === 0) && timeframe === "1D") {
+          const fbRes = await fetch(`${HOST}/api/stocks/${encodeURIComponent(symbol)}/history?days=7&interval=1d`);
+          if (fbRes.ok) candles = await fbRes.json();
+        }
         if (Array.isArray(candles)) {
-          const shifted = timeframe === "1D"
-            ? candles.map((c: any) => ({ x: c.x + 5.5 * 3600 * 1000, y: c.c }))
-            : candles.map((c: any) => ({ x: c.x, y: c.c }));
-          setLineData(shifted);
+          const shifted = candles.map((c: any) => ({ ...c, x: c.x + 5.5 * 3600 * 1000 }));
+          setCandlesData(shifted);
+          setLineData(shifted.map((c: any) => ({ x: c.x, y: c.c })));
         }
       }
     } catch (e) {
@@ -1264,68 +1929,97 @@ function StockChartCard({ symbol }: { symbol: string }) {
     } finally {
       setLoading(false);
     }
-  }, [symbol, timeframe]);
+  }, [symbol, timeframe, candleInterval]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
-  const pct = quote ? quote.regularMarketChangePercent : 0;
-  const isPos = pct >= 0;
-  const name = quote?.longName || quote?.shortName || symbol;
-  const price = quote?.regularMarketPrice?.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  const pct = quote?.regularMarketChangePercent ?? 0;
+  const chg = quote?.regularMarketChange ?? 0;
+  const name = quote?.longName || quote?.shortName || symbol.replace(".NS", "").replace(".BO", "");
+  const price = quote?.regularMarketPrice ?? (lineData[lineData.length - 1]?.y || 0);
+  const baseline = quote?.regularMarketPreviousClose ?? (lineData[0]?.y || null);
+
+  const formattedCandles = [...candlesData]
+    .filter((v, i, a) => a.findIndex((t) => t.x === v.x) === i)
+    .sort((a, b) => a.x - b.x)
+    .map((c) => ({
+      time: (c.x / 1000) as any,
+      open: c.o,
+      high: c.h,
+      low: c.l,
+      close: c.c,
+    }));
 
   return (
-    <div className="aegis-stock-card">
-      {/* Header */}
-      <div className="aegis-stock-card-header">
-        <div className="aegis-stock-info">
-          <div style={{ width: 36, height: 36, borderRadius: 8, background: "#0f172a", display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontWeight: 800, fontSize: 10 }}>
-            {symbol.replace(".NS", "").replace("^", "").slice(0, 4)}
-          </div>
-          <div>
-            <div className="aegis-stock-name">{name}</div>
-            <div className="aegis-stock-exchange">{symbol.replace(".NS", " · NSE").replace("^NSEI", "Nifty 50 · NSE").replace("^BSESN", "Sensex · BSE").replace("^NSEBANK", "Bank Nifty · NSE")}</div>
-          </div>
+    <div style={{ width: '100%', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '16px 18px', margin: '8px 0 12px' }}>
+      <StockHeader
+        companyName={name}
+        symbol={symbol}
+        price={price}
+        change={chg}
+        percent={pct}
+        timeframe={timeframe}
+        marketState={quote?.marketState ?? ""}
+        quote={quote}
+      />
+
+      <div className="chart-controls">
+        <TimeframeBar active={timeframe} onChange={setTimeframe} />
+
+        <div className="chart-type-toggle">
+          <button
+            className={chartType === "line" ? "active" : ""}
+            onClick={() => setChartType("line")}
+          >
+            Line
+          </button>
+          <button
+            className={chartType === "candle" ? "active" : ""}
+            onClick={() => setChartType("candle")}
+          >
+            Candles
+          </button>
+          {chartType === "candle" && timeframe === "1D" && (
+            <>
+              <div style={{ width: 1, backgroundColor: '#e2e8f0', margin: '0 4px', height: '16px' }} />
+              <button className={candleInterval === "1m" ? "active" : ""} onClick={() => setCandleInterval("1m")}>1m</button>
+              <button className={candleInterval === "5m" ? "active" : ""} onClick={() => setCandleInterval("5m")}>5m</button>
+            </>
+          )}
         </div>
-        {quote && (
-          <div style={{ textAlign: "right" }}>
-            <div className="aegis-stock-price">₹{price}</div>
-            <div className={isPos ? "aegis-stock-change-pos" : "aegis-stock-change-neg"}>
-              {isPos ? "+" : ""}{quote.regularMarketChange?.toFixed(2)} ({isPos ? "+" : ""}{pct?.toFixed(2)}%)
-            </div>
-            <div className="aegis-stock-as-of">Market: {quote.marketState}</div>
-          </div>
-        )}
+
+        <button
+          className="terminal-btn"
+          onClick={() => window.open(`https://www.tradingview.com/chart/?symbol=NSE:${(symbol || "").replace(".NS", "")}`, "_blank")}
+        >
+          <span>Terminal</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <line x1="10" y1="14" x2="21" y2="3"></line>
+          </svg>
+        </button>
       </div>
 
-      {/* Timeframe selector */}
-      <div className="aegis-stock-chart-tf">
-        {tfs.map(tf => (
-          <button key={tf} className={timeframe === tf ? "active" : ""} onClick={() => setTimeframe(tf)}>{tf}</button>
-        ))}
-      </div>
+      {loading && <GraphSkeleton />}
 
-      {/* Chart */}
-      <div style={{ height: 110, padding: "8px 10px 4px", position: "relative" }}>
-        {loading ? (
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", color: "#94a3b8", fontSize: 12 }}>
-            Loading chart…
-          </div>
-        ) : lineData.length > 0 ? (
-          <StockChartIndia
-            lineData={lineData}
-            timeframe={timeframe}
-            marketState={quote?.marketState ?? "CLOSED"}
-            referencePrice={quote?.regularMarketPreviousClose ?? null}
-            percent={String(pct ?? 0)}
-            trades={[]}
-            pendingSL={[]}
-          />
-        ) : (
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", color: "#94a3b8", fontSize: 12 }}>
-            No chart data
-          </div>
-        )}
-      </div>
+      {!loading && (
+        <div className="main-chart-container" style={{ height: "340px", width: "100%", position: "relative" }}>
+          {chartType === "line" ? (
+            <StockChartIndia
+              lineData={lineData}
+              timeframe={timeframe}
+              referencePrice={baseline}
+              marketState={quote?.marketState ?? ""}
+              trades={[]}
+              percent={String(pct)}
+              pendingSL={[]}
+            />
+          ) : (
+            <StockChart data={formattedCandles} />
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -1370,6 +2064,8 @@ function TypewriterQuote({ activeConvId }: { activeConvId: string | null }) {
 /* ═══════════════════════════════════════════
    MAIN AEGIS PAGE
 ═══════════════════════════════════════════ */
+const ChatMessageBody = memo(SmartMessage);
+
 export default function AegisPage() {
   const { user } = useContext(AuthContext);
 
@@ -1389,10 +2085,80 @@ export default function AegisPage() {
   const [isLoadingSidebar, setIsLoadingSidebar] = useState(true);
   const [agentMode] = useState<"fast" | "deep">("deep");
   const [selectedModel, setSelectedModel] = useState<string>(() => {
-    return localStorage.getItem("aegis-selected-model") || "gemini-2.5-flash";
+    return localStorage.getItem("aegis-selected-model") || "gemini-3.5-flash-lite";
   });
   const [isModelDropdownOpen, setIsModelDropdownOpen] = useState(false);
   const modelDropdownRef = useRef<HTMLDivElement>(null);
+
+  /* ── Sidebar Autonomous Agents State ── */
+  const [showAgentsPanel, setShowAgentsPanel] = useState(false);
+  const [sidebarAgents, setSidebarAgents] = useState<any[]>([]);
+  const [selectedAgent, setSelectedAgent] = useState<any | null>(null);
+
+  /* ── User Preferences (ChatGPT-style Custom Instructions & Mode) ── */
+  type AegisPreferences = {
+    executionMode: "confirm" | "autonomous";
+    responseStyle: "report" | "concise" | "detailed";
+    riskProfile: "conservative" | "moderate" | "aggressive";
+    customInstructions: string;
+  };
+  const DEFAULT_PREFERENCES: AegisPreferences = {
+    executionMode: "confirm",
+    responseStyle: "report",
+    riskProfile: "moderate",
+    customInstructions: "",
+  };
+  const prefStorageKey = `aegis-preferences-${user?.uid || "guest"}`;
+  const [preferences, setPreferences] = useState<AegisPreferences>(() => {
+    try {
+      const raw = localStorage.getItem(`aegis-preferences-${user?.uid || "guest"}`);
+      return raw ? { ...DEFAULT_PREFERENCES, ...JSON.parse(raw) } : DEFAULT_PREFERENCES;
+    } catch {
+      return DEFAULT_PREFERENCES;
+    }
+  });
+  const [showPreferencesModal, setShowPreferencesModal] = useState(false);
+  const [draftPreferences, setDraftPreferences] = useState<AegisPreferences>(preferences);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(prefStorageKey);
+      const loaded = raw ? { ...DEFAULT_PREFERENCES, ...JSON.parse(raw) } : DEFAULT_PREFERENCES;
+      setPreferences(loaded);
+      setDraftPreferences(loaded);
+    } catch {
+      setPreferences(DEFAULT_PREFERENCES);
+      setDraftPreferences(DEFAULT_PREFERENCES);
+    }
+  }, [prefStorageKey]);
+
+  const savePreferences = (next: AegisPreferences) => {
+    setPreferences(next);
+    setDraftPreferences(next);
+    try {
+      localStorage.setItem(prefStorageKey, JSON.stringify(next));
+    } catch { /* ignore */ }
+    setShowPreferencesModal(false);
+  };
+
+  const fetchSidebarAgents = useCallback(async () => {
+    try {
+      const res = await fetch(`${HOST}/api/agents`, { credentials: "include" });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.agents)) {
+          setSidebarAgents(data.agents);
+          setSelectedAgent((prev: any) =>
+            prev ? data.agents.find((a: any) => a.id === prev.id) || null : null
+          );
+        }
+      }
+    } catch { /* ignore */ }
+  }, []);
+
+  useEffect(() => {
+    if (user) fetchSidebarAgents();
+  }, [user, fetchSidebarAgents]);
 
   /* Close model dropdown on click outside */
   useEffect(() => {
@@ -1451,14 +2217,20 @@ export default function AegisPage() {
   const firstName = user?.displayName?.split(" ")[0] ?? "there";
   const initials = (user?.displayName?.[0] ?? user?.email?.[0] ?? "S").toUpperCase();
 
-  /* Scroll to bottom on new messages */
+  /* Scroll to bottom ONLY when user sends a new message (not for AI response stream) */
+  const prevMsgCountRef = useRef(messages.length);
   useEffect(() => {
-    if (messagesEndRef.current && messagesEndRef.current.parentElement) {
+    const isNewUserMsg = messages.length > prevMsgCountRef.current && 
+      messages[messages.length - 1]?.role === "ai" && 
+      messages[messages.length - 2]?.role === "user";
+
+    if (isNewUserMsg && messagesEndRef.current && messagesEndRef.current.parentElement) {
       messagesEndRef.current.parentElement.scrollTo({
         top: messagesEndRef.current.parentElement.scrollHeight,
         behavior: "smooth"
       });
     }
+    prevMsgCountRef.current = messages.length;
   }, [messages]);
 
   /* Load conversation list from backend */
@@ -1512,6 +2284,7 @@ export default function AegisPage() {
 
   /* Load a single conversation */
   const loadConversation = async (id: string) => {
+    setSelectedAgent(null);
     if (streaming) return;
     if (id === activeConvId && messages.length > 0) return;
     
@@ -1540,6 +2313,7 @@ export default function AegisPage() {
 
   /* New chat */
   const newChat = () => {
+    setSelectedAgent(null);
     if (messages.length === 0) return; // Already in a new/empty chat
     
     if (abortRef.current) abortRef.current.abort();
@@ -1548,6 +2322,16 @@ export default function AegisPage() {
     setInput("");
     setStreaming(false);
   };
+
+  /* Immediate Stop Handler */
+  const handleStop = useCallback(() => {
+    if (abortRef.current) {
+      abortRef.current.abort();
+      abortRef.current = null;
+    }
+    setStreaming(false);
+    setMessages(prev => prev.map(m => m.isStreaming ? { ...m, isStreaming: false } : m));
+  }, []);
 
   /* Send message */
   const handleSend = useCallback(async (forcedText?: string) => {
@@ -1578,7 +2362,14 @@ export default function AegisPage() {
     setInput("");
     setStreaming(true);
 
-    const history = [...messages, userMsg].map(m => ({ id: m.id, role: m.role === "ai" ? "assistant" : m.role, content: m.content }));
+    const history = [...messages, userMsg].map((m, idx, arr) => {
+      const isLast = idx === arr.length - 1;
+      const content =
+        isLast && selectedAgent
+          ? `[Target Autonomous Agent: "${selectedAgent.name}" (id: ${selectedAgent.id})] ${m.content}`
+          : m.content;
+      return { id: m.id, role: m.role === "ai" ? "assistant" : m.role, content };
+    });
 
     abortRef.current = new AbortController();
 
@@ -1592,6 +2383,7 @@ export default function AegisPage() {
           thread_id: activeConvId,
           uid: user?.uid, // Pass UID for portfolio/trading tools
           displayName: user?.displayName, // Pass display name for personalization
+          preferences,
           mode: agentMode,
           model: selectedModel,
         }),
@@ -1663,13 +2455,16 @@ export default function AegisPage() {
 
       updateAI(p => p, { isStreaming: false });
     } catch (err: any) {
-      if (err.name !== "AbortError") {
+      if (err.name === "AbortError") {
+        setMessages(prev => prev.map(m => m.id === aiMsg.id ? { ...m, isStreaming: false } : m));
+      } else {
         setMessages(prev => prev.map(m => m.id === aiMsg.id ? { ...m, content: "⚠️ Connection lost. Please try again.", isStreaming: false } : m));
       }
     } finally {
       setStreaming(false);
+      fetchSidebarAgents();
     }
-  }, [input, streaming, messages, activeConvId, selectedModel, agentMode]);
+  }, [input, streaming, messages, activeConvId, selectedModel, agentMode, selectedAgent, fetchSidebarAgents]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); }
@@ -1689,9 +2484,12 @@ export default function AegisPage() {
   ]; */
 
   /* Quick action triggered from child components */
+  const latestSend = useRef(handleSend);
+  useLayoutEffect(() => { latestSend.current = handleSend; }, [handleSend]);
   const onQuickAction = useCallback((text: string) => {
-    handleSend(text);
-  }, [handleSend]);
+    setSelectedAgent(null);
+    latestSend.current(text);
+  }, []);
 
   const showHero = messages.length === 0 && !isLoadingConv;
 
@@ -1721,6 +2519,112 @@ export default function AegisPage() {
           {isDark ? <I.Sun /> : <I.Moon />} 
           <span className="aegis-theme-btn-text">{isDark ? 'Light Mode' : 'Dark Mode'}</span>
         </button>
+
+        <button
+          className="aegis-theme-btn"
+          onClick={() => {
+            setShowAgentsPanel(p => !p);
+            fetchSidebarAgents();
+          }}
+          title="Show & select autonomous agents"
+          style={{ marginTop: "6px", justifyContent: "space-between" }}
+        >
+          <span style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+            <I.Trading />
+            <span className="aegis-theme-btn-text">Show Agents</span>
+          </span>
+          {sidebarAgents.length > 0 && (
+            <span style={{ fontSize: "10px", fontWeight: 700, padding: "1px 6px", borderRadius: "999px", background: "rgba(16, 185, 129, 0.16)", color: "#10b981" }}>
+              {sidebarAgents.length}
+            </span>
+          )}
+        </button>
+
+        <button
+          className="aegis-theme-btn"
+          onClick={() => {
+            setDraftPreferences(preferences);
+            setShowPreferencesModal(true);
+          }}
+          title="Customize how Aegis works and responds"
+          style={{ marginTop: "6px", justifyContent: "space-between" }}
+        >
+          <span style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            <span className="aegis-theme-btn-text">Preferences</span>
+          </span>
+          <span style={{ fontSize: "10px", fontWeight: 700, padding: "1px 6px", borderRadius: "999px", background: "rgba(99, 102, 241, 0.14)", color: "#6366f1", textTransform: "capitalize" }}>
+            {preferences.executionMode === "autonomous" ? "Auto" : preferences.responseStyle}
+          </span>
+        </button>
+
+        {showAgentsPanel && isSidebarOpen && (
+          <div style={{ margin: "6px 10px 4px", padding: "8px", borderRadius: "10px", border: "1px solid var(--border-light, rgba(148,163,184,0.22))", background: "rgba(15, 23, 42, 0.04)", display: "flex", flexDirection: "column", gap: "6px" }}>
+            <div style={{ display: "flex", gap: "6px" }}>
+              <button
+                type="button"
+                onClick={() => onQuickAction("show my agents")}
+                style={{ flex: 1, padding: "5px 6px", borderRadius: "6px", border: "1px solid var(--border-light, rgba(148,163,184,0.25))", background: "transparent", color: "inherit", fontSize: "11px", fontWeight: 600, cursor: "pointer" }}
+              >
+                Dashboard
+              </button>
+              <button
+                type="button"
+                onClick={() => onQuickAction("create an autonomous agent")}
+                style={{ flex: 1, padding: "5px 6px", borderRadius: "6px", border: "none", background: "#0f172a", color: "#fff", fontSize: "11px", fontWeight: 600, cursor: "pointer" }}
+              >
+                + Create
+              </button>
+            </div>
+
+            {sidebarAgents.length === 0 ? (
+              <div style={{ fontSize: "11px", color: "#64748b", padding: "4px 2px" }}>
+                No agents yet. Click + Create.
+              </div>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: "4px", maxHeight: "170px", overflowY: "auto" }}>
+                {sidebarAgents.map((ag) => {
+                  const isSel = selectedAgent?.id === ag.id;
+                  const dotColor = ag.status === "running" ? "#10b981" : ag.status === "paused" ? "#f59e0b" : ag.status === "monitoring" ? "#3b82f6" : "#ef4444";
+                  return (
+                    <button
+                      key={ag.id}
+                      type="button"
+                      onClick={() => setSelectedAgent(isSel ? null : ag)}
+                      title="Click to select & modify with chat prompts"
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        padding: "6px 8px",
+                        borderRadius: "7px",
+                        border: isSel ? "1px solid #10b981" : "1px solid transparent",
+                        background: isSel ? "rgba(16, 185, 129, 0.14)" : "transparent",
+                        color: "inherit",
+                        fontSize: "12px",
+                        cursor: "pointer",
+                        textAlign: "left",
+                      }}
+                    >
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", overflow: "hidden" }}>
+                        <span style={{ width: "7px", height: "7px", borderRadius: "50%", background: dotColor, flexShrink: 0 }} />
+                        <span style={{ fontWeight: isSel ? 700 : 500, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                          {ag.name}
+                        </span>
+                      </span>
+                      <span style={{ fontSize: "10.5px", fontWeight: 600, color: Number(ag.pnlPercent || 0) >= 0 ? "#10b981" : "#ef4444" }}>
+                        {Number(ag.pnlPercent || 0) >= 0 ? "+" : ""}{Number(ag.pnlPercent || 0).toFixed(1)}%
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
 
 
 
@@ -1758,6 +2662,116 @@ export default function AegisPage() {
 
       {/* ── MAIN CHAT ── */}
       <main className="aegis-main">
+        {showPreferencesModal && (
+          <div className="aegis-pref-overlay" onClick={() => setShowPreferencesModal(false)}>
+            <div className="aegis-pref-modal" onClick={(e) => e.stopPropagation()}>
+              <div className="aegis-pref-header">
+                <div>
+                  <h3 className="aegis-pref-title">Aegis Preferences</h3>
+                  <p className="aegis-pref-subtitle">Customize how Aegis analyzes markets, formats reports, and handles trades.</p>
+                </div>
+                <button type="button" className="aegis-pref-close" onClick={() => setShowPreferencesModal(false)} aria-label="Close preferences">×</button>
+              </div>
+
+              <div className="aegis-pref-body">
+                <div className="aegis-pref-group">
+                  <label className="aegis-pref-label">Working Mode</label>
+                  <div className="aegis-pref-options">
+                    {[
+                      { id: "confirm", title: "Ask Before Trading", desc: "Always confirm orders & actions with you first" },
+                      { id: "autonomous", title: "Autonomous", desc: "Act proactively & propose/execute agent workflows" },
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        className={`aegis-pref-opt${draftPreferences.executionMode === opt.id ? " active" : ""}`}
+                        onClick={() => setDraftPreferences(p => ({ ...p, executionMode: opt.id as "confirm" | "autonomous" }))}
+                      >
+                        <span className="aegis-pref-opt-title">{opt.title}</span>
+                        <span className="aegis-pref-opt-desc">{opt.desc}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="aegis-pref-group">
+                  <label className="aegis-pref-label">Response Format</label>
+                  <div className="aegis-pref-options aegis-pref-options-3">
+                    {[
+                      { id: "report", title: "Research Report", desc: "Structured analyst report" },
+                      { id: "concise", title: "Concise", desc: "Short bullet highlights" },
+                      { id: "detailed", title: "Deep Dive", desc: "Thorough institutional detail" },
+                    ].map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        className={`aegis-pref-opt${draftPreferences.responseStyle === opt.id ? " active" : ""}`}
+                        onClick={() => setDraftPreferences(p => ({ ...p, responseStyle: opt.id as "report" | "concise" | "detailed" }))}
+                      >
+                        <span className="aegis-pref-opt-title">{opt.title}</span>
+                        <span className="aegis-pref-opt-desc">{opt.desc}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="aegis-pref-group">
+                  <label className="aegis-pref-label">Risk Profile</label>
+                  <div className="aegis-pref-options aegis-pref-options-3">
+                    {(["conservative", "moderate", "aggressive"] as const).map((rp) => (
+                      <button
+                        key={rp}
+                        type="button"
+                        className={`aegis-pref-opt${draftPreferences.riskProfile === rp ? " active" : ""}`}
+                        onClick={() => setDraftPreferences(p => ({ ...p, riskProfile: rp }))}
+                      >
+                        <span className="aegis-pref-opt-title" style={{ textTransform: "capitalize" }}>{rp}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="aegis-pref-group">
+                  <label className="aegis-pref-label" htmlFor="aegis-custom-inst">Custom Instructions</label>
+                  <textarea
+                    id="aegis-custom-inst"
+                    className="aegis-pref-textarea"
+                    rows={3}
+                    placeholder="e.g., Focus on NSE swing trades, always highlight stop-loss levels and risk-reward ratios..."
+                    value={draftPreferences.customInstructions}
+                    onChange={(e) => setDraftPreferences(p => ({ ...p, customInstructions: e.target.value }))}
+                  />
+                </div>
+              </div>
+
+              <div className="aegis-pref-footer">
+                <button
+                  type="button"
+                  className="aegis-pref-btn-secondary"
+                  onClick={() => setDraftPreferences(DEFAULT_PREFERENCES)}
+                >
+                  Reset
+                </button>
+                <div style={{ display: "flex", gap: "8px" }}>
+                  <button
+                    type="button"
+                    className="aegis-pref-btn-secondary"
+                    onClick={() => setShowPreferencesModal(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="aegis-pref-btn-primary"
+                    onClick={() => savePreferences(draftPreferences)}
+                  >
+                    Save Preferences
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
         {/* Cinematic background */}
         <div className="aegis-bg-canvas" aria-hidden="true">
           {/* Glowing planet orb — top-left (hidden in light mode via CSS) */}
@@ -1771,6 +2785,14 @@ export default function AegisPage() {
             </g>
           </svg>
         </div>
+        {selectedAgent ? (
+          <AgentWorkspaceView
+            agentId={selectedAgent.id}
+            onBackToChat={() => setSelectedAgent(null)}
+            onAgentsChanged={fetchSidebarAgents}
+          />
+        ) : (
+        <>
         {showHero && (
           <div className="aegis-hero-container">
             <div className="aegis-hero">
@@ -1838,19 +2860,36 @@ export default function AegisPage() {
                     <img src={aegisLogo} alt="Aegis" className="aegis-ai-avatar-img" />
                   </div>
                   <div className="aegis-msg-ai-body">
-                    {msg.isStreaming && msg.statuses && msg.statuses.length > 0 && (
-                      <div className="aegis-status-pill">
-                        <div className="aegis-status-row">
-                          <span className="aegis-status-dot">▲</span>
-                          <span className="aegis-status-text" key={msg.statuses[msg.statuses.length - 1]}>
-                            {msg.statuses[msg.statuses.length - 1]}
-                          </span>
-                        </div>
-                      </div>
+                    {msg.isStreaming && msg.statuses && msg.statuses.length > 0 && !msg.content && (
+                      (() => {
+                        const activeStatus = msg.statuses[msg.statuses.length - 1];
+                        // Only display actionable tool execution statuses (e.g. Fetching balance...), not internal reasoning or synthesis steps
+                        const isThinkingOrSynthesis = /synthesiz|analyzing query|reasoning|thinking|structuring|planning/i.test(activeStatus);
+                        if (isThinkingOrSynthesis) {
+                          return (
+                            <div className="aegis-thinking-candles">
+                              <div className="aegis-candle up" />
+                              <div className="aegis-candle down" />
+                              <div className="aegis-candle up" />
+                              <div className="aegis-candle down" />
+                            </div>
+                          );
+                        }
+                        return (
+                          <div className="aegis-status-pill">
+                            <div className="aegis-status-row">
+                              <span className="aegis-status-dot">▲</span>
+                              <span className="aegis-status-text" key={activeStatus}>
+                                {activeStatus}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })()
                     )}
 
                     {msg.content ? (
-                      <SmartMessage
+                      <ChatMessageBody
                         content={msg.content}
                         onAction={onQuickAction}
                       />
@@ -1865,8 +2904,8 @@ export default function AegisPage() {
                       )
                     )}
 
-                    {/* Live chart card when a symbol was detected */}
-                    {msg.symbol && !msg.isStreaming && (
+                    {/* Live chart card when a symbol was detected (skip if payload already rendered a chart) */}
+                    {msg.symbol && !msg.isStreaming && !/live_stock_chart|historical_chart|strategy_backtest/.test(msg.content || '') && (
                       <StockChartCard symbol={msg.symbol} />
                     )}
 
@@ -1878,24 +2917,6 @@ export default function AegisPage() {
                         </button>
                         <button className="aegis-msg-ai-action-btn" title="Helpful"><I.ThumbUp /></button>
                         <button className="aegis-msg-ai-action-btn" title="Not helpful"><I.ThumbDown /></button>
-                        {msg.model && (
-                          <span style={{
-                            fontSize: '10.5px',
-                            fontWeight: 600,
-                            padding: '2px 8px',
-                            borderRadius: '999px',
-                            background: 'var(--bg-hover, rgba(148, 163, 184, 0.1))',
-                            color: 'var(--text-secondary, #94a3b8)',
-                            border: '1px solid var(--border-light, rgba(148, 163, 184, 0.2))',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            marginLeft: '6px',
-                            userSelect: 'none'
-                          }}>
-                            ⚡ {msg.model.replace("gemini-", "Gemini ").replace("meta-llama/", "").replace("openai/", "").replace("qwen/", "")}
-                          </span>
-                        )}
                       </div>
                     )}
                   </div>
@@ -1948,10 +2969,10 @@ export default function AegisPage() {
                     { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash", tag: "Fast" },
                     { id: "gemini-3.6-flash", name: "Gemini 3.6 Flash", tag: "Fast" },
                     { id: "gemini-3-flash", name: "Gemini 3 Flash", tag: "Fast" },
-                    { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash", tag: "Recommended" },
+                    { id: "gemini-3.5-flash-lite", name: "Gemini 3.5 Flash Lite", tag: "Recommended" },
                     { id: "gemini-3.1-flash-lite", name: "Gemini 3.1 Flash Lite", tag: "Lite" },
-                    { id: "gemini-3.5-flash-lite", name: "Gemini 3.5 Flash Lite", tag: "Lite" },
                     { id: "gemini-2.5-flash-lite", name: "Gemini 2.5 Flash Lite", tag: "Lite" },
+                    { id: "gemma-3-27b-it", name: "Gemma 3 27B", tag: "Free / Open" },
                   ].map((m) => (
                     <button
                       key={m.id}
@@ -2000,7 +3021,7 @@ export default function AegisPage() {
               )}
             </div>
 
-            <button className="aegis-send-btn" onClick={streaming ? () => abortRef.current?.abort() : () => handleSend()}
+            <button className="aegis-send-btn" onClick={streaming ? handleStop : () => handleSend()}
               title={streaming ? "Stop" : "Send"}
               style={streaming ? { background: "#dc2626" } : {}}>
               {streaming ? <I.Loader /> : <I.Send />}
@@ -2010,6 +3031,8 @@ export default function AegisPage() {
             AEGIS provides educational insights, not financial advice. Always do your own research.
           </div>
         </div>
+        </>
+        )}
       </main>
 
 

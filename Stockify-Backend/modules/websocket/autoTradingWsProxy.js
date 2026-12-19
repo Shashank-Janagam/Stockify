@@ -13,7 +13,10 @@ export function createAutoTradingWsProxy() {
       console.log(`[AutoTradingWsProxy] Connecting client to ${targetWsUrl}`);
       let targetWs;
       try {
-        targetWs = new WebSocket(targetWsUrl);
+        targetWs = new WebSocket(targetWsUrl, {headers: {
+          ...(req.headers.cookie ? {cookie:req.headers.cookie} : {}),
+          ...(req.headers.authorization ? {authorization:req.headers.authorization} : {})
+        }});
       } catch (err) {
         console.error('[AutoTradingWsProxy] Failed to instantiate target WebSocket:', err);
         if (clientWs.readyState === WebSocket.OPEN) {

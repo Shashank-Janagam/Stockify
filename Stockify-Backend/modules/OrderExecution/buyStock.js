@@ -1,11 +1,19 @@
 import express from "express";
 import { db } from "../../db/sql.js";
 import requireAuth from "../../Middleware/requireAuth.js";
-import YahooFinance from "yahoo-finance2";
 import redis from "../../cache/redisClient.js";
 import { publishOrderToQueue } from "./orderProducer.js";
+import {
+  extractIdempotencyKey,
+  findExistingOrderByIdempotency,
+  buildIdempotentOrderResponse,
+} from "./idempotency.js";
+import { upstoxFeedService } from "../websocket/upstoxFeed.service.js";
+import { getYahooIndiaQuote } from "../stocks/yahooIndiaQuote.service.js";
 
 const router = express.Router();
+
+const STALE_TICK_MS = 60_000;
 
 function normalizeYahooTime(t) {
   if (typeof t === "string") {
@@ -21,41 +29,60 @@ function normalizeYahooTime(t) {
   return new Date().toISOString();
 }
 
-const yahoo = new YahooFinance({
-  suppressNotices: ["yahooSurvey"]
-});
+function isFreshTick(tick) {
+  if (!tick || !tick.timestamp) return false;
+  const ts = new Date(tick.timestamp).getTime();
+  return !isNaN(ts) && (Date.now() - ts) < STALE_TICK_MS;
+}
 
 async function getCurrentPrice(symbol) {
   const finalSymbol = symbol.endsWith(".NS") ? symbol : `${symbol}.NS`;
-  const cleanSymbol = symbol.replace(".NS", "");
+  const cleanSymbol = symbol.replace(/\.(NS|BO)$/i, "").toUpperCase();
 
-  // 1. Check live Upstox ticks from Redis cache (sub-millisecond)
+  // 1. Check in-memory live feed first (exact same source streamed to frontend chart/UI)
+  const memTick = upstoxFeedService.getTick(cleanSymbol);
+  if (memTick && Number(memTick.ltp || memTick.price) > 0) {
+    return {
+      symbol: finalSymbol,
+      pricePerShare: Number(memTick.ltp || memTick.price),
+      name: memTick.name || cleanSymbol,
+      exchange: "NSE",
+      tickSize: 0.05,
+      createdAt: memTick.timestamp || new Date().toISOString(),
+    };
+  }
+
+  // 2. Check live ticks from Redis cache only if fresh (< 60s old)
   try {
     const rawTick = await redis.hget("ticks:latest", cleanSymbol);
     if (rawTick) {
       const tick = JSON.parse(rawTick);
-      if (tick && tick.price && tick.price > 0) {
+      const ltp = Number(tick?.ltp || tick?.price);
+      if (ltp > 0 && isFreshTick(tick)) {
         return {
           symbol: finalSymbol,
-          pricePerShare: Number(tick.price),
+          pricePerShare: ltp,
           name: tick.name || cleanSymbol,
           exchange: "NSE",
           tickSize: 0.05,
-          createdAt: new Date().toISOString(),
+          createdAt: tick.timestamp || new Date().toISOString(),
         };
       }
     }
   } catch (_) {}
 
-  // 2. Fallback to Yahoo Finance
-  const quote = await yahoo.quote(finalSymbol);
+  // 3. Fallback to Yahoo Finance (with symbol alias support)
+  const quote = await getYahooIndiaQuote(finalSymbol);
+  if (!quote) {
+    return { symbol: finalSymbol, pricePerShare: null, name: cleanSymbol, exchange: "NSE", tickSize: 0.05, createdAt: new Date().toISOString() };
+  }
   const createdAt = normalizeYahooTime(quote.regularMarketTime);
   return {
     symbol: finalSymbol,
     pricePerShare: quote.regularMarketPrice,
     name: quote.shortName || quote.longName || finalSymbol,
     exchange: quote.exchange || "NSE",
-    tickSize: quote.dayHigh - quote.dayLow || 0.05,
+    tickSize: quote.dayHigh && quote.dayLow ? quote.dayHigh - quote.dayLow : 0.05,
     createdAt,
   };
 }
@@ -75,6 +102,7 @@ router.post("/buy", requireAuth, async (req, res) => {
 
     // Always MARKET — ignore order_type / limit_price from frontend
     const { symbol, quantity, sl_enabled, sl_price, product_type, category } = req.body;
+    const idempotencyKey = extractIdempotencyKey(req);
     const finalProductType =
       product_type === "Intraday" ? "Intraday" : "Delivery";
 
@@ -127,6 +155,14 @@ router.post("/buy", requireAuth, async (req, res) => {
       return res.status(400).json({ error: "Price unavailable" });
 
     await client.query("BEGIN");
+
+    if (idempotencyKey) {
+      const existingOrder = await findExistingOrderByIdempotency(client, userId, idempotencyKey);
+      if (existingOrder) {
+        await client.query("ROLLBACK");
+        return res.json(buildIdempotentOrderResponse(existingOrder, { symbol: finalSymbol, idempotencyKey }));
+      }
+    }
 
     let stockRes = await client.query(
       `SELECT id FROM stocks WHERE symbol = $1`,
@@ -198,7 +234,21 @@ router.post("/buy", requireAuth, async (req, res) => {
       [userId]
     );
     const balance = Number(walletRes.rows[0]?.available_balance ?? 0);
-    if (balance < totalPrice) {
+
+    // Account for in-flight PENDING regular BUY orders so concurrent requests cannot double-spend
+    const pendingRes = await client.query(
+      `SELECT COALESCE(SUM(quantity * COALESCE(price, 0)), 0) AS pending_total
+       FROM orders
+       WHERE user_id = $1
+         AND side = 'BUY'
+         AND status = 'PENDING'
+         AND (category IS NULL OR UPPER(category) != 'STOPLOSS')`,
+      [userId]
+    );
+    const pendingTotal = Number(pendingRes.rows[0]?.pending_total ?? 0);
+    const effectiveBalance = balance - pendingTotal;
+
+    if (effectiveBalance < totalPrice) {
       await client.query("ROLLBACK");
       return res.status(400).json({ error: "Insufficient balance" });
     }
@@ -206,12 +256,12 @@ router.post("/buy", requireAuth, async (req, res) => {
     const orderRes = await client.query(
       `INSERT INTO orders
        (user_id, stock_id, side, order_type, quantity, price,
-        status, created_at, updated_at, sell_type, category)
+        status, created_at, updated_at, sell_type, category, idempotency_key)
        VALUES ($1, $2, 'BUY', 'MARKET', $3, $4, 'PENDING',
                NOW() AT TIME ZONE 'Asia/Kolkata',
-               NOW() AT TIME ZONE 'Asia/Kolkata', $5, $6)
+               NOW() AT TIME ZONE 'Asia/Kolkata', $5, $6, $7)
        RETURNING id`,
-      [userId, stockId, quantity, pricePerShare, finalProductType, category || 'REGULAR']
+      [userId, stockId, quantity, pricePerShare, finalProductType, category || 'REGULAR', idempotencyKey]
     );
     const orderId = orderRes.rows[0].id;
     await client.query("COMMIT");
@@ -222,6 +272,7 @@ router.post("/buy", requireAuth, async (req, res) => {
         orderId,
         userId,
         userUid: uid,
+        idempotencyKey,
         symbol: finalSymbol,
         side: "BUY",
         quantity,
@@ -246,11 +297,25 @@ router.post("/buy", requireAuth, async (req, res) => {
       quantity,
       buyPricePerShare: pricePerShare,
       totalPrice,
-      walletBalance: balance - totalPrice,
+      walletBalance: effectiveBalance - totalPrice,
+      idempotencyKey,
       message: "Order placed and queued for execution via Kafka",
     });
   } catch (err) {
-    if (client) await client.query("ROLLBACK");
+    if (client) await client.query("ROLLBACK").catch(() => {});
+    if (err?.code === "23505" && req.user?.uid) {
+      try {
+        const uRes = await db.query(`SELECT id FROM users WHERE uid = $1`, [req.user.uid]);
+        const uidSql = uRes.rows[0]?.id;
+        const key = extractIdempotencyKey(req);
+        if (uidSql && key) {
+          const existing = await findExistingOrderByIdempotency(db, uidSql, key);
+          if (existing) {
+            return res.json(buildIdempotentOrderResponse(existing, { symbol: req.body?.symbol, idempotencyKey: key }));
+          }
+        }
+      } catch (_) {}
+    }
     console.error("BUY ERROR:", err);
     res.status(500).json({ error: "Buy failed" });
   } finally {

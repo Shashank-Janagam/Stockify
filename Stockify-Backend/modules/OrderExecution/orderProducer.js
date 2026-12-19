@@ -46,12 +46,14 @@ export async function publishOrderToQueue(order) {
     orderId: order.orderId,
     userId: order.userId,
     userUid: order.userUid,
+    idempotencyKey: order.idempotencyKey || null,
     symbol: order.symbol,
     side: order.side.toUpperCase(),
     quantity: Number(order.quantity),
     productType: order.productType === "Intraday" ? "Intraday" : "Delivery",
     category: order.category || "REGULAR",
     executionPrice: order.executionPrice ? Number(order.executionPrice) : null,
+    pnl: order.pnl != null ? Number(order.pnl) : null,
     source: "stockify-backend-web",
     createdAt: new Date().toISOString(),
   };
@@ -65,6 +67,7 @@ export async function publishOrderToQueue(order) {
         headers: {
           source: "stockify-backend",
           correlationId: `order-${order.orderId || Date.now()}`,
+          ...(order.idempotencyKey ? { idempotencyKey: String(order.idempotencyKey) } : {}),
         },
       },
     ],

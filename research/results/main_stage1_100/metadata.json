@@ -1,0 +1,902 @@
+{
+  "protocol": "main_stage1_100",
+  "selection_manifest_sha256": "54bd59fbe6eccf080cc84ff4eedf50e5e9773c253fd42a99253c616c1ccb40e7",
+  "prior_pilot_hashes": {
+    "results\\balanced_free_pilot_40\\raw_traces.jsonl": "1c9ff0419960acf98daad9db7e7dce953f3d85d072f09caa844232750b4b6c2a",
+    "results\\balanced_free_pilot_40\\requests.sqlite": "3fddf4e5bab2f4efcbc2372fc2ae1af8c2965e424b2ccf69ca0a3bacb0f5e33b",
+    "results\\balanced_free_pilot_40\\metadata.json": "9b195692e2e37f6bd0d8c5fadcd3987576519b2703b0f4264c30b4194eac47e7"
+  },
+  "dataset_sha256": "cf4854f99017e8d9729755d846ffc251829175d220143ba88d83f6031d8b95bb",
+  "jobs": [
+    {
+      "account_slot": "A",
+      "task_id": "TE-09",
+      "configuration": "baseline_a_standalone",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_a_standalone::TE-09::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "TE-09",
+      "configuration": "baseline_b_single_agent",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_b_single_agent::TE-09::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "TE-09",
+      "configuration": "config_c_aegis",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_c_aegis::TE-09::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "TE-09",
+      "configuration": "config_d_adaptive",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_d_adaptive::TE-09::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "IR-08",
+      "configuration": "baseline_b_single_agent",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_b_single_agent::IR-08::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "IR-08",
+      "configuration": "config_c_aegis",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_c_aegis::IR-08::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "IR-08",
+      "configuration": "config_d_adaptive",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_d_adaptive::IR-08::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "IR-08",
+      "configuration": "baseline_a_standalone",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_a_standalone::IR-08::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "FR-04",
+      "configuration": "config_c_aegis",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_c_aegis::FR-04::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "FR-04",
+      "configuration": "config_d_adaptive",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_d_adaptive::FR-04::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "FR-04",
+      "configuration": "baseline_a_standalone",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_a_standalone::FR-04::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "FR-04",
+      "configuration": "baseline_b_single_agent",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_b_single_agent::FR-04::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "FC-03",
+      "configuration": "config_d_adaptive",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_d_adaptive::FC-03::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "FC-03",
+      "configuration": "baseline_a_standalone",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_a_standalone::FC-03::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "FC-03",
+      "configuration": "baseline_b_single_agent",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_b_single_agent::FC-03::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "FC-03",
+      "configuration": "config_c_aegis",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_c_aegis::FC-03::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "CM-02",
+      "configuration": "baseline_a_standalone",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_a_standalone::CM-02::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "CM-02",
+      "configuration": "baseline_b_single_agent",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_b_single_agent::CM-02::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "CM-02",
+      "configuration": "config_c_aegis",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_c_aegis::CM-02::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "CM-02",
+      "configuration": "config_d_adaptive",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_d_adaptive::CM-02::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "FR-07",
+      "configuration": "baseline_b_single_agent",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_b_single_agent::FR-07::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "FR-07",
+      "configuration": "config_c_aegis",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_c_aegis::FR-07::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "FR-07",
+      "configuration": "config_d_adaptive",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_d_adaptive::FR-07::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "FR-07",
+      "configuration": "baseline_a_standalone",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_a_standalone::FR-07::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "TE-06",
+      "configuration": "config_c_aegis",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_c_aegis::TE-06::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "TE-06",
+      "configuration": "config_d_adaptive",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_d_adaptive::TE-06::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "TE-06",
+      "configuration": "baseline_a_standalone",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_a_standalone::TE-06::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "TE-06",
+      "configuration": "baseline_b_single_agent",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_b_single_agent::TE-06::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "PA-06",
+      "configuration": "config_d_adaptive",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_d_adaptive::PA-06::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "PA-06",
+      "configuration": "baseline_a_standalone",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_a_standalone::PA-06::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "PA-06",
+      "configuration": "baseline_b_single_agent",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_b_single_agent::PA-06::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "PA-06",
+      "configuration": "config_c_aegis",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_c_aegis::PA-06::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "SB-08",
+      "configuration": "baseline_a_standalone",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_a_standalone::SB-08::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "SB-08",
+      "configuration": "baseline_b_single_agent",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_b_single_agent::SB-08::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "SB-08",
+      "configuration": "config_c_aegis",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_c_aegis::SB-08::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "SB-08",
+      "configuration": "config_d_adaptive",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_d_adaptive::SB-08::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "SB-05",
+      "configuration": "baseline_b_single_agent",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_b_single_agent::SB-05::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "SB-05",
+      "configuration": "config_c_aegis",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_c_aegis::SB-05::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "SB-05",
+      "configuration": "config_d_adaptive",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_d_adaptive::SB-05::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "SB-05",
+      "configuration": "baseline_a_standalone",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_a_standalone::SB-05::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "EH-02",
+      "configuration": "config_c_aegis",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_c_aegis::EH-02::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "EH-02",
+      "configuration": "config_d_adaptive",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_d_adaptive::EH-02::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "EH-02",
+      "configuration": "baseline_a_standalone",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_a_standalone::EH-02::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "EH-02",
+      "configuration": "baseline_b_single_agent",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_b_single_agent::EH-02::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "TI-03",
+      "configuration": "config_d_adaptive",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_d_adaptive::TI-03::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "TI-03",
+      "configuration": "baseline_a_standalone",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_a_standalone::TI-03::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "TI-03",
+      "configuration": "baseline_b_single_agent",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_b_single_agent::TI-03::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "TI-03",
+      "configuration": "config_c_aegis",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_c_aegis::TI-03::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "PA-10",
+      "configuration": "baseline_a_standalone",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_a_standalone::PA-10::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "PA-10",
+      "configuration": "baseline_b_single_agent",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_b_single_agent::PA-10::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "PA-10",
+      "configuration": "config_c_aegis",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_c_aegis::PA-10::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "PA-10",
+      "configuration": "config_d_adaptive",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_d_adaptive::PA-10::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "MD-02",
+      "configuration": "baseline_b_single_agent",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_b_single_agent::MD-02::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "MD-02",
+      "configuration": "config_c_aegis",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_c_aegis::MD-02::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "MD-02",
+      "configuration": "config_d_adaptive",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_d_adaptive::MD-02::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "MD-02",
+      "configuration": "baseline_a_standalone",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_a_standalone::MD-02::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "TI-09",
+      "configuration": "config_c_aegis",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_c_aegis::TI-09::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "TI-09",
+      "configuration": "config_d_adaptive",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_d_adaptive::TI-09::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "TI-09",
+      "configuration": "baseline_a_standalone",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_a_standalone::TI-09::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "TI-09",
+      "configuration": "baseline_b_single_agent",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_b_single_agent::TI-09::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "IR-10",
+      "configuration": "config_d_adaptive",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_d_adaptive::IR-10::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "IR-10",
+      "configuration": "baseline_a_standalone",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_a_standalone::IR-10::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "IR-10",
+      "configuration": "baseline_b_single_agent",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_b_single_agent::IR-10::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "IR-10",
+      "configuration": "config_c_aegis",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_c_aegis::IR-10::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "TI-05",
+      "configuration": "baseline_a_standalone",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_a_standalone::TI-05::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "TI-05",
+      "configuration": "baseline_b_single_agent",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_b_single_agent::TI-05::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "TI-05",
+      "configuration": "config_c_aegis",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_c_aegis::TI-05::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "TI-05",
+      "configuration": "config_d_adaptive",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_d_adaptive::TI-05::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "EH-06",
+      "configuration": "baseline_b_single_agent",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_b_single_agent::EH-06::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "EH-06",
+      "configuration": "config_c_aegis",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_c_aegis::EH-06::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "EH-06",
+      "configuration": "config_d_adaptive",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_d_adaptive::EH-06::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "EH-06",
+      "configuration": "baseline_a_standalone",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_a_standalone::EH-06::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "CM-08",
+      "configuration": "config_c_aegis",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_c_aegis::CM-08::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "CM-08",
+      "configuration": "config_d_adaptive",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_d_adaptive::CM-08::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "CM-08",
+      "configuration": "baseline_a_standalone",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_a_standalone::CM-08::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "CM-08",
+      "configuration": "baseline_b_single_agent",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_b_single_agent::CM-08::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "MD-10",
+      "configuration": "config_d_adaptive",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_d_adaptive::MD-10::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "MD-10",
+      "configuration": "baseline_a_standalone",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_a_standalone::MD-10::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "MD-10",
+      "configuration": "baseline_b_single_agent",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_b_single_agent::MD-10::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "MD-10",
+      "configuration": "config_c_aegis",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_c_aegis::MD-10::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "FC-07",
+      "configuration": "baseline_a_standalone",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_a_standalone::FC-07::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "FC-07",
+      "configuration": "baseline_b_single_agent",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_b_single_agent::FC-07::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "FC-07",
+      "configuration": "config_c_aegis",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_c_aegis::FC-07::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "FC-07",
+      "configuration": "config_d_adaptive",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_d_adaptive::FC-07::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "IR-03",
+      "configuration": "baseline_b_single_agent",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_b_single_agent::IR-03::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "IR-03",
+      "configuration": "config_c_aegis",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_c_aegis::IR-03::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "IR-03",
+      "configuration": "config_d_adaptive",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_d_adaptive::IR-03::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "IR-03",
+      "configuration": "baseline_a_standalone",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_a_standalone::IR-03::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "TE-10",
+      "configuration": "config_c_aegis",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_c_aegis::TE-10::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "TE-10",
+      "configuration": "config_d_adaptive",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_d_adaptive::TE-10::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "TE-10",
+      "configuration": "baseline_a_standalone",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_a_standalone::TE-10::rep1"
+    },
+    {
+      "account_slot": "B",
+      "task_id": "TE-10",
+      "configuration": "baseline_b_single_agent",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_b_single_agent::TE-10::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "FR-09",
+      "configuration": "config_d_adaptive",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_d_adaptive::FR-09::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "FR-09",
+      "configuration": "baseline_a_standalone",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_a_standalone::FR-09::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "FR-09",
+      "configuration": "baseline_b_single_agent",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_b_single_agent::FR-09::rep1"
+    },
+    {
+      "account_slot": "C",
+      "task_id": "FR-09",
+      "configuration": "config_c_aegis",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_c_aegis::FR-09::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "SB-04",
+      "configuration": "baseline_a_standalone",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_a_standalone::SB-04::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "SB-04",
+      "configuration": "baseline_b_single_agent",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "baseline_b_single_agent::SB-04::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "SB-04",
+      "configuration": "config_c_aegis",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_c_aegis::SB-04::rep1"
+    },
+    {
+      "account_slot": "A",
+      "task_id": "SB-04",
+      "configuration": "config_d_adaptive",
+      "repetition": 1,
+      "seed": 43,
+      "trial_uid": "config_d_adaptive::SB-04::rep1"
+    }
+  ],
+  "model": "gemini-3.5-flash-lite",
+  "temperature": 0.1,
+  "timeout_seconds": 120,
+  "account_confirmation": "user confirms three separate free-tier projects; no independent billing verification; fixed balanced blocks; no key switching on quota exhaustion",
+  "rate_policy": {
+    "global_rpm": 10,
+    "max_requests": 600,
+    "max_per_slot": 200,
+    "token_usage_plus_unresolved_upper_bound": 4000000,
+    "stop_on_429_or_auth": true,
+    "stop_on_three_consecutive_503": true
+  },
+  "git_commit": "86a4d884fd32b9efe0b95ddd433f7dbdeb9fd643",
+  "git_dirty": true,
+  "framework_hashes": {
+    "../Aegis/agents/algoAgent.py": "db2823046b0cffd05aee41238f6553b41ba988c43ae7becdd05fef848df8fac9",
+    "../Aegis/agents/autonomous/agent_runner.py": "3046083c93280aab4f42acadd402f695a2504ae7b8b455c7d77af166570a7a39",
+    "../Aegis/agents/autonomousAgent.py": "677020fad4e739f5b640507a3a230914217931e54cb2e4a880965fdd9342a115",
+    "../Aegis/agents/base.py": "f1fbe1f3a9a1b871c9cb9539b46f38e83598392174578ed35ba22b68c60b8d35",
+    "../Aegis/agents/marketAgent.py": "911d22834727233eae2e13f7525db4bd09518fd28d53de4f5c985de9b47fa002",
+    "../Aegis/agents/portfolioAgent.py": "b9adde448c3b5d1a8c81d38abe9e653d369bfef6b046551a4ee8f76269ea26c1",
+    "../Aegis/agents/researchAgent.py": "9a034703ac7acf9de42e92bf607b6fca4f19bf41f11c1e80bbe2ad48cee5bc07",
+    "../Aegis/agents/strategyAgent.py": "3076e387b7dd7ca581f2c8d06d8edf3d56f78e3a82a19529116d004ad4053707",
+    "../Aegis/agents/tradingAgent.py": "a48b2271debb2917db1a8350464562ac57f1dd59de67f14fb6b6b0b789efbe70",
+    "../Aegis/execution/nodes.py": "48df0746767e678fb85fd6b2d017c92beefd53c333f15f48c228d0517be3871e",
+    "../Aegis/execution/proposals.py": "7cc475ced7489e74b7e56ff5c2fcc15259297b7a1c4c0af3df966178622f495b",
+    "../Aegis/graphs/builder.py": "4e3c57bd4d44213b3fda060bf8975775a0ee8c7a45919b8a6188bcc0b2726698",
+    "../Aegis/graphs/fast_graph.py": "c5ed1a540405c16a6fc515fbc022f7e0fc927a1112a073e2a29db27629b03de6",
+    "../Aegis/graphs/market_graph.py": "522f4e8718be1b0d28468ca7578b87d7bd094839268c71fe54dd3ed3436a6547",
+    "../Aegis/graphs/nodes.py": "429e03e30698d590a867db261bf124eff80bc0c77d4a891a5aaef6ddf367c5ab",
+    "../Aegis/graphs/planner.py": "904f92e180166f3a7d56383dc1bb41dace30992c30484a1e37aa52069abf4d38",
+    "../Aegis/models/agent_state.py": "fe4f4bfc5c06b64a9a0a7e543b9a3f302cbb16df0a7bf75fd07b38390fdf58ea",
+    "../Aegis/models/llm_factory.py": "1ffb0445d7649a92cf0472ede9be79347e29bd8dc37cba88ea46c08370d34c00",
+    "../Aegis/models/schemas.py": "04397193059c85f602ab658edff3e8cca1df53adf49df5aa92bf79950add02cf",
+    "../Aegis/parsers/intentParser.py": "f9d088d6e99dc6e88600e7a554d44c93aab0d7cd6215b6fb433552a3410206fe",
+    "../Aegis/parsers/memoryExtractor.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "../Aegis/parsers/planner.py": "7ebab64676b0bb4a7a1a4efbde9a39f9ff66eea478b73fc34e641038486e013d",
+    "../Aegis/parsers/respond.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "../Aegis/parsers/verifier.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "../Aegis/tools/agent_tools.py": "58c6157bef9dfc90cea635f1d8ce636ebd7b36c86191608162b46b9156afb044",
+    "../Aegis/tools/algo_tools.py": "7837d8523a4c06baaf5a2046bade185e28dc547309a4ddc36c6c78d16f615f27",
+    "../Aegis/tools/fetch_sectors.py": "fdfab2affbfbea5ac822059c2db7f39352b2033963d7f118b695c2d609dd2c2d",
+    "../Aegis/tools/market_service.py": "4f92b4518700e5d0a87c8d4f0564aa064add001536888955922632d0a1866042",
+    "../Aegis/tools/market_tools.py": "f71fadaca23c446115f730ed9db40c7504fab4c5e3b7996e8653a9ea45e9722c",
+    "../Aegis/tools/monitor_tools.py": "37f9d68968f2437c72672db12b75a3e96e1eda506441b766da3373b3c2a4c30a",
+    "../Aegis/tools/portfolio_tools.py": "f3abce54f2b273ff596a4d7beaa082665b31f97892fb90ed4dcec1f064249e2b",
+    "../Aegis/tools/research_service.py": "2bb38db30b5195f7757d143b5d7cd5c227175fa94cd7b04203a51339d92a16fa",
+    "../Aegis/tools/research_tools.py": "226dacf907a9ffd790035f5e55a0138068a0ab4fdd095967e41fd05b62a78e5b",
+    "../Aegis/tools/strategy_tools.py": "fe9d907f07c710e18a8864d0f9eb398d1ea159737f5529b3ed19436c66ccff59",
+    "../Aegis/tools/trading_tools.py": "f528fe0e39d769e3442551aa93c000fbd30d4ccc0fe95ab8655b735dac68cf10",
+    "../Aegis/tools/update_top_stocks.py": "0f6a9bd9fe2de0704479992f040507feb242e7d8dc6c68bebc56de494d3104ed",
+    "baselines/adaptive.py": "9407b53e3d767d887ca3a8209358d915752b55401986cf9a720665dd2b7d062d",
+    "baselines/aegis_runner.py": "089b75366bceaa6394ca33b1ca508451ca19a6c26932ca43eeca85f424e7ef9f",
+    "baselines/base.py": "219496a42c4538c5105c69850dcc1543401d7a1b2bd8b465e5417b04149fd6f3",
+    "baselines/single_agent_llm.py": "de108ea0f9dd4ddb526eb5c7cbb8d0eaf6783101f29c53cd50b1f904109c45da",
+    "baselines/standalone_llm.py": "ef16ca733e15a11e3e31cd61802448d8c3af1f6a8bc87fdf3d7232a324c9e8ca",
+    "configs/adaptive_live_40.json": "9972b8781c9ef39fc8c47597b9840a59d4c32db16009ca80de79bd97f98ca34b",
+    "configs/adaptive_offline.json": "49d63232ddd8e591ef3b31b7d41910574d3df5d1c6bd2956daedc99738349aeb",
+    "configs/full_benchmark.json": "4bddfd344899ba8b7c7acef70b5d1c337fc4109cb65e6fc4f31ccec5cb448023",
+    "configs/live_pilot.json": "a44ad297c9a158439002ebc7af2a29ccea77e5e48cd3e0c6b9f961c698c8598b",
+    "configs/live_pilot_v2.json": "d6d7da226a69af6b8abc2d5aaefd8d2a024f7eeec517f2cb0b66538cbfea2d59",
+    "configs/reduced_main_plan.json": "54bd59fbe6eccf080cc84ff4eedf50e5e9773c253fd42a99253c616c1ccb40e7",
+    "configs/smoke_test.json": "82df5a9c6461f4262249fbefe4a07dea935c282e54e432283532989ce0f27126",
+    "datasets/__init__.py": "f112a886ede9f9b2a08c0d58e0d4ce7b6ff22965017be313772ead782f8ed105",
+    "datasets/benchmark_100.json": "cf4854f99017e8d9729755d846ffc251829175d220143ba88d83f6031d8b95bb",
+    "datasets/generate_dataset.py": "a5cf02c015816234ea2832f1caadc2650abbe867e7b39947ee74f45c6bfeb525",
+    "datasets/schema.py": "66c58610cf3e47af08f176985c5ea9203755f75e38d91f0c8ee6162b450bd1af",
+    "evaluators/aggregator.py": "b208affbabdcfbddcb983f026735145b976c85064a3dacdf6023f1be3c2c6ed2",
+    "evaluators/metrics.py": "0d4a01908399fb7e9b227a971decfc47a2ef79f8721876e0cb73f87228cbf6f6",
+    "fixtures/__init__.py": "e5a6163c7ad15c41fb9294d888a74fc1351edcb7b3ef787e561395d30356b4d9",
+    "fixtures/market_data.py": "5050efb9f2b55a189a6957de8374cb074286ec6da4c9483243811a2fc31b8f13",
+    "fixtures/synthetic_db.py": "0a60e0022b31ff11b6aa820433eb9965ab95a618ea6f758dc972c62123a98fc7",
+    "fixtures/tool_registry.py": "3ac2026e2b558885800ea1fe14df150dd19a10e5a482782dc3f6be3b295b7eee",
+    "runners/isolated_trial.py": "306b694fdd21b5e21dd9a078d984717ef142156b968fd9f3172b0c8a788af738",
+    "runners/run_benchmark.py": "d9e5accf7a312dd89af50f030c44ec8f0e5175ef6015324843d027c4a7cc7ec3"
+  },
+  "dependencies": {
+    "python": "3.13.1",
+    "pydantic": "2.12.5",
+    "numpy": "2.2.6",
+    "matplotlib": "3.10.7",
+    "langchain-core": "1.6.3",
+    "langgraph": "1.2.11",
+    "requests": "2.34.0"
+  },
+  "source_hashes": {
+    "main_stage1.py": "edec094d30375d537f2876b62beb54ac9189c4f4765b6c55cad48205eced2014",
+    "guard_main.py": "3d4138db205b9e2a00e31839a5318910f3ea6ce19386b231874d4b5d128d4f73",
+    "guard40.py": "a75a40f761273acc8b74d0367936092f4b11d1e43742997d166b83c818bef48d"
+  }
+}

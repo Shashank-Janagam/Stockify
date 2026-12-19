@@ -1,7 +1,6 @@
 import { BookmarkIcon, Star, Bell } from "lucide-react";
 import { useState, useEffect, useCallback } from "react";
 import StockLogo from "../common/StockLogo";
-import QuickWatchModal from "./QuickWatchModal";
 
 type StockHeaderProps = {
   companyName?: string;
@@ -14,6 +13,8 @@ type StockHeaderProps = {
   quote?: any;
   profile?: any;
   simulatedTime?: number | null;
+  onOpenAlert?: () => void;
+  isAlertOpen?: boolean;
 };
 
 export default function StockHeader({
@@ -22,17 +23,19 @@ export default function StockHeader({
   price,
   change,
   percent,
+  timeframe,
   marketState,
   quote,
   profile,
-  simulatedTime
+  simulatedTime,
+  onOpenAlert,
+  isAlertOpen,
 }: StockHeaderProps) {
   const [isFollowing, setIsFollowing] = useState(false);
   const [loadingFollow, setLoadingFollow] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [isWatching, setIsWatching] = useState(false);
   const [watchCount, setWatchCount] = useState(0);
-  const [watchModalOpen, setWatchModalOpen] = useState(false);
   const HOST = import.meta.env.VITE_HOST_ADDRESS || "";
   const MONITOR_URL = (import.meta as any).env?.VITE_MONITOR_URL ?? "http://localhost:8001";
 
@@ -139,14 +142,14 @@ export default function StockHeader({
         <div className="stock-header-actions" style={{ display: "flex", alignItems: "center", gap: "10px" }}>
           {/* One-Tap Watch & Alert Button */}
           <button 
-            className={`stock-watch-btn ${isWatching ? "watching" : ""}`}
-            onClick={() => setWatchModalOpen(true)}
+            className={`stock-watch-btn ${isWatching || isAlertOpen ? "watching" : ""}`}
+            onClick={onOpenAlert}
             title="Set smart price alerts and monitor this stock"
           >
             <Bell 
               size={17} 
-              fill={isWatching ? "#059669" : "none"} 
-              stroke={isWatching ? "#059669" : "currentColor"} 
+              fill={isWatching || isAlertOpen ? "#059669" : "none"} 
+              stroke={isWatching || isAlertOpen ? "#059669" : "currentColor"} 
             />
             <span className="stock-watch-btn-label">
               {isWatching ? `Watching (${watchCount})` : "Watch"}
@@ -195,9 +198,9 @@ export default function StockHeader({
               ₹{price?.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) ?? "--"}
             </span>
             <span className={`change ${isNegative ? "negative" : "positive"}`}>
-              {isNegative ? "▼ " : "▲ "}
-              {Math.abs(change).toFixed(2)} ({Math.abs(percent).toFixed(2)}%)
+              {isNegative ? "-" : ""}{Math.abs(change).toFixed(2)} ({Math.abs(percent).toFixed(2)}%)
             </span>
+            <span className="price-timeframe">{timeframe || "1D"}</span>
           </div>
           <div className="timestamp-row">
             <span className="timestamp">
@@ -229,20 +232,6 @@ export default function StockHeader({
           </div>
         </div>
       </div>
-
-      {/* Quick Watch & Alerts Modal */}
-      <QuickWatchModal
-        isOpen={watchModalOpen}
-        onClose={() => setWatchModalOpen(false)}
-        symbol={symbol}
-        companyName={companyName || symbol}
-        price={price}
-        change={change}
-        percent={percent}
-        isFollowing={isFollowing}
-        onToggleFollow={toggleFollow}
-        onWatchUpdated={checkWatchStatus}
-      />
     </div>
   );
 }

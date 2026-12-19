@@ -1,22 +1,46 @@
 
 /**
- * Format timestamp for display
- * @param timestamp - Timestamp string from backend
- * @returns Formatted date string in local timezone
+ * Format timestamp for display in Indian Standard Time (IST)
+ * @param timestamp - Timestamp string or Date object from backend
+ * @returns Formatted date string in IST timezone (Asia/Kolkata)
  */
-export function formatToIST(timestamp: string): string {
-  const corrected = timestamp.replace("Z", "");
-  const date = new Date(corrected);
+export function formatToIST(timestamp: string | Date | null | undefined): string {
+  if (!timestamp) return "—";
+  try {
+    let date: Date;
+    if (timestamp instanceof Date) {
+      date = timestamp;
+    } else if (typeof timestamp === "string") {
+      const clean = timestamp.trim();
+      // If it already has Z or timezone offset (+05:30, -04:00, etc.)
+      if (clean.endsWith("Z") || /[+-]\d{2}(:\d{2})?$/.test(clean)) {
+        date = new Date(clean);
+      } else if (clean.includes("T") || clean.includes(" ")) {
+        // String without explicit offset: if the backend stored it as UTC, parse as UTC so Asia/Kolkata renders +5:30 correctly
+        const iso = clean.replace(" ", "T");
+        date = new Date(iso + "Z");
+        if (isNaN(date.getTime())) date = new Date(iso);
+      } else {
+        date = new Date(clean);
+      }
+    } else {
+      date = new Date(timestamp);
+    }
 
-  return date.toLocaleString("en-IN", {
-    timeZone: "Asia/Kolkata",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true
-  });
+    if (isNaN(date.getTime())) return String(timestamp);
+
+    return date.toLocaleString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    });
+  } catch {
+    return String(timestamp);
+  }
 }
 
 /**

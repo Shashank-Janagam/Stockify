@@ -72,10 +72,11 @@ class AdaptiveRoutingTests(unittest.TestCase):
         self.assertEqual(len(g.get_state(cfg).values["messages"]),2)
     def test_server_selection_and_sse(self):
         import server
-        with patch.dict(os.environ,{"AEGIS_ADAPTIVE_ENABLED":"true"}):
+        with patch.dict(os.environ,{"AEGIS_ADAPTIVE_ENABLED":"true","AEGIS_ALLOW_ORIGINAL_ROUTE":"false"}):
             self.assertIs(server.select_chat_graph("deep"),server.adaptive_graph)
             self.assertIs(server.select_chat_graph("fast"),server.adaptive_graph)
-            self.assertIs(server.select_chat_graph("original"),server.market_graph)
+            self.assertIs(server.select_chat_graph("original"),server.adaptive_graph)
+            self.assertIs(server.select_chat_graph(None),server.adaptive_graph)
             with patch("tools.market_tools.get_stock_quote") as q:
                 q.invoke.return_value=json.dumps(quote())
                 async def stream():
@@ -84,15 +85,23 @@ class AdaptiveRoutingTests(unittest.TestCase):
                 self.assertTrue(any(x["type"]=="token" and "1,234.00" in x["text"] for x in events))
                 self.assertEqual(events[-1]["type"],"done")
                 self.assertFalse(any(x["type"]=="error" for x in events))
-        with patch.dict(os.environ,{"AEGIS_ADAPTIVE_ENABLED":"false"}):
+        with patch.dict(os.environ,{"AEGIS_ADAPTIVE_ENABLED":"false","AEGIS_ALLOW_ORIGINAL_ROUTE":"false"}):
+            self.assertIs(server.select_chat_graph("deep"),server.adaptive_graph)
+            self.assertIs(server.select_chat_graph("original"),server.adaptive_graph)
+        with patch.dict(os.environ,{"AEGIS_ADAPTIVE_ENABLED":"true","AEGIS_ALLOW_ORIGINAL_ROUTE":"true"}):
+            self.assertIs(server.select_chat_graph("original"),server.market_graph)
+            self.assertIs(server.select_chat_graph("deep"),server.adaptive_graph)
+        with patch.dict(os.environ,{"AEGIS_ADAPTIVE_ENABLED":"false","AEGIS_ALLOW_ORIGINAL_ROUTE":"true"}):
             self.assertIs(server.select_chat_graph("deep"),server.market_graph)
 
+    @patch.dict(os.environ, {"AEGIS_CHAT_KEY": "k"*32, "AEGIS_READ_DSN": "fixture"})
     def test_sync_endpoint_uses_adaptive_path(self):
         import server
-        with patch.dict(os.environ,{"AEGIS_ADAPTIVE_ENABLED":"true"}), patch("tools.market_tools.get_stock_quote") as q:
+        with patch.dict(os.environ,{"AEGIS_ADAPTIVE_ENABLED":"false","AEGIS_ALLOW_ORIGINAL_ROUTE":"false"}), patch("tools.market_tools.get_stock_quote") as q:
             q.invoke.return_value=json.dumps(quote())
-            req=server.ChatRequest(messages=[server.ChatMessage(role="user",content="price of TCS")],thread_id="adaptive-unit-sync")
-            result=asyncio.run(server.chat_sync(req))
+            req=server.ChatRequest(messages=[server.ChatMessage(role="user",content="price of TCS")],thread_id="adaptive-unit-sync", mode="original")
+            req.uid = "fixture"
+            result=asyncio.run(server.chat_sync(req, "k"*32))
             self.assertIn("1,234.00",result["response"])
             q.invoke.assert_called_once()
 
@@ -140,6 +149,7 @@ class CasualConversationTests(unittest.TestCase):
         self.assertNotIn("FINANCIAL RESEARCH REPORT", prompt)
         self.assertNotIn("AGGRESSIVE", prompt)
 
+    @patch.dict(os.environ, {"AEGIS_CHAT_KEY": "k"*32, "AEGIS_READ_DSN": "fixture"})
     def test_casual_sse_and_sync(self):
         import server
         with patch.dict(os.environ, {"AEGIS_ADAPTIVE_ENABLED": "true"}):
@@ -152,5 +162,6 @@ class CasualConversationTests(unittest.TestCase):
             self.assertEqual(events[-1]["type"], "done")
             request = server.ChatRequest(messages=[server.ChatMessage(role="user", content="hi")],
                                          thread_id="casual-unit-sync")
-            result = asyncio.run(server.chat_sync(request))
+            request.uid = "fixture"
+            result = asyncio.run(server.chat_sync(request, "k"*32))
             self.assertEqual(result["response"], text)

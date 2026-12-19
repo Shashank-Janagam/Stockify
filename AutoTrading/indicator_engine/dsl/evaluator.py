@@ -39,7 +39,11 @@ class DSLEvaluator:
                 )
                 combined_signal = new_signal
                 
-        return pd.DataFrame({'signal': combined_signal, 'reason': pd.Series(combined_reason, index=market_data.index)})
+        valid = results[0]['valid']
+        for res in results[1:]:
+            valid = valid & res['valid']
+        return pd.DataFrame({'signal': combined_signal, 'reason': pd.Series(combined_reason, index=market_data.index),
+                             'valid': valid})
 
     def _evaluate_comparison(self, condition: ComparisonCondition, market_data: pd.DataFrame) -> pd.Series:
         # Calculate LHS
@@ -92,8 +96,18 @@ class DSLEvaluator:
             signal = lhs_series == rhs_value
         elif condition.comparison == '!=':
             signal = lhs_series != rhs_value
+        elif condition.comparison == 'crosses_above':
+            previous = rhs_value.shift(1) if isinstance(rhs_value, pd.Series) else rhs_value
+            signal = (lhs_series > rhs_value) & (lhs_series.shift(1) <= previous)
+        elif condition.comparison == 'crosses_below':
+            previous = rhs_value.shift(1) if isinstance(rhs_value, pd.Series) else rhs_value
+            signal = (lhs_series < rhs_value) & (lhs_series.shift(1) >= previous)
         else:
             raise ValueError(f"Unknown comparison operator: {condition.comparison}")
+        valid = lhs_series.notna()
+        if isinstance(rhs_value, pd.Series):
+            valid &= rhs_value.notna()
+        signal = signal & valid
 
         # Build reason string
         param_str = ','.join(f'{k}={v}' for k,v in (condition.params or {}).items())
@@ -110,4 +124,4 @@ class DSLEvaluator:
             rhs_str = str(condition.value)
             reason_series = indicator_str + "=" + lhs_rounded + " " + condition.comparison + " " + rhs_str
             
-        return pd.DataFrame({'signal': signal, 'reason': reason_series})
+        return pd.DataFrame({'signal': signal, 'reason': reason_series, 'valid': valid})

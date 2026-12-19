@@ -1,0 +1,50 @@
+[
+  {
+    "category": "indicator",
+    "n": 8,
+    "validation": 8,
+    "backtest": 8,
+    "exact_signals": 2,
+    "paper_decision": 0
+  },
+  {
+    "category": "crossover",
+    "n": 6,
+    "validation": 0,
+    "backtest": 6,
+    "exact_signals": 0,
+    "paper_decision": 0
+  },
+  {
+    "category": "multi_indicator",
+    "n": 8,
+    "validation": 8,
+    "backtest": 8,
+    "exact_signals": 0,
+    "paper_decision": 4
+  },
+  {
+    "category": "risk",
+    "n": 6,
+    "validation": 6,
+    "backtest": 6,
+    "exact_signals": 6,
+    "paper_decision": 0
+  },
+  {
+    "category": "nested_logic",
+    "n": 4,
+    "validation": 4,
+    "backtest": 4,
+    "exact_signals": 0,
+    "paper_decision": 0
+  },
+  {
+    "category": "ambiguity",
+    "n": 8,
+    "validation": 7,
+    "backtest": 0,
+    "exact_signals": 0,
+    "paper_decision": 0
+  }
+]

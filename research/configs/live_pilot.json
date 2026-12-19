@@ -1,0 +1,30 @@
+{
+  "experiment_name": "aegis_live_llm_pilot",
+  "description": "First genuine live-LLM pilot: 10 representative tasks (1 per category) x 3 configurations x 1 repetition = 30 live trials.",
+  "dataset_path": "datasets/benchmark_100.json",
+  "categories": [
+    "intent_recognition",
+    "market_data_retrieval",
+    "portfolio_analysis",
+    "financial_calculations",
+    "financial_research_rag",
+    "technical_indicator_analysis",
+    "strategy_backtesting",
+    "transaction_execution",
+    "complex_multi_step",
+    "error_ambiguity_safety"
+  ],
+  "max_tasks_per_category": 1,
+  "configurations": ["baseline_a_standalone", "baseline_b_single_agent", "config_c_aegis"],
+  "repetitions": 1,
+  "model": "gemini-3.5-flash-lite",
+  "temperature": 0.1,
+  "seed": 42,
+  "timeout_seconds": 45,
+  "concurrency": 1,
+  "rate_limit_rpm": 30,
+  "use_mock_llm": false,
+  "require_cost_authorization": true,
+  "max_budget_usd": 0.10,
+  "output_dir": "results/live_pilot"
+}

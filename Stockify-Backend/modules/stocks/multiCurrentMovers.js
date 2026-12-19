@@ -1,6 +1,7 @@
 // modules/stocks/multiCurrentMovers.js
 import redis from "../../cache/redisClient.js";
 import { MultiStockYahoo } from "./multiStockIndia.js";
+import { resolveToCleanSymbol, isInstrumentKey, purgeInstrumentKeysFromLeaderboard } from "./instrumentResolver.js";
 
 const LEADERBOARD_KEY = "movers:leaderboard";
 
@@ -21,9 +22,9 @@ export const NIFTY_100_SYMBOLS = [
   "LTIM", "LUPIN", "M&M", "MARICO", "MARUTI", "MAXHEALTH", "MOTHERSON", "NAUKRI",
   "NESTLEIND", "NTPC", "ONGC", "PERSISTENT", "PFC", "PIDILITIND", "POLYCAB", "POWERGRID",
   "PNB", "RECLTD", "RELIANCE", "SBICARD", "SBILIFE", "SBIN", "SHREECEM", "SHRIRAMFIN",
-  "SIEMENS", "SUNPHARMA", "TATACONSUM", "TATAMOTORS", "TATAPOWER", "TATASTEEL", "TCS",
+  "SIEMENS", "SUNPHARMA", "TATACONSUM", "TMPV", "TATAPOWER", "TATASTEEL", "TCS",
   "TECHM", "TITAN", "TORNTPHARM", "TRENT", "TVSMOTOR", "ULTRACEMCO", "UNIONBANK", "UNITDSPR",
-  "VBL", "VEDL", "WIPRO", "ZOMATO", "ZYDUSLIFE"
+  "VBL", "VEDL", "WIPRO", "ETERNAL", "ZYDUSLIFE"
 ];
 
 // Set for quick constituent checking
@@ -32,13 +33,25 @@ const NIFTY_100_SET = new Set(NIFTY_100_SYMBOLS);
 // In-memory fallback score map (symbol -> percent)
 const inMemoryScores = new Map();
 
+// Optional hook to notify feed service of seeded ticks
+let onSeedTickCallback = null;
+export function registerSeedCallback(cb) {
+  onSeedTickCallback = cb;
+}
+
+export function getMoverScore(symbol) {
+  if (!symbol) return null;
+  const clean = symbol.replace(/\.NS$/, "").toUpperCase();
+  return inMemoryScores.get(clean) ?? null;
+}
+
 // Default fallback lists for cold-start resilience
 let cachedGainers = [
   "RELIANCE.NS", "TCS.NS", "HDFCBANK.NS", "INFY.NS", "ICICIBANK.NS",
   "ITC.NS", "SBIN.NS", "BHARTIARTL.NS", "KOTAKBANK.NS", "LT.NS"
 ];
 let cachedLosers = [
-  "TATAMOTORS.NS", "WIPRO.NS", "AXISBANK.NS", "HINDALCO.NS", "ADANIENT.NS",
+  "TMPV.NS", "WIPRO.NS", "AXISBANK.NS", "HINDALCO.NS", "ADANIENT.NS",
   "ONGC.NS", "JSWSTEEL.NS", "MARUTI.NS", "BAJFINANCE.NS", "TITAN.NS"
 ];
 
@@ -58,8 +71,8 @@ export async function updateMoverScore(symbol, percent) {
     return;
   }
 
-  const clean = symbol.replace(/\.NS$/, "").toUpperCase();
-  if (clean.startsWith("^") || INDEX_SYMBOLS.has(clean)) {
+  const clean = resolveToCleanSymbol(symbol);
+  if (!clean || clean.startsWith("^") || isInstrumentKey(clean) || INDEX_SYMBOLS.has(clean)) {
     return;
   }
 
@@ -78,15 +91,25 @@ export async function updateMoverScore(symbol, percent) {
 
 /**
  * Fetch Top Gainers (highest percentage changes).
- * Returns array of formatted symbols (e.g. ["RELIANCE.NS", "TCS.NS", ...])
+ * Returns array of clean formatted symbols (e.g. ["RELIANCE.NS", "TCS.NS", ...])
  */
 export async function getNSETopGainers(limit = 10) {
   try {
     if (redis && redis.status === "ready") {
-      const topSymbols = await redis.zrevrange(LEADERBOARD_KEY, 0, limit - 1);
+      const topSymbols = await redis.zrevrange(LEADERBOARD_KEY, 0, limit * 2);
       if (topSymbols && topSymbols.length > 0) {
-        cachedGainers = topSymbols.map(s => (s.endsWith(".NS") ? s : `${s}.NS`));
-        return cachedGainers;
+        const cleanList = [];
+        for (const s of topSymbols) {
+          const c = resolveToCleanSymbol(s);
+          if (c && !isInstrumentKey(c) && !cleanList.includes(`${c}.NS`)) {
+            cleanList.push(`${c}.NS`);
+            if (cleanList.length >= limit) break;
+          }
+        }
+        if (cleanList.length > 0) {
+          cachedGainers = cleanList;
+          return cachedGainers;
+        }
       }
     }
   } catch (err) {
@@ -95,13 +118,19 @@ export async function getNSETopGainers(limit = 10) {
 
   // In-memory fallback
   if (inMemoryScores.size > 0) {
+    const cleanList = [];
     const sorted = [...inMemoryScores.entries()]
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, limit)
-      .map(([s]) => (s.endsWith(".NS") ? s : `${s}.NS`));
-    if (sorted.length > 0) {
-      cachedGainers = sorted;
-      return sorted;
+      .sort((a, b) => b[1] - a[1]);
+    for (const [s] of sorted) {
+      const c = resolveToCleanSymbol(s);
+      if (c && !isInstrumentKey(c) && !cleanList.includes(`${c}.NS`)) {
+        cleanList.push(`${c}.NS`);
+        if (cleanList.length >= limit) break;
+      }
+    }
+    if (cleanList.length > 0) {
+      cachedGainers = cleanList;
+      return cachedGainers;
     }
   }
 
@@ -110,15 +139,25 @@ export async function getNSETopGainers(limit = 10) {
 
 /**
  * Fetch Top Losers (lowest percentage changes).
- * Returns array of formatted symbols (e.g. ["TATAMOTORS.NS", ...])
+ * Returns array of clean formatted symbols (e.g. ["TATAMOTORS.NS", ...])
  */
 export async function getNSETopLosers(limit = 10) {
   try {
     if (redis && redis.status === "ready") {
-      const lowSymbols = await redis.zrange(LEADERBOARD_KEY, 0, limit - 1);
+      const lowSymbols = await redis.zrange(LEADERBOARD_KEY, 0, limit * 2);
       if (lowSymbols && lowSymbols.length > 0) {
-        cachedLosers = lowSymbols.map(s => (s.endsWith(".NS") ? s : `${s}.NS`));
-        return cachedLosers;
+        const cleanList = [];
+        for (const s of lowSymbols) {
+          const c = resolveToCleanSymbol(s);
+          if (c && !isInstrumentKey(c) && !cleanList.includes(`${c}.NS`)) {
+            cleanList.push(`${c}.NS`);
+            if (cleanList.length >= limit) break;
+          }
+        }
+        if (cleanList.length > 0) {
+          cachedLosers = cleanList;
+          return cachedLosers;
+        }
       }
     }
   } catch (err) {
@@ -127,13 +166,19 @@ export async function getNSETopLosers(limit = 10) {
 
   // In-memory fallback
   if (inMemoryScores.size > 0) {
+    const cleanList = [];
     const sorted = [...inMemoryScores.entries()]
-      .sort((a, b) => a[1] - b[1])
-      .slice(0, limit)
-      .map(([s]) => (s.endsWith(".NS") ? s : `${s}.NS`));
-    if (sorted.length > 0) {
-      cachedLosers = sorted;
-      return sorted;
+      .sort((a, b) => a[1] - b[1]);
+    for (const [s] of sorted) {
+      const c = resolveToCleanSymbol(s);
+      if (c && !isInstrumentKey(c) && !cleanList.includes(`${c}.NS`)) {
+        cleanList.push(`${c}.NS`);
+        if (cleanList.length >= limit) break;
+      }
+    }
+    if (cleanList.length > 0) {
+      cachedLosers = cleanList;
+      return cachedLosers;
     }
   }
 
@@ -146,53 +191,68 @@ export async function getNSETopLosers(limit = 10) {
  */
 export async function seedLeaderboard() {
   try {
+    let populatedCount = 0;
+
     if (redis && redis.status === "ready") {
-      const card = await redis.zcard(LEADERBOARD_KEY);
-      if (card >= 10) {
-        // Already populated
-        return;
-      }
+      // Purge any raw instrument keys from previous runs
+      await purgeInstrumentKeysFromLeaderboard(redis);
 
       // 1. Try reading from ticks:latest hash
       const snapshot = await redis.hgetall("ticks:latest");
       if (snapshot && Object.keys(snapshot).length > 0) {
         const pipeline = redis.pipeline();
-        let addedCount = 0;
 
         for (const [key, rawJson] of Object.entries(snapshot)) {
           try {
             const parsed = JSON.parse(rawJson);
-            const sym = (parsed.symbol || "").replace(/\.NS$/, "").toUpperCase();
-            if (sym && !INDEX_SYMBOLS.has(sym) && !sym.startsWith("^")) {
+            const sym = resolveToCleanSymbol(parsed.symbol || key);
+            if (sym && !INDEX_SYMBOLS.has(sym) && !sym.startsWith("^") && !isInstrumentKey(sym)) {
               const ltp = parsed.ltp ?? parsed.price;
               const prev = parsed.prev_close;
               if (ltp != null && prev != null && prev !== 0) {
                 const pct = Number((((ltp - prev) / prev) * 100).toFixed(2));
                 pipeline.zadd(LEADERBOARD_KEY, pct, sym);
                 inMemoryScores.set(sym, pct);
-                addedCount++;
+                populatedCount++;
+
+                if (onSeedTickCallback) {
+                  onSeedTickCallback({
+                    symbol: sym,
+                    symbolNS: `${sym}.NS`,
+                    name: parsed.name || sym,
+                    price: ltp,
+                    ltp,
+                    prev_close: prev,
+                    change: parsed.change ?? Number((ltp - prev).toFixed(2)),
+                    percent: pct,
+                  });
+                }
               }
             }
           } catch (_) {}
         }
 
-        if (addedCount > 0) {
+        if (populatedCount > 0) {
           await pipeline.exec();
-          console.log(`🚀 [Leaderboard] Seeded ${addedCount} stocks from Redis ticks:latest snapshot`);
-          return;
+          console.log(`🚀 [Leaderboard] Seeded ${populatedCount} stocks from Redis ticks:latest snapshot`);
         }
       }
     }
 
-    // 2. Fallback: Seed first 30 constituents via MultiStockYahoo
-    const seedQuotes = await MultiStockYahoo(NIFTY_100_SYMBOLS.slice(0, 30));
-    if (seedQuotes && seedQuotes.length > 0) {
-      for (const q of seedQuotes) {
-        if (q.symbol && q.percent != null) {
-          await updateMoverScore(q.symbol, q.percent);
+    // 2. Fallback or augment: Seed first 40 constituents via MultiStockYahoo if under-populated
+    if (populatedCount < 10 || inMemoryScores.size < 10) {
+      const seedQuotes = await MultiStockYahoo(NIFTY_100_SYMBOLS.slice(0, 40));
+      if (seedQuotes && seedQuotes.length > 0) {
+        for (const q of seedQuotes) {
+          if (q.symbol && q.percent != null) {
+            await updateMoverScore(q.symbol, q.percent);
+            if (onSeedTickCallback) {
+              onSeedTickCallback(q);
+            }
+          }
         }
+        console.log(`🚀 [Leaderboard] Seeded ${seedQuotes.length} stocks from Yahoo quote snapshot`);
       }
-      console.log(`🚀 [Leaderboard] Seeded ${seedQuotes.length} stocks from Yahoo quote snapshot`);
     }
   } catch (err) {
     console.warn("⚠️ [Leaderboard] Cold-start seed warning:", err.message);
@@ -202,4 +262,4 @@ export async function seedLeaderboard() {
 // Automatically trigger initial seeding in background
 setTimeout(() => {
   seedLeaderboard().catch(() => {});
-}, 1000);
+}, 500);

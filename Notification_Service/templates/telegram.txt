@@ -1,4 +1,5 @@
-Hello {{NAME}} 👋
+*PaperBull - Trade {{STATUS}}*
+Hello {{NAME}},
 
 *Trade Details:*
 Stock: {{STOCK_NAME}} ({{SIDE}})
@@ -7,6 +8,3 @@ Quantity: {{QUANTITY}}
 Execution Price: ₹{{PRICE}}
 Total Investment: ₹{{INVESTMENT}}
 Wallet Balance: ₹{{WALLET}}
-
-*AI Insight:*
-{{AI_MESSAGE}}

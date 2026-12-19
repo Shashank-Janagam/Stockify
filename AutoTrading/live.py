@@ -8,15 +8,18 @@ from urllib.parse import urlsplit
 from datetime import datetime
 from pymongo import MongoClient
 import websockets
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect, Request, HTTPException
+from session_auth import session_identity
 from redis_tick_feed import redis_tick_stream, resolve_symbol_via_rest, subscribe_symbol_via_rest, lookup_instrument_key_from_upstox
 router = APIRouter()
 # --- LIVE SERVER LOGIC ---
 
-MONGO_URI = os.getenv("MONGO_URI", "mongodb+srv://shashijanagam2004_db_user:hg00fvxTmkNkOdj8@stocks.ugz3urv.mongodb.net/?appName=stocks")
+MONGO_URI = os.getenv("MONGO_URI", "")
 
 def get_latest_strategy(user_id=None, strategy_name=None):
-    client = MongoClient(MONGO_URI)
+    if not user_id or not MONGO_URI:
+        raise ValueError("Authenticated user identity and MONGO_URI are required")
+    client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=3000)
     try:
         db = client.get_default_database()
     except Exception:
@@ -27,14 +30,15 @@ def get_latest_strategy(user_id=None, strategy_name=None):
     query = {}
     if user_id:
         query["userId"] = user_id
-    else:
-        query["userId"] = "27R0gbrHLfTOhVwKuTdpIhYEFwr1" # Fallback
+
         
     if strategy_name:
         query["name"] = strategy_name
         
-    strategy = collection.find_one(query, sort=[("createdAt", -1)])
-    return strategy
+    try:
+        return collection.find_one(query, sort=[("createdAt", -1)])
+    finally:
+        client.close()
 
 def map_condition(db_cond):
     if 'logic' in db_cond or 'operator' in db_cond:
@@ -67,14 +71,18 @@ active_sessions = {}
 
 
 @router.get("/live/sessions")
-def get_all_active_sessions():
+async def get_all_active_sessions(request: Request):
+    uid = await session_identity(request)
     sessions = []
     for sid, session in active_sessions.items():
-        sessions.append(session.to_dict())
+        if session.user_id == uid:
+            sessions.append(session.to_dict())
     return {"sessions": sessions}
 
 @router.get("/live/sessions/{user_id}")
-def get_active_sessions(user_id: str):
+async def get_active_sessions(user_id: str, request: Request):
+    if await session_identity(request) != user_id:
+        raise HTTPException(403, "Session belongs to another user")
     sessions = []
     for sid, session in active_sessions.items():
         if session.user_id == user_id:
@@ -92,7 +100,13 @@ class StartSessionRequest(BaseModel):
     mode: str = "upstox"
 
 @router.post("/live/start")
-async def start_live_session(req: StartSessionRequest):
+async def start_live_session(req: StartSessionRequest, request: Request):
+    uid = await session_identity(request)
+    if req.userId and req.userId != uid:
+        raise HTTPException(403, "Session identity mismatch")
+    req.userId = uid
+    if not __import__("math").isfinite(req.allocatedCapital) or req.allocatedCapital <= 0:
+        raise HTTPException(400, "Positive session capital required")
     symbol = req.symbol.replace('.NS', '').upper()
     base_id = f"{req.userId}_{req.strategyName}_{symbol}_{req.mode}"
     import time
@@ -109,7 +123,10 @@ class StopSessionRequest(BaseModel):
     sessionId: str
 
 @router.post("/live/stop")
-async def stop_live_session(req: StopSessionRequest):
+async def stop_live_session(req: StopSessionRequest, request: Request):
+    uid = await session_identity(request)
+    if req.sessionId in active_sessions and active_sessions[req.sessionId].user_id != uid:
+        raise HTTPException(403, "Session belongs to another user")
     if req.sessionId in active_sessions:
         session = active_sessions[req.sessionId]
         if getattr(session, 'session_ended', False):
@@ -327,30 +344,16 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
 
     evaluator = DSLEvaluator()
     
-    # New strategies persist stop-loss settings as stopLoss: {type, value}.
-    # Keep the legacy fields supported for older MongoDB documents.
-    try:
-        stop_loss = strategy.get('stopLoss') or strategy.get('stop_loss')
-        if isinstance(stop_loss, dict):
-            stop_loss_value = stop_loss.get('value')
-            sl_pct = float(stop_loss_value) / 100.0 if stop_loss_value not in (None, '') else None
-            sl_type = str(stop_loss.get('type', 'FIXED_PCT')).lower()
-        else:
-            legacy_pct = strategy.get('stopLossPct')
-            sl_pct = float(legacy_pct) / 100.0 if legacy_pct not in (None, '') else None
-            sl_type = str(strategy.get('stopLossType', 'fixed')).lower()
+    from indicator_engine.risk import parse_stop_loss
+    sl_pct, sl_type = parse_stop_loss(strategy)
 
-        if sl_type in ('trailing_pct', 'trailing-percent', 'trailing_percent'):
-            sl_type = 'trailing'
-        elif sl_type != 'trailing':
-            sl_type = 'fixed'
-    except (TypeError, ValueError):
-        sl_pct = None
-        sl_type = 'fixed'
-    
     # Store parsed stop-loss settings on session for frontend replay
     session.sl_pct = sl_pct
     session.sl_type = sl_type
+    session.product_type = strategy.get("productType", "Delivery")
+    from indicator_engine.candles import candle_bucket
+    timeframe = strategy.get("timeframe", "1D")
+    candle_bucket(datetime.now(), timeframe)  # Validate before starting the feed.
     def extract_strategy_inds(cond):
         found = []
         try:
@@ -391,21 +394,7 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
 
     session.visual_indicators = visual_indicators or []
 
-    # If mode is simulate, check if port 8765 is listening; if not, auto-fallback to upstox
-    if mode == "simulate":
-        import socket
-        try:
-            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            sock.settimeout(0.8)
-            res = sock.connect_ex(('127.0.0.1', 8765))
-            sock.close()
-            if res != 0:
-                print(f"[WARN] Paper trading simulator on port 8765 is not running. Auto-falling back to UPSTOX live feed...")
-                mode = "upstox"
-                session.mode = "upstox"
-        except Exception:
-            mode = "upstox"
-            session.mode = "upstox"
+    # Keep the requested source mode. Feed availability must not switch simulation to live data.
 
     # Resolve the WebSocket URI based on the selected mode
     uri = DATA_SOURCE_URLS.get(mode, DATA_SOURCE_URLS["upstox"])
@@ -427,47 +416,24 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
     print(f"[INFO] Started Live AutoTrading for {symbol} | Mode: {mode.upper()} | Strategy ID: {strategy.get('_id')}")
 
     # --- UPSTOX MODE: resolve symbol via Redis feed service REST API ---
-    upstox_resolved_key = None
-    if mode == 'upstox':
-        upstox_resolved_key = resolve_symbol_via_rest(symbol)
-        if upstox_resolved_key:
-            print(f"[UPSTOX] Resolved {symbol} → {upstox_resolved_key}")
+    upstox_resolved_key = resolve_symbol_via_rest(symbol)
+    if upstox_resolved_key:
+        print(f"[UPSTOX/REDIS] Resolved {symbol} → {upstox_resolved_key}")
+    else:
+        print(f"[UPSTOX/REDIS] {symbol} not in feed registry — looking up Upstox CDN…")
+        result = lookup_instrument_key_from_upstox(symbol)
+        if result:
+            upstox_resolved_key, inst_name = result
+            subscribe_symbol_via_rest(symbol, upstox_resolved_key, inst_name)
+            print(f"[UPSTOX/REDIS] ✅ Dynamically registered {symbol} → {upstox_resolved_key}")
         else:
-            print(f"[UPSTOX] {symbol} not in feed registry — looking up Upstox CDN…")
-            result = lookup_instrument_key_from_upstox(symbol)
-            if result:
-                upstox_resolved_key, inst_name = result
-                subscribe_symbol_via_rest(symbol, upstox_resolved_key, inst_name)
-                print(f"[UPSTOX] ✅ Dynamically registered {symbol} → {upstox_resolved_key}")
-            else:
-                print(f"[UPSTOX] ⚠️ Could not resolve {symbol}. Will attempt anyway.")
+            print(f"[UPSTOX/REDIS] ⚠️ Could not resolve {symbol}. Will attempt anyway.")
 
-    # ── Build the async tick iterator based on mode ───────────────────────────
-    # upstox: Redis pub/sub from the upstox-feed microservice (no direct WS)
-    # simulate: legacy websockets connection to the paper trading server
-
+    # ── Build the async tick iterator (always Redis pub/sub from upstox-feed/Simulatedata.py) ──
     async def _tick_iterator():
-        """Yields (data_dict) from whatever source is active for this mode."""
-        if mode == "upstox":
-            async for tick in redis_tick_stream(symbol, session_id, upstox_resolved_key):
-                yield tick
-        else:
-            uri = DATA_SOURCE_URLS.get("simulate", "ws://localhost:8765")
-            async with websockets.connect(uri) as upstream_ws:
-                sub_msg = {
-                    "action": "subscribe",
-                    "symbols": [symbol],
-                    "reset": False
-                }
-                await upstream_ws.send(json.dumps(sub_msg))
-                while True:
-                    try:
-                        message = await asyncio.wait_for(upstream_ws.recv(), timeout=15.0)
-                    except asyncio.TimeoutError:
-                        raise asyncio.TimeoutError(
-                            f"No data received from simulate feed for {symbol} within timeout."
-                        )
-                    yield json.loads(message)
+        """Yields tick dicts directly from Redis pub/sub (no upstream WebSocket)."""
+        async for tick in redis_tick_stream(symbol, session_id, upstox_resolved_key):
+            yield tick
 
     try:
         history = []
@@ -492,7 +458,9 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
             else:
                 fetch_sym = f"{symbol}.NS" if not symbol.endswith(".NS") and not symbol.endswith(".BO") else symbol
             ticker = yf.Ticker(fetch_sym)
-            hist_df = ticker.history(period="5d", interval="1m")
+            intervals={"1m":"1m","5m":"5m","15m":"15m","1h":"1h","1d":"1d","1w":"1wk"}
+            hist_df = ticker.history(period="5d" if timeframe.lower()=="1m" else "1y",
+                                     interval=intervals[timeframe.lower()])
             if not hist_df.empty:
                 hist_df_warmed = hist_df
         except Exception as e:
@@ -529,7 +497,8 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
                             if t_dt.tzinfo is None and hist_df_warmed.index.tzinfo is not None:
                                 t_dt = t_dt.tz_localize(hist_df_warmed.index.tzinfo)
 
-                            valid_hist = hist_df_warmed[hist_df_warmed.index < t_dt].iloc[-375:]
+                            boundary = candle_bucket(t_dt.to_pydatetime(), timeframe)
+                            valid_hist = hist_df_warmed[hist_df_warmed.index < boundary].iloc[-375:]
                             for idx, row in valid_hist.iterrows():
                                 dt_val = idx.to_pydatetime() if hasattr(idx, 'to_pydatetime') else idx
                                 if getattr(dt_val, 'tzinfo', None):
@@ -598,7 +567,7 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
                     else:
                         tick_dt_parsed = tick_dt
 
-                candle_minute = tick_dt_parsed.replace(second=0, microsecond=0)
+                candle_minute = candle_bucket(tick_dt_parsed, timeframe)
                 candle_minute_ts = to_ist_iso(candle_minute)
 
                 if current_candle is None or current_candle['date'] != candle_minute:
@@ -622,7 +591,9 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
                     current_candle['volume'] += float(data.get('volume', 0))
                     candle_new = False
 
-                candles_for_eval = history + [current_candle]
+                candles_for_eval = history
+                if not candles_for_eval:
+                    continue
                 df = pd.DataFrame(candles_for_eval)
                 df.set_index('date', inplace=True)
 
@@ -630,37 +601,41 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
                 latest_sell = False
                 indicators = {}
 
-                try:
-                    buy_eval = evaluator.evaluate(buy_cond, df)
-                    sell_eval = evaluator.evaluate(sell_cond, df)
-                    latest_buy = bool(buy_eval['signal'].iloc[-1])
-                    latest_sell = bool(sell_eval['signal'].iloc[-1])
+                indicators = getattr(session, 'last_indicators', {})
+                if candle_new:
+                    try:
+                        buy_eval = evaluator.evaluate(buy_cond, df)
+                        sell_eval = evaluator.evaluate(sell_cond, df)
+                        latest_buy = candle_new and bool(buy_eval['signal'].iloc[-1])
+                        latest_sell = candle_new and bool(sell_eval['signal'].iloc[-1])
 
-                    def get_inds(conds):
-                        found = []
-                        try:
-                            for c in conds:
-                                for side in ['left', 'right']:
-                                    if isinstance(c.get(side), dict) and c[side].get('type') == 'indicator':
-                                        found.append((c[side].get('name'), int(c[side].get('period', 14))))
-                        except Exception:
-                            pass
-                        return found
-
-                    req_inds = set(get_inds(buy_cond) + get_inds(sell_cond) + visual_reqs)
-                    for name, period in req_inds:
-                        if len(df) > period:
-                            key = f"{name}_{period}"
+                        def get_inds(conds):
+                            found = []
                             try:
-                                indicators[key] = float(evaluator.registry.calculate(name, df, {"period": period}).iloc[-1])
-                            except Exception as e:
-                                print(f"[DEBUG] Error calculating {key}: {e}")
+                                for c in conds:
+                                    for side in ['left', 'right']:
+                                        if isinstance(c.get(side), dict) and c[side].get('type') == 'indicator':
+                                            found.append((c[side].get('name'), int(c[side].get('period', 14))))
+                            except Exception:
+                                pass
+                            return found
 
-                    buy_str = "YES" if latest_buy else "NO"
-                    sell_str = "YES" if latest_sell else "NO"
-                    print(f"[{datetime.now().strftime('%H:%M:%S')}] {symbol} LTP: {tick_price} | BUY: {buy_str} | SELL: {sell_str}")
-                except Exception as e:
-                    print(f"[DEBUG] Eval error: {e}")
+                        req_inds = set(get_inds(buy_cond) + get_inds(sell_cond) + visual_reqs)
+                        for name, period in req_inds:
+                            if len(df) > period:
+                                key = f"{name}_{period}"
+                                try:
+                                    indicators[key] = float(evaluator.registry.calculate(name, df, {"period": period}).iloc[-1])
+                                except Exception as e:
+                                    print(f"[DEBUG] Error calculating {key}: {e}")
+
+                        buy_str = "YES" if latest_buy else "NO"
+                        sell_str = "YES" if latest_sell else "NO"
+                        print(f"[{datetime.now().strftime('%H:%M:%S')}] {symbol} LTP: {tick_price} | BUY: {buy_str} | SELL: {sell_str}")
+                    except Exception as e:
+                        print(f"[DEBUG] Eval error: {e}")
+
+                    session.last_indicators = indicators
 
                 try:
                     trade_executed = None
@@ -676,10 +651,10 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
                             if tick_price <= session.buy_price * (1 - sl_pct):
                                 sl_triggered = True
 
-                    if sl_triggered and session.shares_held > 0:
+                    if (sl_triggered or latest_sell) and session.shares_held > 0:
                         trade_value = session.shares_held * tick_price
                         session.current_capital += trade_value
-                        trade_executed = {"side": "SELL", "price": tick_price, "qty": session.shares_held, "capital_remaining": session.current_capital, "isAlgo": True, "symbol": symbol, "reason": f"{'Trailing' if sl_type == 'trailing' else 'Fixed'} SL Hit"}
+                        trade_executed = {"side": "SELL", "price": tick_price, "qty": session.shares_held, "capital_remaining": session.current_capital, "isAlgo": True, "symbol": symbol, "reason": (f"{'Trailing' if sl_type == 'trailing' else 'Fixed'} SL Hit" if sl_triggered else "Strategy SELL Condition Met")}
                         session.shares_held = 0
                         session.buy_price = 0.0
                         session.highest_price = 0.0
@@ -697,7 +672,7 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
                             session.buy_price = tick_price
                             session.highest_price = tick_price
 
-                    elif tick_dt_parsed.hour == 15 and tick_dt_parsed.minute >= 15 and session.shares_held > 0:
+                    elif getattr(session, "product_type", "Delivery") == "Intraday" and tick_dt_parsed.hour == 15 and tick_dt_parsed.minute >= 15 and session.shares_held > 0:
                         trade_value = session.shares_held * tick_price
                         session.current_capital += trade_value
                         trade_executed = {"side": "SELL", "price": tick_price, "qty": session.shares_held, "capital_remaining": session.current_capital, "isAlgo": True, "symbol": symbol, "reason": "Intraday Square Off (15:15)"}
@@ -782,6 +757,11 @@ import json
 
 @router.websocket("/live")
 async def websocket_endpoint(websocket: WebSocket):
+    try:
+        principal = await session_identity(websocket)
+    except HTTPException:
+        await websocket.close(code=1008)
+        return
     await websocket.accept()
     client_ip = websocket.client.host if websocket.client else "Unknown"
     print(f"[FRONTEND] Client connected: {client_ip}")
@@ -798,7 +778,7 @@ async def websocket_endpoint(websocket: WebSocket):
                     symbols = data.get("symbols", [])
                     requested_inds = data.get("indicators", [])
                     strategy_name = data.get("strategyName")
-                    user_id = data.get("userId")
+                    user_id = principal
                     allocated_capital = data.get("allocatedCapital", 0)
                     data_mode = data.get("mode", "simulate")
                     # Explicit session ID sent from sidebar card (rejoin path)
@@ -812,12 +792,18 @@ async def websocket_endpoint(websocket: WebSocket):
                         # --- REJOIN PATH: explicit session_id from sidebar card ---
                         if explicit_session_id and explicit_session_id in active_sessions:
                             existing = active_sessions[explicit_session_id]
+                            if existing.user_id != principal:
+                                await websocket.send_text(json.dumps({"error":"Unauthorized session"}))
+                                continue
                             existing.active_websockets.add(websocket)
                             joined_sessions.add(explicit_session_id)
                             print(f"[FRONTEND] Rejoining session by ID: {explicit_session_id}")
                             await websocket.send_text(json.dumps({"type": "session_info", "session_id": explicit_session_id}))
                             await existing.replay_to(websocket)
                         else:
+                            if not __import__("math").isfinite(float(allocated_capital)) or float(allocated_capital) <= 0:
+                                await websocket.send_text(json.dumps({"error":"Positive session capital required"}))
+                                continue
                             # Build deterministic base + timestamp suffix so multiple
                             # same-stock/strategy deployments get unique IDs
                             base_id = f"{user_id}_{strategy_name}_{symbol}_{data_mode}"
@@ -835,7 +821,7 @@ async def websocket_endpoint(websocket: WebSocket):
                             
                 elif action == "stop":
                     explicit_stop_id = data.get("sessionId")
-                    if explicit_stop_id and explicit_stop_id in active_sessions:
+                    if explicit_stop_id and explicit_stop_id in active_sessions and active_sessions[explicit_stop_id].user_id == principal:
                         print(f"[FRONTEND] Stopping session {explicit_stop_id}")
                         session = active_sessions[explicit_stop_id]
                         if session.task:

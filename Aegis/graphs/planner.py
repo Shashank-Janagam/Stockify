@@ -3,10 +3,14 @@ from models.agent_state import AgentState
 from parsers.planner import generate_plan
 from models.schemas import Intent
 
-def planner(state: AgentState):
+def adaptive_planner(state: AgentState):
+    return planner(state, adaptive=True)
+
+
+def planner(state: AgentState, *, adaptive=False):
     intent_obj = state.get("intent", {})
     model = state.get("model")
-    plan_obj = generate_plan(Intent(**intent_obj), model=model)
+    plan_obj = generate_plan(Intent(**intent_obj), model=model, adaptive=adaptive)
     return {"plan": [t.model_dump() for t in plan_obj.tasks], "done_when": plan_obj.done_when}
 
 def route_after_planner(state: AgentState):

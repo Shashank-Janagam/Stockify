@@ -13,3 +13,6 @@ langgraph>=0.1.0
 googlesearch-python>=1.2.3
 duckduckgo-search>=5.0.0
 pymongo[srv]>=4.0.0
+sqlglot==27.29.0
+psycopg[binary]>=3.2,<4
+confluent-kafka>=2.6,<3

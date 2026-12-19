@@ -75,6 +75,10 @@ KNOWN_INDICES: Dict[str, Dict[str, str]] = {
     "BSESN":       {"key": "BSE_INDEX|SENSEX",         "name": "BSE Sensex",          "yf": "^BSESN"},
     "FINNIFTY":    {"key": "NSE_INDEX|Nifty Fin Service", "name": "Nifty Fin Service","yf": "^CNXFIN"},
     "NIFTY_FIN_SERVICE": {"key": "NSE_INDEX|Nifty Fin Service", "name": "Nifty Fin Service", "yf": "^CNXFIN"},
+    "^CNXIT":      {"key": "NSE_INDEX|Nifty IT",          "name": "Nifty IT",           "yf": "^CNXIT"},
+    "NIFTY IT":    {"key": "NSE_INDEX|Nifty IT",          "name": "Nifty IT",           "yf": "^CNXIT"},
+    "NIFTY_IT":    {"key": "NSE_INDEX|Nifty IT",          "name": "Nifty IT",           "yf": "^CNXIT"},
+    "NIFTYIT":     {"key": "NSE_INDEX|Nifty IT",          "name": "Nifty IT",           "yf": "^CNXIT"},
     "MIDCPNIFTY":  {"key": "NSE_INDEX|Nifty Midcap 100",  "name": "Nifty Midcap 100",  "yf": "NIFTY_MIDCAP_100.NS"},
 }
 
@@ -105,11 +109,13 @@ def load_subscriptions(file_path: str = SUBSCRIPTIONS_FILE):
                 continue
 
             clean_sym = symbol.strip().upper().replace(".NS", "").replace(".BO", "")
+            yf_alias = {"ZOMATO": "ETERNAL.NS", "ZOMOTO": "ETERNAL.NS", "TATAMOTORS": "TMPV.NS"}
+            yf_sym = yf_alias.get(clean_sym, f"{clean_sym}.NS" if not clean_sym.startswith("^") else clean_sym)
             meta = {
                 "key": key,
                 "symbol": clean_sym,
                 "name": name,
-                "yf": f"{clean_sym}.NS" if not clean_sym.startswith("^") else clean_sym,
+                "yf": yf_sym,
             }
             STOCK_MAP_BY_KEY[key] = meta
             STOCK_MAP_BY_SYM[clean_sym] = meta
@@ -165,7 +171,8 @@ def get_instrument_meta(query: str) -> Dict[str, str]:
 
     # 5. Fallback standard key
     key = f"NSE_EQ|{clean}"
-    yf_sym = clean if clean.startswith("^") else f"{clean}.NS"
+    yf_alias = {"ZOMATO": "ETERNAL.NS", "ZOMOTO": "ETERNAL.NS", "TATAMOTORS": "TMPV.NS"}
+    yf_sym = yf_alias.get(clean, clean if clean.startswith("^") else f"{clean}.NS")
     return {
         "key": key,
         "symbol": clean,
@@ -359,15 +366,21 @@ class UpstoxSimulationServer:
         log.info(f"Connecting to Redis at {REDIS_URL.split('@')[-1]}...")
         try:
             import redis.asyncio as aioredis
-            self.redis_client = aioredis.from_url(REDIS_URL, decode_responses=True)
+            self.redis_client = aioredis.from_url(
+                REDIS_URL,
+                decode_responses=True,
+                max_connections=2,
+                health_check_interval=30,
+                socket_keepalive=True,
+            )
             self.redis_pubsub = self.redis_client.pubsub(ignore_subscribe_messages=True)
             await self.redis_pubsub.subscribe(CONTROL_CHANNEL)
             log.info(f"Subscribed to Redis control channel: {CONTROL_CHANNEL}")
         except Exception as e:
             log.error(f"Failed to connect to Redis: {e}. Sim will continue via REST/WS.")
 
-        # Seed initial default stocks (NIFTY 50, RELIANCE, TCS, TATAMOTORS)
-        initial_seeds = ["RELIANCE", "TCS", "TATAMOTORS", "INFY", "HDFCBANK", "^NSEI"]
+        # Seed initial default stocks (NIFTY 50, RELIANCE, TCS, TMPV)
+        initial_seeds = ["RELIANCE", "TCS", "TMPV", "INFY", "HDFCBANK", "^NSEI"]
         for sym in initial_seeds:
             asyncio.create_task(self.subscribe_symbol(sym))
 
@@ -531,6 +544,46 @@ class UpstoxSimulationServer:
             for ws in dead_clients:
                 self.ws_clients.discard(ws)
 
+    async def _publish_ticks_batch(self, ticks: List[dict]):
+        """Broadcast a batch of ticks in a single Redis pipeline and to all WebSocket clients."""
+        if not ticks:
+            return
+
+        serialized = [(t, json.dumps(t)) for t in ticks]
+
+        # 1. Single batched Redis pipeline for all stocks (avoids N network round-trips)
+        if self.redis_client:
+            try:
+                pipeline = self.redis_client.pipeline()
+                for tick, tick_json in serialized:
+                    key = tick.get("instrument_key")
+                    sym = tick.get("symbol")
+                    if key:
+                        pipeline.publish(f"ticks:{key}", tick_json)
+                        pipeline.hset("ticks:latest", key, tick_json)
+                    if sym:
+                        pipeline.publish(f"ticks:{sym}", tick_json)
+                        pipeline.publish(f"ticks:{sym}.NS", tick_json)
+                        pipeline.hset("ticks:latest", sym, tick_json)
+                        pipeline.hset("ticks:latest", f"{sym}.NS", tick_json)
+                await pipeline.execute()
+            except Exception as e:
+                log.warning(f"Redis batch publish error: {e}")
+                if "max number of clients" in str(e).lower():
+                    await asyncio.sleep(3.0)
+
+        # 2. Direct WebSocket Clients
+        if self.ws_clients:
+            dead_clients = set()
+            for ws in list(self.ws_clients):
+                try:
+                    for _, tick_json in serialized:
+                        await ws.send_text(tick_json)
+                except Exception:
+                    dead_clients.add(ws)
+            for ws in dead_clients:
+                self.ws_clients.discard(ws)
+
     async def _tick_generator_loop(self):
         """Continuously pulses simulated ticks for all subscribed stocks."""
         log.info(f"Tick generator active (Interval: {self.tick_interval}s — {round(1.0/self.tick_interval, 1)} ticks/sec)...")
@@ -540,12 +593,15 @@ class UpstoxSimulationServer:
                 async with self._lock:
                     active_states = list(self.stocks.values())
 
+                batch_ticks = []
                 for state in active_states:
                     tick = state.next_tick()
                     self.latest_snapshots[state.symbol] = tick
                     self.latest_snapshots[state.key] = tick
                     self.latest_snapshots[f"{state.symbol}.NS"] = tick
-                    await self._publish_tick(tick)
+                    batch_ticks.append(tick)
+
+                await self._publish_ticks_batch(batch_ticks)
 
             except asyncio.CancelledError:
                 break
@@ -701,7 +757,7 @@ async def api_unsubscribe(body: SubscribePayload):
 
 
 @app.get("/api/snapshot/{identifier:path}")
-def get_snapshot(identifier: str):
+async def get_snapshot(identifier: str):
     """
     Fetch the latest cached snapshot for an instrument key or symbol.
     Called by Stockify-Backend and Monitor Service for instant 0ms rendering.
@@ -735,6 +791,41 @@ def get_snapshot(identifier: str):
         "volume": 50000,
         "timestamp": datetime.utcnow().isoformat() + "Z",
     }
+
+
+@app.get("/api/search")
+def search_instruments(q: str = ""):
+    """Search instruments from subscriptions.json and known indices by symbol or name."""
+    query = q.strip().upper()
+    if not query:
+        return {"results": []}
+
+    alias_map = {"TATAMOTORS": "TMPV", "TATA MOTORS": "TMPV", "ZOMATO": "ETERNAL", "ZOMOTO": "ETERNAL"}
+    for k, v in alias_map.items():
+        if k.startswith(query) or query in k:
+            query = v
+            break
+
+    results = []
+    seen = set()
+
+    for sym, meta in KNOWN_INDICES.items():
+        if sym in seen:
+            continue
+        if query in sym or query in meta["name"].upper():
+            seen.add(meta["key"])
+            results.append({"symbol": sym, "name": meta["name"], "key": meta["key"], "active": sym in sim_server.stocks})
+
+    for sym, meta in STOCK_MAP_BY_SYM.items():
+        if meta["key"] in seen:
+            continue
+        if query in sym or query in meta["name"].upper():
+            seen.add(meta["key"])
+            results.append({"symbol": sym, "name": meta["name"], "key": meta["key"], "active": sym in sim_server.stocks})
+            if len(results) >= 12:
+                break
+
+    return {"results": results[:12]}
 
 
 @app.get("/api/subscriptions")

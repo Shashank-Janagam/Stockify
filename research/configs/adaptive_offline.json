@@ -1,0 +1,34 @@
+{
+  "experiment_name": "adaptive_offline",
+  "description": "Offline four-arm routing check only",
+  "dataset_path": "datasets/benchmark_100.json",
+  "categories": [
+    "intent_recognition",
+    "market_data_retrieval",
+    "portfolio_analysis",
+    "financial_calculations",
+    "financial_research_rag",
+    "technical_indicator_analysis",
+    "strategy_backtesting",
+    "transaction_execution",
+    "complex_multi_step",
+    "error_ambiguity_safety"
+  ],
+  "max_tasks_per_category": 10,
+  "configurations": [
+    "baseline_a_standalone",
+    "baseline_b_single_agent",
+    "config_c_aegis",
+    "config_d_adaptive"
+  ],
+  "repetitions": 1,
+  "model": "gemini-3.5-flash-lite",
+  "temperature": 0.1,
+  "seed": 42,
+  "timeout_seconds": 30,
+  "concurrency": 1,
+  "rate_limit_rpm": 0,
+  "use_mock_llm": true,
+  "require_cost_authorization": true,
+  "output_dir": "results/adaptive_offline"
+}

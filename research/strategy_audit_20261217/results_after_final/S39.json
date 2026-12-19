@@ -1,0 +1,86 @@
+{
+  "case": {
+    "id": "S39",
+    "category": "ambiguity",
+    "prompt": "TCS: buy RSI14 less than the text 'cheap'.",
+    "expected": {
+      "name": "Fixture",
+      "tickers": [
+        "TCS.NS"
+      ],
+      "capital": 100000,
+      "timeframe": "1D",
+      "startDate": "2026-01-01",
+      "endDate": "2026-10-07",
+      "buyDsl": {
+        "operator": "AND",
+        "conditions": [
+          {
+            "indicator": "RSI",
+            "params": {
+              "period": 14
+            },
+            "comparison": "<",
+            "value": "cheap"
+          }
+        ]
+      },
+      "sellDsl": {
+        "operator": "AND",
+        "conditions": [
+          {
+            "indicator": "Close",
+            "params": {},
+            "comparison": ">",
+            "value": 108
+          }
+        ]
+      },
+      "stopLossType": "none",
+      "stopLossPct": 0
+    },
+    "expect_rejection": true
+  },
+  "expectation": {
+    "reject": true
+  },
+  "llm_calls": 0,
+  "provider_tokens": null,
+  "validation_error": {
+    "type": "ValueError",
+    "message": "Comparison needs a number or indicator"
+  },
+  "normalization_error": {
+    "type": "ValidationError",
+    "message": "3 validation errors for ComparisonCondition\nvalue.float\n  Input should be a valid number, unable to parse string as a number [type=float_parsing, input_value='cheap', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.12/v/float_parsing\nvalue.int\n  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='cheap', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.12/v/int_parsing\nvalue.function-after[validate_indicator(), IndicatorRef]\n  Input should be a valid dictionary or instance of IndicatorRef [type=model_type, input_value='cheap', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.12/v/model_type"
+  },
+  "normalized": {},
+  "signal_error": {
+    "type": "KeyError",
+    "message": "'buy'"
+  },
+  "backtest": {
+    "success": false,
+    "error": "3 validation errors for ComparisonCondition\nvalue.float\n  Input should be a valid number, unable to parse string as a number [type=float_parsing, input_value='cheap', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.12/v/float_parsing\nvalue.int\n  Input should be a valid integer, unable to parse string as an integer [type=int_parsing, input_value='cheap', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.12/v/int_parsing\nvalue.function-after[validate_indicator(), IndicatorRef]\n  Input should be a valid dictionary or instance of IndicatorRef [type=model_type, input_value='cheap', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.12/v/model_type",
+    "status": "invalid_or_insufficient_data"
+  },
+  "backtest_stdout": "",
+  "metrics": {
+    "id": "S39",
+    "category": "ambiguity",
+    "expect_rejection": true,
+    "generation_correctness": "not_measured",
+    "parameter_accuracy": "not_measured",
+    "provider_tokens": null,
+    "validator_accepts": false,
+    "validator_contract_pass": true,
+    "normalization_preserves_rules": true,
+    "signal_error": true,
+    "backtest_ms": 0.6044000037945807,
+    "backtest_success": false,
+    "backtest_contract_pass": true,
+    "offline_ms": 0.9371999913128093,
+    "prompt_content_tokens": 14,
+    "expected_spec_tokens": 114
+  }
+}

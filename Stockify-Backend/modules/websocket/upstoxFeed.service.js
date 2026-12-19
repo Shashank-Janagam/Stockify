@@ -28,7 +28,8 @@
 import Redis from "ioredis";
 import YahooFinance from "yahoo-finance2";
 import axios from "axios";
-import { updateMoverScore } from "../stocks/multiCurrentMovers.js";
+import { updateMoverScore, registerSeedCallback } from "../stocks/multiCurrentMovers.js";
+import { resolveToCleanSymbol, resolveCompanyName, isInstrumentKey, mapToYahooSymbol } from "../stocks/instrumentResolver.js";
 
 const yahooFinance = new YahooFinance({ suppressNotices: ["yahooSurvey"] });
 
@@ -73,7 +74,38 @@ class UpstoxFeedService {
     this.isPolling    = false;
     this.pollInterval = setInterval(() => this.fallbackPolling(), 5000);
 
+    registerSeedCallback((tick) => this.setTickFallback(tick.symbol, tick));
+
     this._init();
+  }
+
+  setTickFallback(symbol, tickData) {
+    if (!symbol || !tickData) return;
+    const clean = resolveToCleanSymbol(symbol);
+    if (!clean || isInstrumentKey(clean)) return;
+
+    const existing = this.latestTicks.get(clean);
+    if (!existing || existing.price == null) {
+      const displayName = resolveCompanyName(tickData.instrument_key || clean, tickData.name || clean);
+      const formatted = {
+        symbol: clean,
+        symbolNS: `${clean}.NS`,
+        name: displayName,
+        instrument_key: tickData.instrument_key || "",
+        price: tickData.price ?? tickData.ltp ?? null,
+        ltp: tickData.price ?? tickData.ltp ?? null,
+        prev_close: tickData.prev_close ?? null,
+        open: tickData.open ?? null,
+        high: tickData.high ?? null,
+        low: tickData.low ?? null,
+        close: tickData.close ?? tickData.price ?? null,
+        change: tickData.change ?? 0,
+        percent: tickData.percent ?? 0,
+        timestamp: tickData.timestamp || new Date().toISOString(),
+      };
+      this.latestTicks.set(clean, formatted);
+      this.latestTicks.set(`${clean}.NS`, formatted);
+    }
   }
 
   // ── Connection lifecycle ──────────────────────────────────────────────────
@@ -136,13 +168,25 @@ class UpstoxFeedService {
   _handleTick(message) {
     try {
       const parsed = JSON.parse(message);
-      const rawSymbol = parsed.symbol || "";
-      const cleanSymbol = rawSymbol.replace(/\.NS$/, "").toUpperCase();
+      const rawSymbol = parsed.symbol || parsed.instrument_key || "";
+      let cleanSymbol = resolveToCleanSymbol(rawSymbol);
+
+      // If still looks like an instrument key, try resolving via instrument_key
+      if (!cleanSymbol || isInstrumentKey(cleanSymbol)) {
+        if (parsed.instrument_key) {
+          cleanSymbol = resolveToCleanSymbol(parsed.instrument_key);
+        }
+      }
+      if (!cleanSymbol || isInstrumentKey(cleanSymbol)) {
+        return; // drop raw exchange internal keys
+      }
+
+      const displayName = resolveCompanyName(parsed.instrument_key || cleanSymbol, parsed.name || cleanSymbol);
 
       const tickData = {
         symbol:       cleanSymbol,
         symbolNS:     `${cleanSymbol}.NS`,
-        name:         parsed.name || cleanSymbol,
+        name:         displayName,
         instrument_key: parsed.instrument_key || "",
         price:        parsed.ltp ?? null,
         ltp:          parsed.ltp ?? null,
@@ -162,6 +206,9 @@ class UpstoxFeedService {
 
       this.latestTicks.set(cleanSymbol, tickData);
       this.latestTicks.set(`${cleanSymbol}.NS`, tickData);
+      if (parsed.instrument_key) {
+        this.latestTicks.set(parsed.instrument_key, tickData);
+      }
 
       // Alias index symbols so any lookup finds them
       const aliases = {
@@ -273,19 +320,26 @@ class UpstoxFeedService {
     // 1. Tell the feed service we want these
     await this._control({ action: "subscribe", serviceId: SERVICE_ID, symbols: cleanSymbols });
 
-    // 2. Resolve instrument keys, subscribe to Redis channels, and immediately fetch latest snapshot
-    for (const sym of cleanSymbols) {
-      const key = await this._resolveKey(sym);
-      if (key) {
-        const channel = `ticks:${key}`;
-        if (!this._subscribedChannels.has(channel)) {
-          await this._sub.subscribe(channel);
-          this._subscribedChannels.add(channel);
-        }
-        // Immediately fetch snapshot from Redis cache so UI doesn't wait for next live tick
-        this._fetchSnapshot(key).catch(() => {});
+    // 2. Resolve instrument keys in background batches so this function returns immediately
+    (async () => {
+      const BATCH_SIZE = 10;
+      for (let i = 0; i < cleanSymbols.length; i += BATCH_SIZE) {
+        const batch = cleanSymbols.slice(i, i + BATCH_SIZE);
+        await Promise.allSettled(
+          batch.map(async (sym) => {
+            const key = await this._resolveKey(sym);
+            if (key) {
+              const channel = `ticks:${key}`;
+              if (!this._subscribedChannels.has(channel)) {
+                this._subscribedChannels.add(channel);
+                await this._sub.subscribe(channel).catch(() => {});
+              }
+              this._fetchSnapshot(key).catch(() => {});
+            }
+          })
+        );
       }
-    }
+    })().catch(() => {});
   }
 
   /**
@@ -453,16 +507,7 @@ class UpstoxFeedService {
 
   async fetchYahooPrices(symbols) {
     try {
-      const queries = symbols.map((s) => {
-        const up = s.toUpperCase().replace(/\.NS$/, "").replace(/\.BO$/, "");
-        if (up === "NIFTY 50" || up === "NIFTY" || up === "^NSEI" || up === "NSE") return "^NSEI";
-        if (up === "SENSEX" || up === "^BSESN" || up === "BSESN") return "^BSESN";
-        if (up === "BANKNIFTY" || up === "NIFTY BANK" || up === "^NSEBANK") return "^NSEBANK";
-        if (up === "FINNIFTY" || up === "NIFTY_FIN_SERVICE") return "^CNXFIN";
-        if (up === "MIDCPNIFTY" || up === "NIFTY_MIDCAP_100") return "NIFTY_MIDCAP_100.NS";
-        if (s.startsWith("^")) return s;
-        return s.endsWith(".NS") || s.endsWith(".BO") ? s : `${s}.NS`;
-      });
+      const queries = symbols.map((s) => mapToYahooSymbol(s));
 
       let results = [];
       try {
@@ -496,6 +541,11 @@ class UpstoxFeedService {
         };
         this.latestTicks.set(cleanSymbol, tickData);
         this.latestTicks.set(`${cleanSymbol}.NS`, tickData);
+
+        // Update real-time movers leaderboard for equities
+        if (tickData.percent != null && !cleanSymbol.startsWith("^")) {
+          updateMoverScore(cleanSymbol, tickData.percent);
+        }
 
         // Alias index symbols
         const aliases = {

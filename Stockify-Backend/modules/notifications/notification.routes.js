@@ -6,15 +6,12 @@ import { db } from "../../db/sql.js";
 const router = express.Router();
 
 /**
- * Helper to enrich alert/notification payload with user contact details
- * from PostgreSQL `users` table if mobile or email is missing.
+ * Helper to enrich alert/notification payload with unified user contact details
+ * and global notification settings (notify_email, notify_whatsapp, notify_telegram)
+ * from PostgreSQL `users` table so trades and alerts share the same single setting.
  */
 async function enrichUserContact(payload) {
   try {
-    if (payload.mobile && payload.email) {
-      return payload;
-    }
-
     let userRow = null;
     const userId = payload.userId || payload.user_id;
 
@@ -22,8 +19,8 @@ async function enrichUserContact(payload) {
       const isNum = !isNaN(Number(userId));
       const userRes = await db.query(
         isNum
-          ? `SELECT id, name, email, "Mobile", telegram_chat_id FROM users WHERE id = $1`
-          : `SELECT id, name, email, "Mobile", telegram_chat_id FROM users WHERE uid = $1`,
+          ? `SELECT id, name, email, "Mobile", telegram_chat_id, notify_email, notify_whatsapp, notify_telegram FROM users WHERE id = $1`
+          : `SELECT id, name, email, "Mobile", telegram_chat_id, notify_email, notify_whatsapp, notify_telegram FROM users WHERE uid = $1`,
         [userId]
       );
       if (userRes.rows.length > 0) {
@@ -31,10 +28,20 @@ async function enrichUserContact(payload) {
       }
     }
 
+    if (!userRow && payload.email) {
+      const emailRes = await db.query(
+        `SELECT id, name, email, "Mobile", telegram_chat_id, notify_email, notify_whatsapp, notify_telegram FROM users WHERE email = $1 LIMIT 1`,
+        [payload.email]
+      );
+      if (emailRes.rows.length > 0) {
+        userRow = emailRes.rows[0];
+      }
+    }
+
     if (!userRow) {
       // Fallback: fetch the active user with a registered mobile or email
       const fallbackRes = await db.query(
-        `SELECT id, name, email, "Mobile", telegram_chat_id FROM users WHERE "Mobile" IS NOT NULL OR email IS NOT NULL ORDER BY id DESC LIMIT 1`
+        `SELECT id, name, email, "Mobile", telegram_chat_id, notify_email, notify_whatsapp, notify_telegram FROM users WHERE "Mobile" IS NOT NULL OR email IS NOT NULL ORDER BY id DESC LIMIT 1`
       );
       if (fallbackRes.rows.length > 0) {
         userRow = fallbackRes.rows[0];
@@ -42,14 +49,23 @@ async function enrichUserContact(payload) {
     }
 
     if (userRow) {
-      if (!payload.name) payload.name = userRow.name || "Trader";
-      if (!payload.email && userRow.email) payload.email = userRow.email;
-      if (!payload.mobile && userRow.Mobile) payload.mobile = userRow.Mobile;
-      if (!payload.whatsapp_number && userRow.Mobile) payload.whatsapp_number = userRow.Mobile;
-      if (!payload.telegram_chat_id && userRow.telegram_chat_id) payload.telegram_chat_id = userRow.telegram_chat_id;
+      payload.name = payload.name || userRow.name || "Trader";
+      if (userRow.email) payload.email = userRow.email;
+      if (userRow.Mobile) {
+        payload.mobile = userRow.Mobile;
+        payload.whatsapp_number = userRow.Mobile;
+      }
+      if (userRow.telegram_chat_id) {
+        payload.telegram_chat_id = userRow.telegram_chat_id;
+      }
+
+      // Enforce single unified notification settings from user's profile
+      payload.notify_email = userRow.notify_email !== false;
+      payload.notify_whatsapp = userRow.notify_whatsapp !== false;
+      payload.notify_telegram = userRow.notify_telegram !== false;
     }
   } catch (err) {
-    console.warn("[Notification Route] ⚠️ Failed to enrich user contact from DB:", err.message);
+    console.warn("[Notification Route] Failed to enrich user contact from DB:", err.message);
   }
   return payload;
 }

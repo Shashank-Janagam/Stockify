@@ -11,7 +11,7 @@ from agents.autonomousAgent import run_autonomous
 
 from execution.nodes import discard, execute, no_pending, propose
 from graphs.nodes import clarify, parse_intent, respond, respond_adaptive, route_intent
-from graphs.planner import evaluate, planner, route_after_eval, route_after_planner
+from graphs.planner import adaptive_planner, evaluate, planner, route_after_eval, route_after_planner
 from models.agent_state import AgentState
 
 SPECIALISTS = {
@@ -30,7 +30,7 @@ def build_graph(checkpointer=None, *, adaptive=False):
     g = StateGraph(AgentState)
     g.add_node("parse_intent", parse_intent)
     g.add_node("clarify", clarify)
-    g.add_node("planner", planner)
+    g.add_node("planner", adaptive_planner if adaptive else planner)
     g.add_node("evaluate", evaluate)
     g.add_node("respond", respond_adaptive if adaptive else respond)
     g.add_node("propose", propose)
@@ -44,7 +44,18 @@ def build_graph(checkpointer=None, *, adaptive=False):
         from graphs.adaptive_router import casual_reply, direct_read, route_entry
         g.add_node("direct_read", direct_read)
         g.add_node("casual_reply", casual_reply)
-        g.add_conditional_edges(START, route_entry, {"direct_read": "direct_read", "casual_reply": "casual_reply", "parse_intent": "parse_intent"})
+        from graphs.analytics import account_read, after_read
+        from execution.queued_orders import queued_order
+        from graphs.strategy_read import studio_read
+        g.add_node("studio_read", studio_read)
+        g.add_edge("studio_read", END)
+        g.add_node("queued_order", queued_order)
+        g.add_edge("queued_order", END)
+
+        g.add_node("account_read", account_read)
+        g.add_conditional_edges(START, route_entry, {n: n for n in (
+            "direct_read", "casual_reply", "parse_intent", "account_read", "queued_order", "studio_read")})
+        g.add_conditional_edges("account_read", after_read, {"done": END, "fallback": "parse_intent"})
         g.add_edge("direct_read", END)
         g.add_edge("casual_reply", END)
     else:

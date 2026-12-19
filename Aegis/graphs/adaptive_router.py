@@ -76,9 +76,18 @@ def casual_reply(state):
 
 
 def route_entry(state):
+    from execution.queued_orders import request
+    if request(state) is not None:
+        return "queued_order"
+    from graphs.strategy_read import strategy_request
+    if strategy_request(state):
+        return "studio_read"
     if casual_response(state) is not None:
         return "casual_reply"
-    return "direct_read" if choose_read(state) is not None else "parse_intent"
+    if choose_read(state) is not None:
+        return "direct_read"
+    from graphs.analytics import selection
+    return "account_read" if selection(state) else "parse_intent"
 
 def finite(value):
     if isinstance(value, bool) or not isinstance(value, (int, float)):

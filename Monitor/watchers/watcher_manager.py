@@ -15,6 +15,7 @@ import asyncio
 import logging
 import time
 from datetime import datetime
+from typing import Any
 
 from core.tick_subscriber import TickSubscriber
 from watchers.watcher      import Watcher
@@ -47,6 +48,7 @@ class WatcherManager:
     def __init__(self):
         self._watchers: dict[str, Watcher] = {}   # watcher_id → Watcher
         self._groups:   dict[str, dict]    = {}   # group_id → group dict
+        self._analysis_buffers: dict[str, Any] = {}  # symbol -> silent CandleBuffer for AEGIS analysis
         self._ticker   = TickSubscriber()
         self._ws_clients: set = set()   # connected WebSocket objects
 
@@ -75,6 +77,117 @@ class WatcherManager:
             if w.symbol == clean and w._last_tick_price is not None:
                 return float(w._last_tick_price)
         return None
+
+    async def analyze_symbols(self, symbols: list[str]) -> dict[str, dict]:
+        """Compute live technical indicators (RSI, EMA, SMA, MACD, Bollinger) via Monitor buffers without notifications."""
+        from core.candle_buffer import CandleBuffer
+        from core.signal_evaluator import (
+            calculate_rsi,
+            calculate_ema,
+            calculate_sma,
+            calculate_macd,
+            calculate_bollinger_bands,
+        )
+
+        results: dict[str, dict] = {}
+        for raw in symbols:
+            clean = str(raw or "").upper().replace(".NS", "").replace(".BO", "").strip()
+            if not clean:
+                continue
+
+            # 1. Reuse active watcher buffer if available
+            buf = None
+            for w in self._watchers.values():
+                if w.symbol == clean and getattr(w, "_buffer", None) is not None:
+                    buf = w._buffer
+                    break
+
+            # 2. Otherwise use/warm-up silent analysis buffer (no alerts/notifications)
+            if buf is None:
+                buf = self._analysis_buffers.get(clean)
+                if buf is None:
+                    buf = CandleBuffer(clean, interval_seconds=60, max_candles=120, warmup_candles=60)
+                    await buf.warm_up()
+                    self._analysis_buffers[clean] = buf
+                    await self._ticker.add_symbol(clean)
+
+            # Update buffer with latest known tick price if available
+            latest_p = self.get_latest_price(clean)
+            if not latest_p:
+                try:
+                    import os, json, urllib.request
+                    feed_url = os.getenv("FEED_API_URL", "http://127.0.0.1:4141")
+                    with urllib.request.urlopen(f"{feed_url}/api/snapshot/{clean}", timeout=1.2) as r:
+                        snap_d = json.loads(r.read().decode("utf-8"))
+                        latest_p = float(snap_d.get("ltp") or snap_d.get("price") or 0) or None
+                except Exception:
+                    pass
+            if latest_p and latest_p > 0:
+                buf.append_tick(latest_p, volume=10, ts=time.time())
+
+            df = buf.to_dataframe()
+            if df is None or df.empty or "close" not in df.columns:
+                continue
+
+            close = df["close"].astype(float)
+            ltp = float(close.iloc[-1])
+            prev = float(close.iloc[-2]) if len(close) > 1 else ltp
+            chg_pct = ((ltp - prev) / prev * 100.0) if prev else 0.0
+
+            rsi_series = calculate_rsi(close, 14)
+            ema9_series = calculate_ema(close, 9)
+            ema21_series = calculate_ema(close, 21)
+            sma50_series = calculate_sma(close, 50)
+            rsi_val = float(rsi_series.iloc[-1])
+            ema9_val = float(ema9_series.iloc[-1])
+            ema21_val = float(ema21_series.iloc[-1])
+            sma50_val = float(sma50_series.iloc[-1])
+            macd_df = calculate_macd(close)
+            macd_hist = float(macd_df["macd_hist"].iloc[-1])
+            bb_df = calculate_bollinger_bands(close, 20, 2.0)
+            bb_upper = float(bb_df["upper"].iloc[-1])
+            bb_lower = float(bb_df["lower"].iloc[-1])
+
+            tail_n = min(50, len(close))
+            series = []
+            for idx_i in range(len(close) - tail_n, len(close)):
+                ts_idx = df.index[idx_i]
+                t_label = ts_idx.strftime("%H:%M") if hasattr(ts_idx, "strftime") else str(idx_i)
+                series.append({
+                    "time": t_label,
+                    "close": round(float(close.iloc[idx_i]), 2),
+                    "ema9": round(float(ema9_series.iloc[idx_i]), 2),
+                    "ema21": round(float(ema21_series.iloc[idx_i]), 2),
+                    "rsi14": round(float(rsi_series.iloc[idx_i]), 2),
+                })
+
+            if rsi_val <= 32:
+                sig = "OVERSOLD"
+            elif rsi_val >= 72:
+                sig = "OVERBOUGHT"
+            elif ema9_val > ema21_val and macd_hist > 0:
+                sig = "BULLISH_CROSS"
+            elif ema9_val < ema21_val and macd_hist < 0:
+                sig = "BEARISH_CROSS"
+            else:
+                sig = "NEUTRAL"
+
+            results[clean] = {
+                "symbol": clean,
+                "price": round(ltp, 2),
+                "changePct": round(chg_pct, 2),
+                "rsi14": round(rsi_val, 2),
+                "ema9": round(ema9_val, 2),
+                "ema21": round(ema21_val, 2),
+                "sma50": round(sma50_val, 2),
+                "macdHist": round(macd_hist, 4),
+                "bbUpper": round(bb_upper, 2),
+                "bbLower": round(bb_lower, 2),
+                "signal": sig,
+                "source": "monitor",
+                "series": series,
+            }
+        return results
 
     # ── WebSocket client management ───────────────────────────────────────────
 
@@ -117,8 +230,12 @@ class WatcherManager:
     async def _on_tick(self, symbol: str, ltp: float, volume: float, ts: float):
         """
         Called by TickSubscriber for every live tick.
-        Routes it to ALL watchers watching this symbol.
+        Routes it to ALL watchers watching this symbol and updates silent analysis buffers.
         """
+        abuf = self._analysis_buffers.get(symbol.upper().replace(".NS", ""))
+        if abuf is not None and ltp > 0:
+            abuf.append_tick(ltp, volume=volume, ts=ts)
+
         # Multiple watchers can watch the same symbol with different strategies
         tasks = [
             w.on_tick(symbol, ltp, volume, ts)
@@ -143,10 +260,34 @@ class WatcherManager:
     ) -> str:
         """
         Create and register a new Watcher.
+        Deduplicates identical active watchers for the same (user_id, symbol, strategy)
+        so retries/fallbacks never create multiple alerts for one setting.
         Returns the watcher_id string.
         """
+        import json as _json
+
+        clean_sym = symbol.upper().replace(".NS", "").replace(".BO", "").strip()
+        req_uid = (actions or {}).get("user_id")
+        try:
+            req_strat_key = _json.dumps(strategy or {}, sort_keys=True)
+        except Exception:
+            req_strat_key = str(strategy)
+
+        for existing_id, w in self._watchers.items():
+            if w.symbol != clean_sym:
+                continue
+            existing_uid = (w.actions or {}).get("user_id")
+            if req_uid and existing_uid and req_uid != existing_uid:
+                continue
+            try:
+                existing_strat_key = _json.dumps(w.strategy or {}, sort_keys=True)
+            except Exception:
+                existing_strat_key = str(w.strategy)
+            if existing_strat_key == req_strat_key:
+                log.info(f"[WatcherManager] Reusing existing watcher {existing_id} for {clean_sym} (deduplicated)")
+                return existing_id
+
         # Build a stable, human-readable ID
-        clean_sym   = symbol.upper().replace(".NS", "")
         name_slug   = (watcher_name or "watch").lower().replace(" ", "_")
         watcher_id  = f"{clean_sym}_{name_slug}_{int(time.time())}"
 

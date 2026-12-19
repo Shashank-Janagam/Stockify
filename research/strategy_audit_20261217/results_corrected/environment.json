@@ -1,0 +1,13 @@
+{
+  "python": "3.13.1",
+  "packages": {
+    "numpy": "2.2.6",
+    "pandas": "2.3.3",
+    "pydantic": "2.12.5",
+    "matplotlib": "3.10.7",
+    "langchain-core": "1.6.3",
+    "firebase-admin": "7.1.0"
+  },
+  "mode": "offline",
+  "model_calls": 0
+}

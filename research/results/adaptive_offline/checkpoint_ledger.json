@@ -1,0 +1,7 @@
+{
+  "completed_trials": 400,
+  "total_llm_api_calls": 0,
+  "total_tokens": 45842,
+  "cumulative_cost_usd": 0.0599834,
+  "max_budget_usd": null
+}

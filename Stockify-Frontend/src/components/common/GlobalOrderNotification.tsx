@@ -15,6 +15,7 @@ export type OrderNotificationData = {
   orderType?: string;
   orderId?: string | number;
   isStoploss?: boolean;
+  pnl?: number;
 };
 
 export type AlertNotificationData = {
@@ -125,6 +126,7 @@ export default function GlobalOrderNotification() {
       orderType?: string;
       orderId?: string | number;
       isStoploss?: boolean;
+      pnl?: number;
     }) => {
       if (!data.symbol) return;
       const cleanSym = data.symbol.replace(/\.(NS|BO)$/i, "").trim().toUpperCase();
@@ -149,10 +151,34 @@ export default function GlobalOrderNotification() {
         orderType: data.orderType || "Market",
         orderId: data.orderId,
         isStoploss: data.isStoploss,
+        pnl: data.pnl != null ? Number(data.pnl) : undefined,
       };
 
       setNotifications((prev) => [newNotif, ...prev.slice(0, 2)]);
       playSuccessSound();
+
+      // If SELL notification arrived without pnl from WS/custom event, fetch latest order's realized_pnl
+      if (newNotif.side === "SELL" && newNotif.pnl == null) {
+        const host = import.meta.env.VITE_HOST_ADDRESS || "";
+        fetch(`${host}/api/holdings/orders?page=1&limit=5`, { credentials: "include" })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((resData) => {
+            const list = Array.isArray(resData) ? resData : resData?.orders || resData?.trades || [];
+            const match = list.find(
+              (o: any) =>
+                (data.orderId && String(o.id || o.order_id) === String(data.orderId)) ||
+                (String(o.side || "").toUpperCase() === "SELL" &&
+                  String(o.symbol || "").replace(/\.(NS|BO)$/i, "").toUpperCase() === cleanSym)
+            );
+            const resolvedPnl = match?.realized_pnl ?? match?.realizedPnl ?? match?.pnl;
+            if (resolvedPnl != null && !isNaN(Number(resolvedPnl))) {
+              setNotifications((prev) =>
+                prev.map((n) => (n.id === notifId ? { ...n, pnl: Number(resolvedPnl) } : n))
+              );
+            }
+          })
+          .catch(() => {});
+      }
 
       setTimeout(() => {
         removeNotification(notifId);
@@ -213,6 +239,7 @@ export default function GlobalOrderNotification() {
 
     if (lastMessage.type === "ORDER_EXECUTED") {
       if (lastMessage.status && lastMessage.status !== "EXECUTED") return;
+      if (lastMessage.category === "AEGIS_AGENT") return;
       const isStoploss = lastMessage.isStoploss === true || lastMessage.category === "STOPLOSS";
       const isAegis = lastMessage.category === "AEGIS";
 
@@ -232,6 +259,15 @@ export default function GlobalOrderNotification() {
         orderType: orderTypeDisplay,
         orderId: lastMessage.orderId,
         isStoploss,
+        pnl: lastMessage.pnl ?? lastMessage.realizedPnl ?? lastMessage.profit,
+      });
+    } else if (lastMessage.type === "ORDER_FAILED") {
+      triggerAlertNotification({
+        symbol: lastMessage.symbol || "ORDER",
+        stockName: lastMessage.stockName || lastMessage.symbol || "Order",
+        reason: lastMessage.message || lastMessage.error || "Order execution failed",
+        strategyName: "Order Rejected",
+        timestamp: new Date().toISOString(),
       });
     } else if (
       lastMessage.type === "ALERT_TRIGGERED" ||
@@ -317,6 +353,23 @@ export default function GlobalOrderNotification() {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
           });
+          const hasPnl = !isBuy && notif.pnl != null && !isNaN(Number(notif.pnl));
+          const pnlVal = hasPnl ? Number(notif.pnl) : 0;
+          const isPositivePnl = hasPnl && pnlVal >= 0;
+          const isNegativePnl = hasPnl && pnlVal < 0;
+
+          // Color theme: BUY = indigo; SELL = green if P&L >= 0, red if P&L < 0, slate while resolving
+          const statusColor = isBuy ? "#4f46e5" : isPositivePnl ? "#16a34a" : isNegativePnl ? "#dc2626" : "#475569";
+          const bannerBg = isBuy ? "#eef2ff" : isPositivePnl ? "#eafaf1" : isNegativePnl ? "#fef2f2" : "#f1f5f9";
+          const bannerStroke = isBuy ? "#4f46e5" : isPositivePnl ? "#10b981" : isNegativePnl ? "#ef4444" : "#64748b";
+          const bannerDivider = isBuy
+            ? "rgba(79, 70, 229, 0.25)"
+            : isPositivePnl
+            ? "rgba(16, 185, 129, 0.3)"
+            : isNegativePnl
+            ? "rgba(239, 68, 68, 0.3)"
+            : "rgba(100, 116, 139, 0.25)";
+          const bannerTextColor = isBuy ? "#3730a3" : isPositivePnl ? "#047857" : isNegativePnl ? "#b91c1c" : "#334155";
           const displayName =
             notif.stockName && notif.stockName !== notif.symbol
               ? notif.stockName
@@ -411,7 +464,7 @@ export default function GlobalOrderNotification() {
                           width: "18px",
                           height: "18px",
                           borderRadius: "50%",
-                          background: isBuy ? "#16a34a" : "#dc2626",
+                          background: statusColor,
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "center",
@@ -436,7 +489,7 @@ export default function GlobalOrderNotification() {
                         style={{
                           fontSize: "0.98rem",
                           fontWeight: 700,
-                          color: isBuy ? "#16a34a" : "#dc2626",
+                          color: statusColor,
                           letterSpacing: "-0.01em",
                         }}
                       >
@@ -601,11 +654,11 @@ export default function GlobalOrderNotification() {
                 </div>
               </div>
 
-              {/* Total Banner */}
+              {/* Total / P&L Banner */}
               <div
                 style={{
                   marginTop: "14px",
-                  background: isBuy ? "#eafaf1" : "#fef2f2",
+                  background: bannerBg,
                   borderRadius: "14px",
                   padding: "11px 16px",
                   display: "flex",
@@ -617,13 +670,13 @@ export default function GlobalOrderNotification() {
                   height="22"
                   viewBox="0 0 24 24"
                   fill="none"
-                  stroke={isBuy ? "#10b981" : "#ef4444"}
+                  stroke={bannerStroke}
                   strokeWidth="2.8"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   style={{ flexShrink: 0 }}
                 >
-                  {isBuy ? (
+                  {isBuy || isPositivePnl ? (
                     <>
                       <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
                       <polyline points="17 6 23 6 23 12" />
@@ -640,9 +693,7 @@ export default function GlobalOrderNotification() {
                   style={{
                     width: "1.5px",
                     height: "18px",
-                    background: isBuy
-                      ? "rgba(16, 185, 129, 0.3)"
-                      : "rgba(239, 68, 68, 0.3)",
+                    background: bannerDivider,
                     margin: "0 14px",
                   }}
                 />
@@ -651,11 +702,13 @@ export default function GlobalOrderNotification() {
                   style={{
                     fontSize: "1.18rem",
                     fontWeight: 800,
-                    color: isBuy ? "#047857" : "#b91c1c",
+                    color: bannerTextColor,
                     letterSpacing: "-0.02em",
                   }}
                 >
-                  Total: ₹{totalPriceVal}
+                  {!isBuy && hasPnl
+                    ? `P&L: ${isPositivePnl ? "+" : "-"}₹${Math.abs(pnlVal).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · Total: ₹${totalPriceVal}`
+                    : `Total: ₹${totalPriceVal}`}
                 </div>
               </div>
             </div>

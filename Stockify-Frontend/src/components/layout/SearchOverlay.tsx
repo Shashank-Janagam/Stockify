@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useContext } from "react";
 import { useNavigate } from "react-router-dom";
+import { History, TrendingUp, Search } from "lucide-react";
 import "../../Styles/SearchOverlay.css";
-import { useContext } from "react";
 import { AuthContext } from "../../auth/AuthProvider";
 
 interface SearchOverlayProps {
@@ -128,7 +128,12 @@ function getStockRoute(symbol: string, name: string) {
   return `/stocks/${symbol1}.NS/${slug}`;
 }
 
-import StockLogo from "../common/StockLogo";
+function toTitleCase(str: string) {
+  if (!str) return "";
+  return str
+    .toLowerCase()
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
 
 interface RecentStock {
   symbol: string;
@@ -417,7 +422,7 @@ const SearchOverlay = ({ isOpen, onClose, onSelectStock }: SearchOverlayProps) =
         {loading && query.trim().length > 0 && (
           <div className="search-section search-loading-state">
             <div className="search-spinner"></div>
-            <p className="section-title">Searching stocks...</p>
+            <span className="search-loading-text">Searching...</span>
           </div>
         )}
 
@@ -428,35 +433,14 @@ const SearchOverlay = ({ isOpen, onClose, onSelectStock }: SearchOverlayProps) =
               {results.map((stock, i) => (
                 <li
                   key={stock.symbol + i}
-                  className={`result-item ${i === activeIndex ? "active" : ""}`}
+                  className={`result-item result-item-minimal ${i === activeIndex ? "active" : ""}`}
                   onMouseEnter={() => setActiveIndex(i)}
                   onClick={() => updateSearch(stock)}
                 >
-                  <div className="stock-icon-wrapper">
-                    <StockLogo symbol={stock.symbol} name={stock.name} />
-                  </div>
-                  
-                  <div className="stock-info-main">
-                    <div className="stock-name-row">
-                      <span className="stock-name">
-                        <HighlightMatch text={stock.name} query={query} />
-                      </span>
-                      {stock.category && (
-                        <span className={`stock-tag-pill tag-${stock.category.toLowerCase().replace(/[^a-z]/g, "")}`}>
-                          {stock.category}
-                        </span>
-                      )}
-                    </div>
-                    
-                    <div className="stock-meta-row">
-                      <span className="stock-symbol-text">
-                        <HighlightMatch text={stock.symbol} query={query} />
-                      </span>
-                      <span className="stock-exchange-badge">NSE</span>
-                    </div>
-                  </div>
-
-                  <span className="trend-arrow">↗</span>
+                  <Search size={15} className="result-minimal-icon" />
+                  <span className="stock-name-minimal">
+                    <HighlightMatch text={toTitleCase(stock.name)} query={query} />
+                  </span>
                 </li>
               ))}
             </ul>
@@ -477,74 +461,35 @@ const SearchOverlay = ({ isOpen, onClose, onSelectStock }: SearchOverlayProps) =
             {/* RECENTLY VIEWED (If in 'All' category) */}
             {selectedCategory === "All" && recent.length > 0 && (
               <div className="search-section">
-                <p className="section-title">Recently Viewed</p>
                 <ul className="result-list">
-                  {recent.map((stock) => (
+                  {recent.slice(0, 5).map((stock) => (
                     <li
                       key={stock.symbol}
-                      className="result-item"
+                      className="result-item result-item-minimal"
                       onClick={() => updateSearch(stock)}
                     >
-                      <div className="stock-icon-wrapper">
-                        <StockLogo symbol={stock.symbol} name={stock.name} />
-                      </div>
-                      
-                      <div className="stock-info-main">
-                        <div className="stock-name">{stock.name}</div>
-                        <div className="stock-meta-row">
-                          <span className="stock-symbol-text">{stock.symbol}</span>
-                          <span className="stock-exchange-badge">NSE</span>
-                        </div>
-                      </div>
-
-                      <span className="trend-arrow">↗</span>
+                      <History size={16} className="result-minimal-icon" />
+                      <span className="stock-name-minimal">{stock.name}</span>
                     </li>
                   ))}
                 </ul>
               </div>
             )}
 
-            {/* CURATED POPULAR / FAMOUS ITEMS FOR SELECTED CATEGORY */}
+            {/* CURATED POPULAR / TRENDING ITEMS FOR SELECTED CATEGORY */}
             <div className="search-section">
-              <p className="section-title">
-                {selectedCategory === "Stocks" && "🔥 Famous Bluechips & Growth Stocks"}
-                {selectedCategory === "ETF" && "⚡ Top Liquid Indian ETFs"}
-                {selectedCategory === "MTF" && "🚀 Popular Margin Trading (MTF) Stocks"}
-                {selectedCategory === "Mutual Funds" && "💎 Top Direct Mutual Funds"}
-                {selectedCategory === "Indices" && "📊 Major Benchmark Indices"}
-                {selectedCategory === "F&O" && "📈 Most Active F&O Derivatives"}
-                {selectedCategory === "All" && "🔥 Trending & Market Leaders"}
+              <p className="section-title-minimal">
+                {selectedCategory === "All" ? "Trending Searches" : `Trending in ${selectedCategory}`}
               </p>
               <ul className="result-list">
                 {(FAMOUS_PRESETS[selectedCategory] || FAMOUS_PRESETS["All"]).map((stock, idx) => (
                   <li
                     key={stock.symbol + idx}
-                    className="result-item"
+                    className="result-item result-item-minimal"
                     onClick={() => updateSearch(stock)}
                   >
-                    <div className="stock-icon-wrapper">
-                      <StockLogo symbol={stock.symbol} name={stock.name} />
-                    </div>
-                    
-                    <div className="stock-info-main">
-                      <div className="stock-name-row">
-                        <span className="stock-name">{stock.name}</span>
-                        {stock.category && (
-                          <span className={`stock-tag-pill tag-${stock.category.toLowerCase().replace(/[^a-z]/g, "")}`}>
-                            {stock.category}
-                          </span>
-                        )}
-                      </div>
-                      
-                      <div className="stock-meta-row">
-                        <span className="stock-symbol-text">{stock.symbol}</span>
-                        <span className="stock-exchange-badge">
-                          {stock.symbol.startsWith("^") ? "INDEX" : "NSE"}
-                        </span>
-                      </div>
-                    </div>
-
-                    <span className="trend-arrow">↗</span>
+                    <TrendingUp size={16} className="result-minimal-icon" />
+                    <span className="stock-name-minimal">{stock.name}</span>
                   </li>
                 ))}
               </ul>

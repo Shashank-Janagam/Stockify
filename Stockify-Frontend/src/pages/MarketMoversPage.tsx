@@ -13,9 +13,8 @@ import { useWebSocket } from "../context/WebSocketContext";
 import { useExploreSSE } from "../context/ExploreSSEContext";
 import OrderPanel from "../components/stocks/OrderPanel";
 import StockLogo from "../components/common/StockLogo";
-import QuickWatchModal from "../components/stocks/QuickWatchModal";
-import BulkWatchModal from "../components/stocks/BulkWatchModal";
-import { ShieldCheck } from "lucide-react";
+import { Bell, Loader2 } from "lucide-react";
+import { createAegisAlert } from "../utils/alertIntentParser";
 import "../Styles/marketMovers.css";
 
 /* ─── Helpers ─── */
@@ -33,26 +32,6 @@ function getStockRoute(symbol: string, name: string) {
   return `/stocks/${s}.NS/${slug}`;
 }
 
-function MiniSparkline({ isPositive, symbol }: { isPositive: boolean; symbol: string }) {
-  let hash = 0;
-  for (let i = 0; i < symbol.length; i++) hash = (hash << 5) - hash + symbol.charCodeAt(i);
-  const h = Math.abs(hash);
-  const color = isPositive ? "#00d09c" : "#eb5b59";
-
-  const d = isPositive
-    ? `M 4 ${14 - (h % 3)} Q 18 ${16 - (h % 2)}, 30 ${10 - (h % 3)} T 48 ${8 - (h % 2)} T 66 ${4 + (h % 2)}`
-    : `M 4 ${4 + (h % 3)} Q 18 ${6 + (h % 2)}, 30 ${10 + (h % 3)} T 48 ${12 + (h % 2)} T 66 ${14 - (h % 2)}`;
-
-  return (
-    <div className="mm-sparkline-container">
-      <svg width="70" height="18" viewBox="0 0 70 18" fill="none" className="mm-sparkline-svg">
-        <path d={d} stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      <div className="mm-sparkline-baseline" />
-    </div>
-  );
-}
-
 const DEFAULT_GAINERS: StockItem[] = [
   { symbol: "TCS", name: "Tata Consultancy Services", price: 2479.60, change: 103.40, percent: 4.35 },
   { symbol: "TECHM", name: "Tech Mahindra", price: 1797.40, change: 51.20, percent: 2.93 },
@@ -61,6 +40,16 @@ const DEFAULT_GAINERS: StockItem[] = [
   { symbol: "INFY", name: "Infosys", price: 1113.20, change: 15.20, percent: 1.38 },
   { symbol: "WIPRO", name: "Wipro", price: 188.30, change: 2.60, percent: 1.40 },
   { symbol: "TORNTPHARM", name: "Torrent Pharmaceuticals", price: 4773.50, change: 84.00, percent: 1.79 },
+];
+
+const DEFAULT_LOSERS: StockItem[] = [
+  { symbol: "TMPV", name: "Tata Motors Passenger Vehicles", price: 780.20, change: -24.50, percent: -3.04 },
+  { symbol: "ADANIENT", name: "Adani Enterprises", price: 2410.00, change: -65.20, percent: -2.63 },
+  { symbol: "HINDALCO", name: "Hindalco Industries", price: 615.40, change: -14.10, percent: -2.24 },
+  { symbol: "AXISBANK", name: "Axis Bank", price: 1145.80, change: -21.30, percent: -1.83 },
+  { symbol: "ONGC", name: "Oil & Natural Gas Corp", price: 248.50, change: -4.20, percent: -1.66 },
+  { symbol: "JSWSTEEL", name: "JSW Steel", price: 932.10, change: -13.70, percent: -1.45 },
+  { symbol: "MARUTI", name: "Maruti Suzuki", price: 11850.00, change: -152.00, percent: -1.27 },
 ];
 
 function formatVolume(symbol: string) {
@@ -107,11 +96,66 @@ export default function MarketMoversPage({ onLoginClick }: { onLoginClick: () =>
 
   /* ── Selected stock (right panel) ── */
   const [selected, setSelected] = useState<StockItem | null>(null);
-  const [watchModalStock, setWatchModalStock] = useState<StockItem | null>(null);
 
   /* ── Multi-select for bulk monitoring ── */
   const [selectedSymbols, setSelectedSymbols] = useState<string[]>([]);
-  const [showBulkModal, setShowBulkModal] = useState(false);
+
+  /* ── Alert input state (inline above OrderPanel on selection) ── */
+  const [alertPrompt, setAlertPrompt] = useState("");
+  const [alertSubmitting, setAlertSubmitting] = useState(false);
+  const [alertFeedback, setAlertFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
+
+  const handleCreateAlert = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const text = alertPrompt.trim();
+    if (!text) {
+      setAlertFeedback({ type: "error", text: "Please enter your alert prompt." });
+      return;
+    }
+
+    const targetSymbols = selectedSymbols.length > 0
+      ? selectedSymbols
+      : selected ? [selected.symbol.replace(/\.NS$/, "").toUpperCase()] : [];
+
+    if (targetSymbols.length === 0) {
+      setAlertFeedback({ type: "error", text: "Please select a stock first." });
+      return;
+    }
+
+    setAlertSubmitting(true);
+    setAlertFeedback(null);
+
+    try {
+      // Connect alert prompt directly with Aegis Sentinel and default LLM
+      const result = await createAegisAlert({
+        prompt: text,
+        symbol: targetSymbols[0],
+        symbols: targetSymbols,
+        currentPrice: livePrice || selected?.price || 1000,
+      });
+
+      if (result.success) {
+        setAlertFeedback({
+          type: "success",
+          text: result.message || `Aegis Sentinel alert active for ${targetSymbols.length} stock(s)!`,
+        });
+        setAlertPrompt("");
+        setTimeout(() => {
+          setAlertFeedback(null);
+          setSelectedSymbols([]);
+        }, 1200);
+      } else {
+        throw new Error(result.message || "Failed to set alert");
+      }
+    } catch (err: any) {
+      setAlertFeedback({
+        type: "error",
+        text: err?.message || "Failed to configure alert. Please try again.",
+      });
+    } finally {
+      setAlertSubmitting(false);
+    }
+  };
 
   /* ── Live price of selected stock (via STOCK_LIVE WebSocket) ── */
   const [livePrice, setLivePrice] = useState<number | null>(null);
@@ -273,8 +317,8 @@ export default function MarketMoversPage({ onLoginClick }: { onLoginClick: () =>
       : tab === "gainers"
       ? (exploreData?.movers?.length ? exploreData.movers : DEFAULT_GAINERS)
       : tab === "losers"
-      ? (exploreData?.losers?.length ? exploreData.losers : [])
-      : (exploreData?.mostTraded?.length ? exploreData.mostTraded : []);
+      ? (exploreData?.losers?.length ? exploreData.losers : DEFAULT_LOSERS)
+      : (exploreData?.mostTraded?.length ? exploreData.mostTraded : DEFAULT_GAINERS);
 
   /* ── Helpers ── */
   const getHoldingForSymbol = (symbol: string) => {
@@ -340,10 +384,6 @@ export default function MarketMoversPage({ onLoginClick }: { onLoginClick: () =>
             </button>
           ))}
         </div>
-        <div className="mm-universe-pill">
-          <span>NIFTY 100</span>
-          <span className="mm-pill-chevron">∨</span>
-        </div>
       </div>
 
       {/* ── Split Layout (Table on left, Order panel sticky on right when selected) ── */}
@@ -359,7 +399,11 @@ export default function MarketMoversPage({ onLoginClick }: { onLoginClick: () =>
                     checked={currentList.length > 0 && selectedSymbols.length === currentList.length}
                     onChange={(e) => {
                       if (e.target.checked) {
-                        setSelectedSymbols(currentList.map((s: StockItem) => s.symbol.replace(/\.NS$/, "").toUpperCase()));
+                        const allSyms = currentList.map((s: StockItem) => s.symbol.replace(/\.NS$/, "").toUpperCase());
+                        setSelectedSymbols(allSyms);
+                        if (!selected && currentList.length > 0) {
+                          handleSelect(currentList[0]);
+                        }
                       } else {
                         setSelectedSymbols([]);
                       }
@@ -369,7 +413,6 @@ export default function MarketMoversPage({ onLoginClick }: { onLoginClick: () =>
                   />
                 </th>
                 <th className="mm-th-company">Company</th>
-                <th className="mm-th-trend"></th>
                 <th className="mm-th-price">Market Price (1D)</th>
                 <th className="mm-th-vol">Volume</th>
               </tr>
@@ -377,7 +420,7 @@ export default function MarketMoversPage({ onLoginClick }: { onLoginClick: () =>
             <tbody>
               {currentList.length === 0 ? (
                 <tr>
-                  <td colSpan={5} style={{ textAlign: "center", padding: "48px", color: "#94a3b8" }}>
+                  <td colSpan={4} style={{ textAlign: "center", padding: "48px", color: "#94a3b8" }}>
                     <div style={{ fontSize: 32, marginBottom: 8 }}>⏳</div>
                     Loading live data…
                   </td>
@@ -401,9 +444,13 @@ export default function MarketMoversPage({ onLoginClick }: { onLoginClick: () =>
                           type="checkbox"
                           checked={isChecked}
                           onChange={() => {
-                            setSelectedSymbols((prev) =>
-                              prev.includes(cleanSym) ? prev.filter((s) => s !== cleanSym) : [...prev, cleanSym]
-                            );
+                            setSelectedSymbols((prev) => {
+                              const next = prev.includes(cleanSym) ? prev.filter((s) => s !== cleanSym) : [...prev, cleanSym];
+                              if (next.length > 0 && !selected) {
+                                handleSelect(stock);
+                              }
+                              return next;
+                            });
                           }}
                           style={{ accentColor: "#16a34a", cursor: "pointer", width: "16px", height: "16px" }}
                         />
@@ -419,15 +466,17 @@ export default function MarketMoversPage({ onLoginClick }: { onLoginClick: () =>
                             fallbackToAvatar={true}
                             avatarClassName="mm-co-avatar"
                           />
-                          <span className="mm-co-name">
+                          <span
+                            className="mm-co-name mm-co-name--link"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(getStockRoute(stock.symbol, stock.name));
+                            }}
+                            title={`Go to ${stock.name || stock.symbol} stock details`}
+                          >
                             {toTitleCase(stock.name || stock.symbol.replace(/\.NS$/, ""))}
                           </span>
                         </div>
-                      </td>
-
-                      {/* Mini Trend */}
-                      <td className="mm-td-trend">
-                        <MiniSparkline isPositive={isPositive} symbol={stock.symbol} />
                       </td>
 
                       {/* Market Price (1D) */}
@@ -455,148 +504,89 @@ export default function MarketMoversPage({ onLoginClick }: { onLoginClick: () =>
         {/* ── ORDER PANEL (Slides in when a stock is selected) ── */}
         {selected && (
           <div className="mm-order-panel-wrap">
-            <div className="mm-order-container">
-              {/* Compact quick bar above OrderPanel */}
-              <div className="mm-panel-quick-bar">
-                <div className="mm-panel-stock-identity">
-                  <StockLogo
-                    symbol={selected.symbol}
-                    name={selected.name}
-                    className="mm-panel-logo"
-                    fallbackToAvatar={true}
-                    avatarClassName="mm-panel-avatar"
-                  />
-                  <div className="mm-panel-stock-meta">
-                    <span className="mm-panel-sym">{selected.symbol.replace(/\.NS$/, "")}</span>
-                    <span className="mm-panel-exch">NSE</span>
+            {/* Smooth shifting Prompt Box — shown only on selection of stocks */}
+            {selectedSymbols.length > 0 && (
+              <div className="mm-inline-alert-container">
+                <div className="mm-inline-alert-card">
+                  <div className="mm-inline-alert-header">
+                    <div className="mm-inline-alert-title">
+                      <Bell size={14} />
+                      <span>Set Alert</span>
+                    </div>
+                    <button
+                      type="button"
+                      className="mm-inline-alert-close"
+                      onClick={() => setSelectedSymbols([])}
+                      title="Clear selection & close"
+                    >
+                      ✕
+                    </button>
                   </div>
-                </div>
-                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                  <button
-                    className="mm-panel-watch-btn"
-                    onClick={() => setWatchModalStock(selected)}
-                    title="Set smart price alert & monitor stock"
-                  >
-                    🔔 Watch
-                  </button>
-                  <button
-                    className="mm-panel-chart-btn"
-                    onClick={() => navigate(getStockRoute(selected.symbol, selected.name))}
-                    title="Open full interactive chart"
-                  >
-                    Full Chart ↗
-                  </button>
-                  <button
-                    className="mm-panel-close-btn"
-                    onClick={() => setSelected(null)}
-                    title="Close order panel"
-                  >
-                    ✕
-                  </button>
+
+                  <form onSubmit={handleCreateAlert} className="mm-inline-alert-form">
+                    <textarea
+                      rows={2}
+                      value={alertPrompt}
+                      onChange={(e) => setAlertPrompt(e.target.value)}
+                      placeholder="e.g. Alert me if price drops by 5% or rises above ₹2,500"
+                      className="mm-inline-alert-textarea"
+                      autoFocus
+                      disabled={alertSubmitting}
+                    />
+
+                    {alertFeedback && (
+                      <div className={`mm-inline-alert-feedback ${alertFeedback.type}`}>
+                        {alertFeedback.text}
+                      </div>
+                    )}
+
+                    <div className="mm-inline-alert-actions">
+                      <button
+                        type="button"
+                        className="mm-inline-alert-btn-cancel"
+                        onClick={() => setSelectedSymbols([])}
+                        disabled={alertSubmitting}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="submit"
+                        className="mm-inline-alert-btn-submit"
+                        disabled={alertSubmitting || !alertPrompt.trim()}
+                      >
+                        {alertSubmitting ? (
+                          <>
+                            <Loader2 size={13} className="mm-spinner" /> Setting…
+                          </>
+                        ) : (
+                          "Set Alert"
+                        )}
+                      </button>
+                    </div>
+                  </form>
                 </div>
               </div>
+            )}
 
-              {/* The reused OrderPanel component */}
-              <OrderPanel
-                key={selected.symbol}
-                symbol={selected.symbol.replace(/\.NS$/, "")}
-                companyName={toTitleCase(selected.name || selected.symbol.replace(/\.NS$/, ""))}
-                price={Number(selectedPrice) || 0}
-                changePercent={Number(selectedPercent) || 0}
-                fullExchangeName="NSE"
-                onLoginClick={onLoginClick}
-                rerefresh={() => setRefresh(r => r + 1)}
-                trades={holdingInfo.trades}
-                availableQty={holdingInfo.availableQty}
-                intradayQty={holdingInfo.intradayQty}
-                deliveryQty={holdingInfo.deliveryQty}
-                refresh={refresh}
-              />
-            </div>
+            {/* Standard full-sized OrderPanel */}
+            <OrderPanel
+              key={selected.symbol}
+              symbol={selected.symbol.replace(/\.NS$/, "")}
+              companyName={toTitleCase(selected.name || selected.symbol.replace(/\.NS$/, ""))}
+              price={Number(selectedPrice) || 0}
+              changePercent={Number(selectedPercent) || 0}
+              fullExchangeName="NSE"
+              onLoginClick={onLoginClick}
+              rerefresh={() => setRefresh(r => r + 1)}
+              trades={holdingInfo.trades}
+              availableQty={holdingInfo.availableQty}
+              intradayQty={holdingInfo.intradayQty}
+              deliveryQty={holdingInfo.deliveryQty}
+              refresh={refresh}
+            />
           </div>
         )}
       </div>
-
-      {/* ── Multi-Select Floating Action Bar ── */}
-      {selectedSymbols.length > 0 && (
-        <div className="pb-multiselect-bar">
-          <span style={{ fontWeight: 700, fontSize: "0.92rem", display: "flex", alignItems: "center", gap: "6px" }}>
-            <span
-              style={{
-                background: "#16a34a",
-                borderRadius: "50%",
-                width: "20px",
-                height: "20px",
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontSize: "0.75rem",
-              }}
-            >
-              {selectedSymbols.length}
-            </span>
-            selected
-          </span>
-
-          <button
-            type="button"
-            onClick={() => setShowBulkModal(true)}
-            style={{
-              background: "#16a34a",
-              color: "#ffffff",
-              border: "none",
-              borderRadius: "100px",
-              padding: "7px 18px",
-              fontWeight: 800,
-              fontSize: "0.86rem",
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              gap: "7px",
-              boxShadow: "0 4px 12px rgba(22, 163, 74, 0.3)",
-            }}
-          >
-            <ShieldCheck size={16} /> Set Alert
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSelectedSymbols([])}
-            style={{
-              background: "transparent",
-              color: "#94a3b8",
-              border: "none",
-              fontSize: "0.85rem",
-              cursor: "pointer",
-              fontWeight: 600,
-            }}
-          >
-            ✕ Clear
-          </button>
-        </div>
-      )}
-
-      {/* Bulk Monitoring Modal */}
-      <BulkWatchModal
-        isOpen={showBulkModal}
-        initialSymbols={selectedSymbols}
-        onClose={() => {
-          setShowBulkModal(false);
-          setSelectedSymbols([]);
-        }}
-      />
-
-      {watchModalStock && (
-        <QuickWatchModal
-          isOpen={Boolean(watchModalStock)}
-          onClose={() => setWatchModalStock(null)}
-          symbol={watchModalStock.symbol}
-          companyName={watchModalStock.name || watchModalStock.symbol}
-          price={livePrice ?? watchModalStock.price}
-          change={liveChange ?? watchModalStock.change}
-          percent={livePercent ?? watchModalStock.percent}
-        />
-      )}
     </div>
   );
 }

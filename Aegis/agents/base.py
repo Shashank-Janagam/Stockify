@@ -71,6 +71,11 @@ def make_specialist_node(agent_name, tools, system_prompt, llm, use_history=Fals
         custom_inst = str(prefs.get("customInstructions") or "").strip()
 
         text = f"{system_prompt}\n\n## Current task\n{goal}"
+        if state.get("intent"):
+            text += ("\n\nResolved user request (preserve its explicit parameters and scope):\n"
+                     + json.dumps(state["intent"], default=str, separators=(",", ":"))
+                     + "\nIf the task conflicts with the user's explicit request, follow the request. "
+                     "Do not infer permission for additional operations.")
         text += (
             f"\n\n## User Preferences\n"
             f"- Working Mode: {'AUTONOMOUS (execute actions directly when requested)' if exec_mode == 'autonomous' else 'ASK BEFORE TRADING (use prepare_order_panel / ask confirmation before executing trades)'}\n"
@@ -83,7 +88,25 @@ def make_specialist_node(agent_name, tools, system_prompt, llm, use_history=Fals
                      + json.dumps(dep, default=str)[:DEP_CHAR_LIMIT])
         system = SystemMessage(text)
 
-        bound = [bind_user(t, state["user_id"]) for t in tools]
+        available_tools = tools
+        if agent_name == "strategy":
+            from graphs.strategy_read import draft_request, backtest_requested
+            latest = next((m.content for m in reversed(state.get("messages") or [])
+                           if isinstance(m, HumanMessage)), "")
+            latest = latest if isinstance(latest, str) else ""
+            if draft_request(latest):
+                from tools.strategy_tools import prepare_strategy_draft
+                raw = prepare_strategy_draft.invoke({"description": latest}, config={
+                    "configurable": {"uid": str(state.get("user_id") or ""), "model": state.get("model")}
+                })
+                result = Result(task_id=task_id, agent=agent_name, ok=True,
+                                data={"prepare_strategy_draft": raw})
+                return {"results": {task_id: result.model_dump()}}
+            if not backtest_requested(latest):
+                available_tools = [t for t in tools if t.name not in (
+                    "run_adhoc_backtest", "submit_strategy_for_backtest", "backtest_and_refine")]
+
+        bound = [bind_user(t, state["user_id"]) for t in available_tools]
         from models.llm_factory import get_llm
         active_llm = get_llm(temperature=0.1, model=state.get("model")) if state.get("model") else llm
         agent = create_react_agent(
@@ -93,11 +116,13 @@ def make_specialist_node(agent_name, tools, system_prompt, llm, use_history=Fals
 
         data, sources, errors, reply = {}, [], [], ""
         config = {"recursion_limit": RECURSION_LIMIT, "configurable": {"uid": str(state.get("user_id") or "")}}
+        wants_backtest = False
 
         # ── Fast-path deterministic execution for saved PaperBull strategies ──
         # When the user asks to backtest a saved strategy (e.g. "backtest Bank and IT strategy"),
         # bypass the ReAct LLM so it cannot substitute its own tickers/parameters.
         if agent_name == "strategy":
+            config["configurable"]["model"] = state.get("model")
             try:
                 from tools.strategy_tools import (
                     find_matching_saved_strategy_name,
@@ -111,13 +136,17 @@ def make_specialist_node(agent_name, tools, system_prompt, llm, use_history=Fals
                 combined_text = f"{last_user_msg} {goal}".lower()
                 is_refine = any(kw in combined_text for kw in ("refine", "optimize", "optimise", "improve", "until profitable"))
                 is_draft = any(kw in combined_text for kw in ("create ", "build ", "design ", "draft ", "edit ", "modify ", "make a strategy")) and "backtest" not in combined_text
-                matched_name = (
-                    find_matching_saved_strategy_name(config, last_user_msg)
-                    or find_matching_saved_strategy_name(config, goal)
-                )
-                if matched_name and not is_refine and not is_draft:
+                wants_backtest = backtest_requested(last_user_msg) and not draft_request(last_user_msg)
+                matched_name = find_matching_saved_strategy_name(config, combined_text) if wants_backtest and not is_refine else None
+                if matched_name:
                     print(f"[Strategy Fast-Path] Running saved strategy '{matched_name}' directly (no LLM)")
-                    bt_raw = submit_strategy_for_backtest.invoke({"strategy_name": matched_name}, config=config)
+                    from tools.strategy_tools import _load_saved_strategy
+                    from tools.request_period import apply_period
+                    saved = _load_saved_strategy(config, matched_name)
+                    spec = apply_period(saved, last_user_msg) if saved else None
+                    bt_raw = submit_strategy_for_backtest.invoke(
+                        {"strategy_json": json.dumps(spec)} if spec else {"strategy_name": matched_name},
+                        config=config)
                     data["submit_strategy_for_backtest"] = _parse(bt_raw)
                     sources.append(f"submit_strategy_for_backtest@{datetime.now(timezone.utc).isoformat()}")
                     result = Result(
@@ -247,6 +276,7 @@ def make_specialist_node(agent_name, tools, system_prompt, llm, use_history=Fals
             and "submit_strategy_for_backtest" not in data
             and "run_adhoc_backtest" not in data
             and "prepare_strategy_draft" not in data
+            and "save_strategy" not in data
             and "backtest_and_refine" not in data
             and "get_technicals" not in data
         )
@@ -281,7 +311,7 @@ def make_specialist_node(agent_name, tools, system_prompt, llm, use_history=Fals
                     hist_raw = get_user_orders.invoke({}, config=config)
                     data["get_user_orders"] = _parse(hist_raw)
                     sources.append("trading_direct_fetch")
-                elif agent_name == "strategy":
+                elif agent_name == "strategy" and wants_backtest:
                     from tools.strategy_tools import (
                         find_matching_saved_strategy_name,
                         submit_strategy_for_backtest,

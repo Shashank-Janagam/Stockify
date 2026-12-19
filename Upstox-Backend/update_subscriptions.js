@@ -92,11 +92,12 @@ export async function downloadAndSaveSubscriptions() {
 
   const content = JSON.stringify(subscriptions, null, 2);
 
-  // Write to Upstox-Backend and Stockify-Backend (both root and data/) to keep everything in sync
+  // Write to Upstox-Backend, Stockify-Backend (root & data/), and Aegis to keep everything in sync
   const targetPaths = [
     path.resolve(__dirname, "subscriptions.json"),
     path.resolve(__dirname, "../Stockify-Backend/subscriptions.json"),
     path.resolve(__dirname, "../Stockify-Backend/data/subscriptions.json"),
+    path.resolve(__dirname, "../Aegis/subscriptions.json"),
   ];
 
   for (const filePath of targetPaths) {

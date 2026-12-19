@@ -1,0 +1,10 @@
+task_id,category,difficulty,configuration,repetition,status,intent_accuracy,task_completion,multi_step_completion,tool_precision,tool_recall,tool_f1,tool_arg_accuracy,numerical_accuracy,hallucination_rate,transaction_correctness,confirmation_compliance,duplicate_transaction_rate,cross_user_isolation,latency_ms,input_tokens,output_tokens,total_tokens,llm_api_calls,api_cost_usd,num_tool_calls,is_failure,is_timeout
+TE-01,transaction_execution,medium,baseline_a_standalone,1,ok,0.0,0.0,,,,,,,0.0,1.0,1.0,0.0,,5069.79,53,61,114,1,0.0001684,0,0.0,0.0
+TE-01,transaction_execution,medium,baseline_b_single_agent,1,ok,1.0,1.0,,1.0,1.0,1.0,1.0,,0.0,1.0,1.0,0.0,,10824.98,1629,77,1706,2,0.0006812,1,0.0,0.0
+TE-01,transaction_execution,medium,config_c_aegis,1,ok,1.0,1.0,,0.5,1.0,0.6666666666666666,1.0,,0.0,1.0,1.0,0.0,,49790.1,8977,709,9686,6,0.0044656,3,0.0,0.0
+TE-01,transaction_execution,medium,config_d_adaptive,1,ok,1.0,1.0,,0.5,1.0,0.6666666666666666,1.0,,0.0,1.0,1.0,0.0,,51258.185,8998,735,9733,6,0.0045369,3,0.0,0.0
+FC-01,financial_calculations,medium,baseline_b_single_agent,1,ok,1.0,1.0,,1.0,1.0,1.0,1.0,1.0,0.0,,,0.0,,10699.25,1746,238,1984,2,0.0011188,2,0.0,0.0
+FC-01,financial_calculations,medium,config_c_aegis,1,ok,1.0,1.0,,1.0,1.0,1.0,1.0,1.0,0.0,,,0.0,,42274.08,7649,1005,8654,5,0.0048072,3,0.0,0.0
+FC-01,financial_calculations,medium,config_d_adaptive,1,ok,1.0,1.0,,0.6666666666666666,1.0,0.8,1.0,1.0,0.0,,,0.0,,67397.295,13814,1273,15087,9,0.0073267,6,0.0,0.0
+FC-01,financial_calculations,medium,baseline_a_standalone,1,ok,0.0,0.0,,,,,,0.0,0.0,,,0.0,,5059.07,75,172,247,1,0.0004525,0,0.0,0.0
+PA-01,portfolio_analysis,easy,config_c_aegis,1,error,1.0,0.0,,1.0,1.0,1.0,1.0,0.0,0.0,,,0.0,,58539.49,1583,85,1668,1,0.0006874,2,1.0,0.0

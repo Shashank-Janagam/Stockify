@@ -8,36 +8,79 @@
 .hi-bar {
   display: flex;
   align-items: center;
-  background: #ffffff;
+  justify-content: center;
+  background: #fafbfc;
   border-bottom: 1px solid #e5e7eb;
-  height: 2.4rem;
+  height: 2.3rem;
   overflow: hidden;
   width: 100%;
   position: relative;
   user-select: none;
 }
-.hi-bar::-webkit-scrollbar {
-  display: none;                  /* Chrome / Safari */
+
+.hi-bar-inner {
+  width: 100%;
+  max-width: 1400px;
+  padding: 0 32px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+
+.hi-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 14px;
+  margin-left: 8px;
+  height: 100%;
+  background: #f1f5f9;
+  border-right: 1px solid #e5e7eb;
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #44475b;
+  flex-shrink: 0;
+  z-index: 3;
+}
+
+.hi-live-dot {
+  display: none;
+}
+
+@keyframes hiPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.55; transform: scale(0.85); }
+}
+
+.hi-viewport {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+  margin-left: 8px;
 }
 
 /* ── Fade mask on left / right edges ── */
-.hi-bar::before,
-.hi-bar::after {
+.hi-viewport::before,
+.hi-viewport::after {
   content: "";
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 40px;
+  width: 32px;
   z-index: 2;
   pointer-events: none;
 }
-.hi-bar::before {
+.hi-viewport::before {
   left: 0;
-  background: linear-gradient(to right, #ffffff 30%, transparent);
+  background: linear-gradient(to right, #ffffff 20%, transparent);
 }
-.hi-bar::after {
+.hi-viewport::after {
   right: 0;
-  background: linear-gradient(to left, #ffffff 30%, transparent);
+  background: linear-gradient(to left, #ffffff 20%, transparent);
 }
 
 /* ── Scrolling track ── */
@@ -47,7 +90,8 @@
   white-space: nowrap;
   gap: 0;
   height: 100%;
-  animation: ticker-scroll 35s linear infinite;
+  width: max-content;
+  animation: ticker-scroll 48s linear infinite;
 }
 
 @keyframes ticker-scroll {
@@ -55,7 +99,7 @@
     transform: translate3d(0, 0, 0);
   }
   100% {
-    transform: translate3d(-50%, 0, 0);
+    transform: translate3d(-25%, 0, 0);
   }
 }
 
@@ -67,50 +111,50 @@
 .hi-item {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   padding: 0 22px;
   border-right: 1px solid #e5e7eb;
   font-family: Inter, "Segoe UI", system-ui, sans-serif;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background 0.15s ease;
   height: 100%;
 }
 
 .hi-item:hover {
-  background: #f7f8fa;
+  background: #f1f5f9;
 }
 
 /* ── Label (e.g. "NIFTY 50") ── */
 .hi-label {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
-  color: #374151;
-  letter-spacing: 0.4px;
+  color: #44475b;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 /* ── Price ── */
 .hi-price {
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 700;
   color: #111827;
   font-variant-numeric: tabular-nums;
-  min-width: 65px;
-  text-align: right;
-  display: inline-block;
 }
 
 /* ── Change + Percent ── */
 .hi-change {
   font-size: 11.5px;
-  font-weight: 500;
+  font-weight: 600;
   display: inline-flex;
   align-items: center;
-  gap: 1px;
+  gap: 3px;
   font-variant-numeric: tabular-nums;
-  min-width: 105px;
-  justify-content: flex-end;
   flex-shrink: 0;
+}
+
+.hi-arrow {
+  font-size: 8.5px;
+  line-height: 1;
 }
 
 .hi-pct {
@@ -120,7 +164,7 @@
 
 /* ── Positive / Negative colours ── */
 .hi-pos {
-  color: #16a34a;
+  color: #059669;
 }
 .hi-neg {
   color: #dc2626;

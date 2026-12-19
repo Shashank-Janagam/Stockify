@@ -5,11 +5,24 @@ REST API endpoints to query triggered indicator signals and historical logs.
 """
 
 from fastapi import APIRouter, Query
-from typing import Optional
+from pydantic import BaseModel
+from typing import Optional, List
 
 from actions.signal_logger import signal_logger
+from watchers.watcher_manager import manager
 
 router = APIRouter(prefix="/api/signals", tags=["Signals"])
+
+
+class AnalyzeRequest(BaseModel):
+    symbols: List[str]
+
+
+@router.post("/analyze")
+async def analyze_stocks(req: AnalyzeRequest):
+    """Compute live technical indicators (RSI, EMA, SMA, MACD, Bollinger) for AEGIS agents without triggering notifications."""
+    results = await manager.analyze_symbols(req.symbols)
+    return {"count": len(results), "results": results}
 
 
 @router.get("/")

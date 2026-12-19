@@ -33,6 +33,8 @@ import autotradingRoutes from "./modules/algo/autotrading.routes.js";
 import { createAutoTradingWsProxy } from "./modules/websocket/autoTradingWsProxy.js";
 import paperbullRoutes from "./modules/paperbull/paperbull.routes.js";
 import notificationRoutes from "./modules/notifications/notification.routes.js";
+import agentRoutes from "./modules/agents/agent.routes.js";
+import { initAgentScheduler } from "./modules/agents/agentScheduler.js";
 import { spawn } from "child_process";
 import path from "path";
 import { initTelegramBot } from "./modules/telegram/bot.js";
@@ -117,6 +119,7 @@ app.use("/api/algo", algoRoutes);
 app.use("/api/autotrading", autotradingRoutes);
 app.use("/api/paperbull", paperbullRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/agents", agentRoutes);
 
 // --- ALGO TRADING & BACKTEST APIS ---
 app.get("/api/algo/capabilities", async (req, res) => {
@@ -252,6 +255,7 @@ async function startServer() {
 
     // Connect Kafka Order Producer for instantaneous order publishing
     await initOrderProducer();
+    initAgentScheduler();
 
     server.listen(PORT, () => {
       console.log(`✅ Server running on http://localhost:${PORT}`);
