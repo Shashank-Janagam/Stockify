@@ -114,12 +114,12 @@ router.post("/sell", requireAuth, async (req, res) => {
       const orderRes = await client.query(
         `INSERT INTO orders
          (user_id, stock_id, side, order_type, quantity, price,
-          stop_trigger_price, status, created_at, updated_at, sell_type, category)
+          stop_trigger_price, status, created_at, updated_at, sell_type, category, idempotency_key)
          VALUES ($1, $2, 'SELL', 'MARKET', $3, NULL, $4, 'PENDING',
                  NOW() AT TIME ZONE 'Asia/Kolkata',
-                 NOW() AT TIME ZONE 'Asia/Kolkata', $5, 'STOPLOSS')
+                 NOW() AT TIME ZONE 'Asia/Kolkata', $5, 'STOPLOSS', $6)
          RETURNING id`,
-        [userId, stockId, quantity, sl_price, finalProductType]
+        [userId, stockId, quantity, sl_price, finalProductType, extractIdempotencyKey(req)]
       );
       const orderId = orderRes.rows[0].id;
 

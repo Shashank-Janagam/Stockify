@@ -1,3 +1,4 @@
+import {dailyRisk, submitAgentOrder} from "./agentOrders.js";
 import express from "express";
 import { ObjectId } from "mongodb";
 import { getDb } from "../../db/mongo.js";
@@ -112,10 +113,11 @@ async function triggerAgentCycle(db, doc, uid) {
       .toArray();
 
     const response = await fetch(`${AEGIS_URL}/agents/run-cycle`, {
+      signal: AbortSignal.timeout(60000),
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        agent: serializeAgent(doc),
+        agent: {...serializeAgent(doc), ...await dailyRisk(db, doc)},
         memories: memories.map((m) => ({
           type: m.memoryType,
           content: m.content,
@@ -500,15 +502,10 @@ router.post("/:id/cycle-result", requireAuth, async (req, res) => {
     const doc = await agentsCol.findOne({ _id: oid, userId: req.user.uid });
     if (!doc) return res.status(404).json({ success: false, message: "Agent not found." });
 
-    const { logs = [], trade, pendingApproval, memory, positionPrices } = req.body || {};
+    const { logs = [], orderRequest, pendingApproval, memory, positionPrices } = req.body || {};
     const now = new Date();
 
-    if (positionPrices && typeof positionPrices === "object" && Array.isArray(doc.positions) && doc.positions.length > 0) {
-      doc.positions = doc.positions.map((p) =>
-        positionPrices[p.symbol] ? { ...p, currentPrice: Number(positionPrices[p.symbol]) } : p
-      );
-      await agentsCol.updateOne({ _id: oid }, { $set: { positions: doc.positions } });
-    }
+    if (orderRequest) await submitAgentOrder(db, doc, orderRequest, "autonomous");
 
     if (Array.isArray(logs) && logs.length > 0) {
       await db.collection("agent_activity_log").insertMany(
@@ -535,61 +532,6 @@ router.post("/:id/cycle-result", requireAuth, async (req, res) => {
     }
 
     const updates = { lastRunAt: now, updatedAt: now };
-
-    if (trade && trade.symbol && trade.quantity > 0 && trade.price > 0) {
-      const side = String(trade.side || "BUY").toUpperCase();
-      const qty = Number(trade.quantity);
-      const price = Number(trade.price);
-      const positions = Array.isArray(doc.positions) ? [...doc.positions] : [];
-      let cash = Number(doc.cashBalance ?? doc.virtualCapital);
-
-      if (side === "BUY") {
-        const cost = qty * price;
-        if (cost <= cash) {
-          cash -= cost;
-          const idx = positions.findIndex((p) => p.symbol === trade.symbol);
-          if (idx >= 0) {
-            const old = positions[idx];
-            const newQty = old.quantity + qty;
-            positions[idx] = {
-              ...old,
-              quantity: newQty,
-              avgPrice: (old.avgPrice * old.quantity + cost) / newQty,
-              currentPrice: price,
-            };
-          } else {
-            positions.push({
-              symbol: trade.symbol,
-              quantity: qty,
-              avgPrice: price,
-              currentPrice: price,
-              enteredAt: now,
-            });
-          }
-          updates.cashBalance = cash;
-          updates.positions = positions;
-        }
-      } else if (side === "SELL") {
-        const cleanTradeSym = String(trade.symbol).toUpperCase().replace(/\.(NS|BO)$/i, "");
-        const idx = positions.findIndex(
-          (p) => String(p.symbol || "").toUpperCase().replace(/\.(NS|BO)$/i, "") === cleanTradeSym
-        );
-        if (idx >= 0) {
-          const old = positions[idx];
-          const sellQty = Math.min(qty, old.quantity);
-          cash += sellQty * price;
-          const realized = (price - old.avgPrice) * sellQty;
-          updates.realizedPnl = Number(doc.realizedPnl || 0) + realized;
-          if (sellQty >= old.quantity) {
-            positions.splice(idx, 1);
-          } else {
-            positions[idx] = { ...old, quantity: old.quantity - sellQty, currentPrice: price };
-          }
-          updates.cashBalance = cash;
-          updates.positions = positions;
-        }
-      }
-    }
 
     if (pendingApproval && pendingApproval.symbol) {
       await db.collection("agent_pending_approvals").insertOne({
@@ -745,68 +687,9 @@ router.post("/:id/command", requireAuth, async (req, res) => {
         });
       }
 
-      let cash = Number(doc.cashBalance ?? doc.virtualCapital);
-      let realized = Number(doc.realizedPnl || 0);
-      const remaining = [...positions];
-      const soldSummaries = [];
-      const pbPort = process.env.PORT || 4000;
-
-      for (const pos of toSell) {
-        const cleanSym = String(pos.symbol || "").toUpperCase().replace(/\.(NS|BO)$/i, "");
-        const tick = await getLiveTickPrice(cleanSym);
-        const execPrice = Number(tick?.price || pos.currentPrice || pos.avgPrice || 0);
-        const qty = Number(pos.quantity || 0);
-        if (qty <= 0) continue;
-
-        cash += qty * execPrice;
-        realized += (execPrice - Number(pos.avgPrice || execPrice)) * qty;
-
-        const rIdx = remaining.findIndex(
-          (p) => String(p.symbol || "").toUpperCase().replace(/\.(NS|BO)$/i, "") === cleanSym
-        );
-        if (rIdx >= 0) remaining.splice(rIdx, 1);
-
-        try {
-          await fetch(`http://127.0.0.1:${pbPort}/api/sellStock/sell`, {
-            method: "POST",
-            headers: {
-              "x-user-uid": req.user.uid,
-              "x-bypass-auth": "true",
-              "x-silent-notifications": "true",
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              symbol: `${cleanSym}.NS`,
-              quantity: qty,
-              product_type: "Delivery",
-              sl_enabled: false,
-              category: "AEGIS_AGENT",
-            }),
-          });
-        } catch { /* best-effort PaperBull sync */ }
-
-        soldSummaries.push(`${qty} ${cleanSym} @ ₹${execPrice.toFixed(2)}`);
-      }
-
-      await agentsCol.updateOne(
-        { _id: oid },
-        { $set: { cashBalance: cash, positions: remaining, realizedPnl: realized, updatedAt: new Date() } }
-      );
-      await db.collection("agent_activity_log").insertOne({
-        agentId: doc._id.toString(),
-        userId: req.user.uid,
-        timestamp: new Date(),
-        phase: "execution",
-        description: `User-directed SELL executed: ${soldSummaries.join(", ")}.`,
-        details: { sold: soldSummaries, prompt },
-      });
-
-      const refreshed = await enrichAgentDocWithLivePrices(await agentsCol.findOne({ _id: oid }));
-      return res.json({
-        success: true,
-        message: `Sold ${soldSummaries.join(", ")} for ${doc.name}.`,
-        agent: serializeAgent(refreshed),
-      });
+      const [first, ...remaining] = toSell.map(p => ({side:"SELL",symbol:p.symbol,quantity:p.quantity}));
+      await submitAgentOrder(db, doc, first, "manual", remaining);
+      return res.json({success:true, message:"Exit requested. Remaining exits follow confirmed fills.", agent:serializeAgent(doc)});
     }
 
     // Action commands
@@ -1024,10 +907,11 @@ router.post("/:id/run", requireAuth, async (req, res) => {
       .toArray();
 
     const response = await fetch(`${AEGIS_URL}/agents/run-cycle`, {
+      signal: AbortSignal.timeout(60000),
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        agent: serializeAgent(doc),
+        agent: {...serializeAgent(doc), ...await dailyRisk(db, doc)},
         memories: memories.map((m) => ({
           type: m.memoryType,
           content: m.content,
@@ -1075,91 +959,19 @@ router.post("/:id/approve", requireAuth, async (req, res) => {
 
     const now = new Date();
     const newStatus = decision === "approve" ? "approved" : "rejected";
-    await db
-      .collection("agent_pending_approvals")
-      .updateOne({ _id: appOid }, { $set: { status: newStatus, resolvedAt: now } });
-
+    const approvals = db.collection("agent_pending_approvals");
+    const claimed = await approvals.updateOne({_id:appOid,status:"pending"}, {$set:{status:"processing"}});
+    if (!claimed.modifiedCount) return res.status(409).json({success:false,message:"Already processed"});
     if (decision === "approve") {
-      const agentsCol = db.collection("aegis_agents");
-      const doc = await agentsCol.findOne({ _id: oid });
-      if (doc) {
-        const qty = Number(approval.quantity || 1);
-        const price = Number(approval.price || 0);
-        const positions = Array.isArray(doc.positions) ? [...doc.positions] : [];
-        let cash = Number(doc.cashBalance ?? doc.virtualCapital);
-
-        if (approval.side === "BUY" && qty * price <= cash) {
-          cash -= qty * price;
-          const idx = positions.findIndex((p) => p.symbol === approval.symbol);
-          if (idx >= 0) {
-            const old = positions[idx];
-            const newQty = old.quantity + qty;
-            positions[idx] = {
-              ...old,
-              quantity: newQty,
-              avgPrice: (old.avgPrice * old.quantity + qty * price) / newQty,
-              currentPrice: price,
-            };
-          } else {
-            positions.push({
-              symbol: approval.symbol,
-              quantity: qty,
-              avgPrice: price,
-              currentPrice: price,
-              enteredAt: now,
-            });
-          }
-          await agentsCol.updateOne({ _id: oid }, { $set: { cashBalance: cash, positions, updatedAt: now } });
-        } else if (approval.side === "SELL") {
-          const idx = positions.findIndex((p) => p.symbol === approval.symbol);
-          if (idx >= 0) {
-            const old = positions[idx];
-            const sellQty = Math.min(qty, old.quantity);
-            cash += sellQty * price;
-            if (sellQty >= old.quantity) positions.splice(idx, 1);
-            else positions[idx] = { ...old, quantity: old.quantity - sellQty, currentPrice: price };
-            await agentsCol.updateOne({ _id: oid }, { $set: { cashBalance: cash, positions, updatedAt: now } });
-          }
-        }
-
-        // Also execute on PaperBull order engine
-        try {
-          const cleanSym = String(approval.symbol).toUpperCase().replace(/\.(NS|BO)$/i, "");
-          const pbPort = process.env.PORT || 4000;
-          const pbPath = approval.side === "BUY" ? "/api/orderExecution/buy" : "/api/sellStock/sell";
-          await fetch(`http://127.0.0.1:${pbPort}${pbPath}`, {
-            method: "POST",
-            headers: {
-              "x-user-uid": req.user.uid,
-              "x-bypass-auth": "true",
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              symbol: cleanSym,
-              quantity: qty,
-              product_type: "Delivery",
-              sl_enabled: false,
-              category: "AEGIS",
-            }),
-          });
-        } catch (pbErr) {
-          console.error("[Agents] PaperBull approved order error:", pbErr.message);
-        }
+      const agent = await db.collection("aegis_agents").findOne({_id:oid,userId:req.user.uid});
+      try {
+        await submitAgentOrder(db, agent, approval, "user_approval");
+      } catch (err) {
+        await approvals.updateOne({_id:appOid}, {$set:{status:"unconfirmed", reason:err.message}});
+        return res.status(409).json({success:false,message:err.message});
       }
     }
-
-    await db.collection("agent_activity_log").insertOne({
-      agentId: oid.toString(),
-      userId: req.user.uid,
-      timestamp: now,
-      phase: decision === "approve" ? "execution" : "validation",
-      description:
-        decision === "approve"
-          ? `User approved ${approval.side} ${approval.quantity} ${approval.symbol} @ ₹${approval.price}. Simulated order executed.`
-          : `User rejected proposed ${approval.side} ${approval.quantity} ${approval.symbol}.`,
-      details: { approvalId: approval._id.toString(), decision },
-    });
-
+    await approvals.updateOne({_id:appOid}, {$set:{status:newStatus,resolvedAt:now}});
     res.json({ success: true, status: newStatus });
   } catch (err) {
     console.error("[Agents] Approve error:", err);

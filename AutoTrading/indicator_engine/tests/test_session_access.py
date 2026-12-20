@@ -47,3 +47,24 @@ def test_missing_rejoin_never_creates_a_session():
         asyncio.run(live.websocket_endpoint(ws))
         assert not live.active_sessions
         assert "error" in json.loads(ws.send_text.await_args.args[0])
+
+
+def test_paper_fills_and_pending_retry():
+    session = live.TradingSession("s", "alice", "TCS", "a", 1000, "simulate")
+    def response(side, status, price):
+        return SimpleNamespace(ok=True, json=lambda:dict(id=1, status=status, symbol="TCS.NS",
+                                                       side=side, price=price, quantity=2))
+    async def run():
+        with patch.object(live.requests, "post", return_value=SimpleNamespace(status_code=200)) as post, patch.object(
+                live.requests, "get", side_effect=[SimpleNamespace(ok=False),response("BUY","EXECUTED",110),
+                                                  response("SELL","FAILED",120),response("SELL","EXECUTED",115)]):
+            assert await live.paper_order(session,"BUY",2) is None
+            assert session.pending and session.current_capital == 1000 and not session.trades
+            assert post.call_args.kwargs["json"]["maxCost"] == 1000
+            await live.paper_order(session)
+            assert post.call_count == 1 and session.current_capital == 780 and session.shares_held == 2
+            assert not await live.close_position(session,"stop")
+            assert session.current_capital == 780 and session.shares_held == 2
+            assert await live.close_position(session,"stop")
+            assert session.current_capital == 1010 and session.shares_held == 0 and len(session.trades) == 2
+    asyncio.run(run())

@@ -5,7 +5,7 @@ import path from "path";
 const router = express.Router();
 import requireAuth from "../../Middleware/requireAuth.js";
 import { db } from "../../db/sql.js";
-import { getUserId } from "../dbUtils.js";
+
 
 // Path to streaming trader directory
 const STREAMING_TRADER_DIR = path.resolve(process.cwd(), "../crewai/streamingtrader");
@@ -102,136 +102,21 @@ router.post("/config", (req, res) => {
   }
 });
 
-// POST /api/algo/session/start
 router.post("/session/start", requireAuth, async (req, res) => {
-  try {
-    const userId = await getUserId(req.user.uid, req.user.name, req.user.email);
-    const { capital, symbol, strategyName } = req.body;
-    const stockLabel = symbol ? symbol.replace('.NS','').toUpperCase() : 'ALGO';
-    const strat = strategyName || 'Custom';
-    const refType = (`Algo Start: ${stockLabel} [${strat}]`).substring(0, 50);
-    if (!capital || capital <= 0) return res.status(400).json({ error: "Invalid capital" });
-    
-    // Check balance
-    const { rows } = await db.query("SELECT available_balance as cash FROM wallet_accounts WHERE user_id = $1 AND (account_type = 'LIVE' OR account_type IS NULL) LIMIT 1", [userId]);
-    if (!rows.length || rows[0].cash < capital) return res.status(400).json({ error: "Insufficient balance" });
-    
-    // Deduct
-    await db.query("UPDATE wallet_accounts SET available_balance = available_balance - $1 WHERE user_id = $2 AND (account_type = 'LIVE' OR account_type IS NULL)", [capital, userId]);
-    
-    // Add Transaction
-    await db.query(
-        "INSERT INTO wallet_transactions (user_id, reference_type, transaction_type, amount, balance_after, created_at) VALUES ($1, $3, 'WITHDRAWAL', $2, (SELECT available_balance FROM wallet_accounts WHERE user_id=$1 AND (account_type = 'LIVE' OR account_type IS NULL) LIMIT 1), NOW() AT TIME ZONE 'Asia/Kolkata')",
-        [userId, capital, refType]
-    );
-    
-    // Invalidate Cache
-    if (req.user && req.user.uid) {
-        const redis = (await import('../../cache/redisClient.js')).default;
-        await redis.del(`wallet:balance:${req.user.uid}`);
-    }
-    
-    res.json({ success: true, message: "Capital allocated" });
-  } catch (e) {
-    console.error("Algo start error:", e);
-    res.status(500).json({ error: e.message || "Internal error", stack: e.stack });
-  }
+  const capital = Number(req.body.capital);
+  if (!Number.isFinite(capital) || capital <= 0) return res.status(400).json({ error: "Invalid budget" });
+  res.json({ success: true, capital, message: "Budget set. Wallet changes on fills only." });
 });
 
-router.post("/session/stop", requireAuth, async (req, res) => {
+router.post("/session/stop", requireAuth, (req, res) => res.json({ success: true }));
+
+router.get("/session/order/:key", requireAuth, async (req, res) => {
   try {
-    const userId = await getUserId(req.user.uid, req.user.name, req.user.email);
-    const { returnedCapital, symbol, strategyName, pnl, trades, sessionId } = req.body;
-    
-    if (returnedCapital === undefined || returnedCapital === null || isNaN(Number(returnedCapital))) {
-       return res.status(400).json({ error: "Invalid returned capital" });
-    }
-    
-    // Prevent double refunds by checking if this explicit sessionId has already been processed
-    if (sessionId) {
-       try {
-           const existing = await db.query("SELECT id FROM orders WHERE algo_session_id = $1 LIMIT 1", [sessionId]);
-           if (existing.rows.length > 0) {
-               return res.status(400).json({ error: "Session already ended and refunded." });
-           }
-       } catch(e) {} // Ignore if column doesn't exist yet
-    }
-    
-    const stockLabel = symbol ? symbol.replace('.NS','').toUpperCase() : 'ALGO';
-    const strat = strategyName || 'Custom';
-    const pnlSign = (pnl >= 0) ? `+₹${Number(pnl).toFixed(2)}` : `-₹${Math.abs(Number(pnl)).toFixed(2)}`;
-    const refType = (`Algo Return: ${stockLabel} P&L ${pnlSign} [${strat}]`).substring(0, 50);
-    
-    // Add returned capital (original + pnl) back to wallet
-    await db.query("UPDATE wallet_accounts SET available_balance = available_balance + $1 WHERE user_id = $2 AND (account_type = 'LIVE' OR account_type IS NULL)", [returnedCapital, userId]);
-    
-    // Add Transaction
-    await db.query(
-        "INSERT INTO wallet_transactions (user_id, reference_type, transaction_type, amount, balance_after, created_at) VALUES ($1, $3, 'REFUND', $2, (SELECT available_balance FROM wallet_accounts WHERE user_id=$1 AND (account_type = 'LIVE' OR account_type IS NULL) LIMIT 1), NOW() AT TIME ZONE 'Asia/Kolkata')",
-        [userId, returnedCapital, refType]
-    );
-    
-    // Invalidate Cache
-    if (req.user && req.user.uid) {
-        const redis = (await import('../../cache/redisClient.js')).default;
-        await redis.del(`wallet:balance:${req.user.uid}`);
-    }
-    
-    // Save to orders table as a single AlgoOrder summary if there were trades
-    if (trades && trades.length > 0) {
-       // Look up stock_id
-       let stockId = null;
-       const finalSymbol = symbol ? (symbol.endsWith('.NS') ? symbol : `${symbol}.NS`) : 'ALGO.NS';
-       const finalName = symbol ? symbol.replace('.NS', '') : 'ALGO';
-
-       const stockRes = await db.query(`SELECT id FROM stocks WHERE symbol = $1`, [finalSymbol]);
-       if (stockRes.rows.length === 0) {
-         const ins = await db.query(
-           `INSERT INTO stocks (symbol, name, exchange, tick_size) VALUES ($1, $2, 'NSE', 0.05) RETURNING id`,
-           [finalSymbol, finalName]
-         );
-         stockId = ins.rows[0].id;
-       } else {
-         stockId = stockRes.rows[0].id;
-       }
-
-       try { 
-         await db.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS reason VARCHAR(255)`); 
-         await db.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS algo_session_id VARCHAR(100)`);
-       } catch(e) {}
-
-       const finalSessionId = sessionId || `ALGO_${Date.now()}_${Math.floor(Math.random()*1000)}`;
-
-       // Insert Master Session Order
-       const masterRes = await db.query(
-         "INSERT INTO orders (user_id, stock_id, side, order_type, quantity, price, category, sell_type, status, executed_at, reason, algo_session_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW() AT TIME ZONE 'Asia/Kolkata', $10, $11) RETURNING id",
-         [userId, stockId, 'BUY', 'MARKET', trades.length, 0, 'ALGO_SESSION', 'INTRADAY', 'COMPLETED', `Algo Session: ${strat}`, finalSessionId]
-       );
-       const masterId = masterRes.rows[0].id;
-       await db.query("INSERT INTO trades (order_id, user_id, stock_id, side, quantity, price, realized_pnl, created_at) VALUES ($1, $2, $3, 'BUY', 0, 0, $4, NOW() AT TIME ZONE 'Asia/Kolkata')", [masterId, userId, stockId, pnl]);
-
-       for (const trade of trades) {
-         await db.query(
-           "INSERT INTO orders (user_id, stock_id, side, order_type, quantity, price, category, sell_type, status, executed_at, reason, algo_session_id) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW() AT TIME ZONE 'Asia/Kolkata', $10, $11)",
-           [userId, stockId, trade.side, "MARKET", trade.quantity, trade.pricePerShare, "ALGO", "INTRADAY", "COMPLETED", (trade.reason || strat).substring(0, 255), finalSessionId]
-         );
-       }
-    } else {
-       // If no trades occurred, we still must record the session ID to prevent double refunds
-       try {
-           const finalSessionId = sessionId || `ALGO_${Date.now()}_${Math.floor(Math.random()*1000)}`;
-           await db.query(
-             "INSERT INTO orders (user_id, stock_id, side, order_type, quantity, price, category, sell_type, status, executed_at, reason, algo_session_id) VALUES ($1, null, 'BUY', 'MARKET', 0, 0, 'ALGO_SESSION', 'INTRADAY', 'COMPLETED', NOW() AT TIME ZONE 'Asia/Kolkata', $2, $3)",
-             [userId, `Algo Session: ${strat} (No trades)`, finalSessionId]
-           );
-       } catch (e) {}
-    }
-    
-    res.json({ success: true, message: "Capital returned" });
-  } catch (e) {
-    console.error("Algo stop error:", e);
-    res.status(500).json({ error: "Internal error" });
-  }
+    const { rows } = await db.query(
+      "SELECT o.id, o.side, o.quantity, o.price, o.status, s.symbol FROM orders o JOIN users u ON u.id=o.user_id JOIN stocks s ON s.id=o.stock_id WHERE u.uid=$1 AND o.idempotency_key=$2",
+      [req.user.uid, req.params.key]);
+    res.status(rows.length ? 200 : 404).json(rows[0] || {});
+  } catch { res.sendStatus(503); }
 });
 
 export default router;

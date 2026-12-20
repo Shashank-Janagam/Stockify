@@ -61,9 +61,11 @@ jobs:
 
             # ── Ensure the repo is a valid git repo; re-clone if needed ─────
             # NOTE: check git validity, not just .git existence (can be corrupt)
+            PREV_SHA=""
             if git -C "$REPO_DIR" rev-parse --git-dir > /dev/null 2>&1; then
               echo "Valid git repo at $REPO_DIR"
               cd "$REPO_DIR"
+              PREV_SHA=$(git rev-parse HEAD || true)
               git remote set-url origin "$REPO_URL"
               git fetch origin main
               git reset --hard origin/main
@@ -73,6 +75,7 @@ jobs:
               git clone "$REPO_URL" "$REPO_DIR"
               cd "$REPO_DIR"
             fi
+            NEW_SHA=$(git rev-parse HEAD)
 
             # ── Restore .env files (overwrite any blanks left by git reset) ──
             echo "Restoring .env files..."
@@ -108,12 +111,43 @@ jobs:
               cp "$REPO_DIR/Stockify-Backend/.env" "$REPO_DIR/Upstox-Backend/.env"
             fi
 
-            # ── Build and start Docker services ─────────────────────────────
-            echo "Rebuilding and starting backend first..."
-            docker compose up --build -d backend
+            # ── Build and start only changed Docker services (sequentially) ──
+            # Building 5+ Python images in parallel thrashes CPU/RAM on the Azure VM.
+            build_service() {
+              echo "Rebuilding and starting: $1"
+              docker compose build "$1"
+              docker compose up -d "$1"
+            }
 
-            echo "Rebuilding and starting remaining services..."
-            COMPOSE_PARALLEL_LIMIT=2 docker compose up --build -d
+            CHANGED=""
+            if [ -n "$PREV_SHA" ] && [ "$PREV_SHA" != "$NEW_SHA" ]; then
+              CHANGED=$(git diff --name-only "$PREV_SHA" "$NEW_SHA" || true)
+            fi
+
+            if [ -z "$CHANGED" ]; then
+              echo "No git diff available (fresh clone or re-run); rebuilding backend + changed services sequentially..."
+              for svc in backend order-execution notification-worker upstox-backend intraday-squareoff stoploss-engine news-analysis aegis autotrading monitor mcp-server pressrelease-cron; do
+                build_service "$svc"
+              done
+            else
+              echo "Changed files:"
+              echo "$CHANGED"
+
+              echo "$CHANGED" | grep -qE '^(Stockify-Backend/|Kafka-communication/|docker-compose\.yml)' && build_service backend || true
+              echo "$CHANGED" | grep -qE '^(OrderExecution/|Kafka-communication/|Stockify-Backend/db/)' && build_service order-execution || true
+              echo "$CHANGED" | grep -qE '^(Notification_Service/|Kafka-communication/)' && build_service notification-worker || true
+              echo "$CHANGED" | grep -qE '^(Stockify-Backend/modules/OrderExecution/|Kafka-communication/)' && { build_service intraday-squareoff; build_service stoploss-engine; } || true
+              echo "$CHANGED" | grep -qE '^Upstox-Backend/' && build_service upstox-backend || true
+              echo "$CHANGED" | grep -qE '^NewsAnalysis/' && build_service news-analysis || true
+              echo "$CHANGED" | grep -qE '^Aegis/' && build_service aegis || true
+              echo "$CHANGED" | grep -qE '^AutoTrading/' && build_service autotrading || true
+              echo "$CHANGED" | grep -qE '^Monitor/' && build_service monitor || true
+              echo "$CHANGED" | grep -qE '^mcp/' && build_service mcp-server || true
+              echo "$CHANGED" | grep -qE '^MultiAgent/' && build_service pressrelease-cron || true
+            fi
+
+            echo "Ensuring all services are running..."
+            docker compose up -d --no-build
 
             echo "Removing unused images..."
             docker image prune -f

@@ -47,6 +47,7 @@ app.add_middleware(
 # ── Types ──────────────────────────────────────────────────────────────────────
 
 class ChatMessage(BaseModel):
+    id: Optional[str] = None
     role: str   # "user" | "assistant"
     content: str
 
@@ -103,7 +104,8 @@ def _extract_text(content) -> str:
 
 def _chat_inputs(messages, thread_id, uid, display_name, preferences, model):
     history = [
-        HumanMessage(content=m.content) if m.role in ("user", "human") else AIMessage(content=m.content)
+        HumanMessage(content=m.content, id=getattr(m, "id", None) or str(uuid.uuid4()))
+        if m.role in ("user", "human") else AIMessage(content=m.content, id=getattr(m, "id", None))
         for m in messages
     ]
     config = {"configurable": {"thread_id": thread_id, "uid": uid, "model": model}}

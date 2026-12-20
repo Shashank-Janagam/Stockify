@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import {fillChanges} from "../modules/agents/agentFills.js";
+const pendingOrder = {side:"BUY",symbol:"TCS.NS",quantity:2};
+const agent = {pendingOrder,positions:[],cashBalance:500};
+const row = {...pendingOrder,price:"102.50",status:"EXECUTED"};
+assert.equal(fillChanges(agent,{...row,status:"PENDING"}),undefined);
+assert.equal(fillChanges(agent,{...row,status:"FAILED"}).cashBalance,undefined);
+assert.equal(fillChanges(agent,{...row,quantity:3}),undefined);
+const bought = fillChanges(agent,row);
+assert.equal(bought.cashBalance,295);
+assert.equal(bought.positions[0].avgPrice,102.5);
+assert.equal(agent.positions.length,0);
+const sold = fillChanges({...bought,pendingOrder:{...pendingOrder,side:"SELL"}},{...row,side:"SELL",price:110});
+assert.equal(sold.cashBalance,515);
+assert.equal(sold.realizedPnl,15);
+assert.equal(sold.positions.length,0);
