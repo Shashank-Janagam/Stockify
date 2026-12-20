@@ -28,6 +28,7 @@ jobs:
           host: ${{ secrets.AZURE_VM_IP }}
           username: ${{ secrets.AZURE_VM_USER }}
           key: ${{ secrets.AZURE_SSH_KEY }}
+          command_timeout: 30m
           envs: BACKEND_ENV,UPSTOX_ENV,AEGIS_ENV,AUTOTRADING_ENV,MCP_ENV,PRESSRELEASE_ENV,NOTIFICATION_ENV,ORDER_EXECUTION_ENV
           script: |
             set -e
@@ -85,7 +86,7 @@ jobs:
 
             # ── Ensure required env files exist (even if never had a value) ──
             echo "Ensuring required env files exist..."
-            for dir in AlgoTrading AutoTrading MultiAgent/PressRelease Upstox-Backend Notification_Service mcp Aegis; do
+            for dir in AlgoTrading AutoTrading MultiAgent/PressRelease Upstox-Backend Notification_Service mcp Aegis Monitor; do
               mkdir -p "./$dir"
               touch "./$dir/.env"
             done
@@ -108,8 +109,11 @@ jobs:
             fi
 
             # ── Build and start Docker services ─────────────────────────────
-            echo "Rebuilding and starting services..."
-            docker compose up --build -d
+            echo "Rebuilding and starting backend first..."
+            docker compose up --build -d backend
+
+            echo "Rebuilding and starting remaining services..."
+            COMPOSE_PARALLEL_LIMIT=2 docker compose up --build -d
 
             echo "Removing unused images..."
             docker image prune -f
