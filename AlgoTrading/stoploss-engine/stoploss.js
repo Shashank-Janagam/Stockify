@@ -96,7 +96,7 @@ async function loadPendingOrders() {
 // ─────────────────────────────────────────────────────────
 //  Execute a triggered order via Kafka OrderExecution
 // ─────────────────────────────────────────────────────────
-async function executeTrigger(descriptor, currentPrice) {
+async function executeTrigger(descriptor, currentPrice, quoteTime) {
   const { orderId, symbol, side, userId, quantity, product_type } = descriptor;
 
   console.log(
@@ -113,6 +113,7 @@ async function executeTrigger(descriptor, currentPrice) {
       quantity,
       productType: product_type || "Delivery",
       executionPrice: currentPrice,
+      quoteTime,
       category: "STOPLOSS",
     });
 
@@ -121,7 +122,7 @@ async function executeTrigger(descriptor, currentPrice) {
     await publisher.publish(
       "STOPLOSS_TRIGGERED",
       JSON.stringify({
-        orderId, side, symbol, price: currentPrice, status: "EXECUTED",
+        orderId, side, symbol, price: currentPrice, status: "TRIGGERED",
       })
     );
   } catch (err) {
@@ -132,7 +133,7 @@ async function executeTrigger(descriptor, currentPrice) {
 // ─────────────────────────────────────────────────────────
 //  Live Tick Handler
 // ─────────────────────────────────────────────────────────
-setTickListener((symbol, currentPrice) => {
+setTickListener((symbol, currentPrice, quoteTime) => {
   const symNS = symbol.endsWith(".NS") ? symbol : `${symbol}.NS`;
   
   // Check both symbol variants
@@ -150,7 +151,7 @@ setTickListener((symbol, currentPrice) => {
         activeOrders.delete(symbol);
         updateTrackedSymbols([...activeOrders.keys()]);
       }
-      executeTrigger(descriptor, currentPrice).catch(err => console.error(err));
+      executeTrigger(descriptor, currentPrice, quoteTime).catch(err => console.error(err));
     }
   }
 });

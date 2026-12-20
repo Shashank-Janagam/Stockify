@@ -154,9 +154,9 @@ export default function BulkGroupCard({
   return (
     <div
       style={{
-        background: "#ffffff",
+        background: "var(--pb-surface, #ffffff)",
         borderRadius: "18px",
-        border: group.active ? "1.5px solid #bbf7d0" : "1.5px solid #e2e8f0",
+        border: group.active ? "1.5px solid var(--pb-edge, #bbf7d0)" : "1.5px solid var(--pb-line, #e2e8f0)",
         boxShadow: "0 4px 16px -2px rgba(0, 0, 0, 0.04)",
         overflow: "hidden",
         transition: "all 0.2s ease",
@@ -171,7 +171,7 @@ export default function BulkGroupCard({
           alignItems: "center",
           justifyContent: "space-between",
           cursor: "pointer",
-          background: group.active ? "#fafdfb" : "#ffffff",
+          background: group.active ? "var(--pb-soft, #fafdfb)" : "var(--pb-surface, #ffffff)",
         }}
         onClick={() => setExpanded(!expanded)}
       >
@@ -182,8 +182,8 @@ export default function BulkGroupCard({
               width: "42px",
               height: "42px",
               borderRadius: "12px",
-              background: group.active ? "#dcfce7" : "#f1f5f9",
-              color: group.active ? "#15803d" : "#64748b",
+              background: group.active ? "var(--pb-positive-bg, #dcfce7)" : "var(--pb-hover, #f1f5f9)",
+              color: group.active ? "var(--pb-positive, #15803d)" : "var(--pb-muted, #64748b)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -200,7 +200,7 @@ export default function BulkGroupCard({
                   margin: 0,
                   fontSize: "1.05rem",
                   fontWeight: 800,
-                  color: "#0f172a",
+                  color: "var(--pb-ink, #0f172a)",
                   whiteSpace: "nowrap",
                   overflow: "hidden",
                   textOverflow: "ellipsis",
@@ -214,8 +214,8 @@ export default function BulkGroupCard({
                   fontWeight: 700,
                   padding: "2px 8px",
                   borderRadius: "100px",
-                  background: group.active ? "#dcfce7" : "#f1f5f9",
-                  color: group.active ? "#15803d" : "#64748b",
+                  background: group.active ? "var(--pb-positive-bg, #dcfce7)" : "var(--pb-hover, #f1f5f9)",
+                  color: group.active ? "var(--pb-positive, #15803d)" : "var(--pb-muted, #64748b)",
                 }}
               >
                 {group.active ? "Active" : "Paused"}
@@ -225,7 +225,7 @@ export default function BulkGroupCard({
             <div
               style={{
                 fontSize: "0.82rem",
-                color: "#64748b",
+                color: "var(--pb-muted, #64748b)",
                 marginTop: "3px",
                 display: "flex",
                 alignItems: "center",
@@ -234,7 +234,7 @@ export default function BulkGroupCard({
             >
               <span>{activeCount} stocks covered</span>
               {excludedCount > 0 && (
-                <span style={{ color: "#ef4444" }}>• {excludedCount} excluded</span>
+                <span style={{ color: "var(--pb-negative, #ef4444)" }}>• {excludedCount} excluded</span>
               )}
               {triggers.length > 0 && (
                 <span style={{ color: "#f59e0b", fontWeight: 600 }}>
@@ -262,8 +262,8 @@ export default function BulkGroupCard({
               display: "flex",
               alignItems: "center",
               gap: "6px",
-              background: group.active ? "#16a34a" : "#e2e8f0",
-              color: group.active ? "#ffffff" : "#475569",
+              background: group.active ? "#16a34a" : "var(--pb-edge, #e2e8f0)",
+              color: group.active ? "#ffffff" : "var(--pb-body, #475569)",
               transition: "all 0.15s ease",
             }}
           >
@@ -276,7 +276,7 @@ export default function BulkGroupCard({
                     width: "7px",
                     height: "7px",
                     borderRadius: "50%",
-                    background: "#ffffff",
+                    background: "var(--pb-surface, #ffffff)",
                   }}
                 />
                 ON
@@ -287,7 +287,7 @@ export default function BulkGroupCard({
           </button>
 
           {/* Expand Chevron */}
-          <div style={{ color: "#94a3b8" }}>
+          <div style={{ color: "var(--pb-muted, #94a3b8)" }}>
             {expanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
           </div>
         </div>
@@ -298,8 +298,8 @@ export default function BulkGroupCard({
         <div
           style={{
             padding: "16px 20px 20px",
-            borderTop: "1px solid #f1f5f9",
-            background: "#ffffff",
+            borderTop: "1px solid var(--pb-line, #f1f5f9)",
+            background: "var(--pb-surface, #ffffff)",
           }}
         >
           {/* 1. Covered Stocks with Quick 1-Click Exclude */}
@@ -308,7 +308,7 @@ export default function BulkGroupCard({
               style={{
                 fontSize: "0.82rem",
                 fontWeight: 700,
-                color: "#475569",
+                color: "var(--pb-body, #475569)",
                 textTransform: "uppercase",
                 letterSpacing: "0.04em",
                 marginBottom: "8px",
@@ -317,7 +317,7 @@ export default function BulkGroupCard({
               }}
             >
               <span>Covered Stocks ({activeCount})</span>
-              <span style={{ fontSize: "0.76rem", fontWeight: 500, color: "#94a3b8" }}>
+              <span style={{ fontSize: "0.76rem", fontWeight: 500, color: "var(--pb-muted, #94a3b8)" }}>
                 Click '✕' to exclude from alerts
               </span>
             </div>
@@ -330,13 +330,13 @@ export default function BulkGroupCard({
                     display: "inline-flex",
                     alignItems: "center",
                     gap: "6px",
-                    background: "#f8fafc",
-                    border: "1px solid #e2e8f0",
+                    background: "var(--pb-soft, #f8fafc)",
+                    border: "1px solid var(--pb-line, #e2e8f0)",
                     padding: "4px 8px",
                     borderRadius: "8px",
                     fontSize: "0.8rem",
                     fontWeight: 700,
-                    color: "#1e293b",
+                    color: "var(--pb-ink, #1e293b)",
                   }}
                 >
                   {sym}
@@ -350,7 +350,7 @@ export default function BulkGroupCard({
                     style={{
                       border: "none",
                       background: "none",
-                      color: "#94a3b8",
+                      color: "var(--pb-muted, #94a3b8)",
                       cursor: "pointer",
                       padding: "0 2px",
                       display: "flex",
@@ -379,7 +379,7 @@ export default function BulkGroupCard({
                 style={{
                   padding: "5px 10px",
                   borderRadius: "8px",
-                  border: "1px solid #cbd5e1",
+                  border: "1px solid var(--pb-edge, #cbd5e1)",
                   fontSize: "0.82rem",
                   outline: "none",
                   width: "240px",
@@ -412,7 +412,7 @@ export default function BulkGroupCard({
                 style={{
                   fontSize: "0.82rem",
                   fontWeight: 700,
-                  color: "#ef4444",
+                  color: "var(--pb-negative, #ef4444)",
                   textTransform: "uppercase",
                   letterSpacing: "0.04em",
                   marginBottom: "8px",
@@ -428,13 +428,13 @@ export default function BulkGroupCard({
                       display: "inline-flex",
                       alignItems: "center",
                       gap: "6px",
-                      background: "#fef2f2",
-                      border: "1px solid #fecaca",
+                      background: "var(--pb-negative-bg, #fef2f2)",
+                      border: "1px solid var(--pb-edge, #fecaca)",
                       padding: "4px 8px",
                       borderRadius: "8px",
                       fontSize: "0.8rem",
                       fontWeight: 700,
-                      color: "#dc2626",
+                      color: "var(--pb-negative, #dc2626)",
                     }}
                   >
                     {sym}
@@ -447,7 +447,7 @@ export default function BulkGroupCard({
                       style={{
                         border: "none",
                         background: "none",
-                        color: "#16a34a",
+                        color: "var(--pb-positive, #16a34a)",
                         cursor: "pointer",
                         padding: "0 2px",
                         display: "flex",
@@ -469,7 +469,7 @@ export default function BulkGroupCard({
               style={{
                 fontSize: "0.82rem",
                 fontWeight: 700,
-                color: "#475569",
+                color: "var(--pb-body, #475569)",
                 textTransform: "uppercase",
                 letterSpacing: "0.04em",
                 marginBottom: "8px",
@@ -486,9 +486,9 @@ export default function BulkGroupCard({
               <div
                 style={{
                   fontSize: "0.82rem",
-                  color: "#94a3b8",
+                  color: "var(--pb-muted, #94a3b8)",
                   padding: "8px 12px",
-                  background: "#f8fafc",
+                  background: "var(--pb-soft, #f8fafc)",
                   borderRadius: "8px",
                 }}
               >
@@ -515,20 +515,20 @@ export default function BulkGroupCard({
                         alignItems: "center",
                         justifyContent: "space-between",
                         padding: "6px 10px",
-                        background: "#fffbeb",
+                        background: "var(--pb-amber-bg, #fffbeb)",
                         borderRadius: "8px",
                         border: "1px solid #fef08a",
                         fontSize: "0.82rem",
                       }}
                     >
                       <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                        <span style={{ fontWeight: 800, color: "#0f172a" }}>{t.symbol}</span>
+                        <span style={{ fontWeight: 800, color: "var(--pb-ink, #0f172a)" }}>{t.symbol}</span>
                         {t.price != null && (
-                          <span style={{ color: "#64748b" }}>@ ₹{t.price.toFixed(2)}</span>
+                          <span style={{ color: "var(--pb-muted, #64748b)" }}>@ ₹{t.price.toFixed(2)}</span>
                         )}
-                        <span style={{ color: "#b45309", fontWeight: 600 }}>{t.reason}</span>
+                        <span style={{ color: "var(--pb-amber, #b45309)", fontWeight: 600 }}>{t.reason}</span>
                       </div>
-                      <span style={{ color: "#94a3b8", fontSize: "0.75rem" }}>{timeStr}</span>
+                      <span style={{ color: "var(--pb-muted, #94a3b8)", fontSize: "0.75rem" }}>{timeStr}</span>
                     </div>
                   );
                 })}
@@ -545,7 +545,7 @@ export default function BulkGroupCard({
               style={{
                 border: "none",
                 background: "transparent",
-                color: "#ef4444",
+                color: "var(--pb-negative, #ef4444)",
                 fontSize: "0.82rem",
                 fontWeight: 700,
                 cursor: "pointer",

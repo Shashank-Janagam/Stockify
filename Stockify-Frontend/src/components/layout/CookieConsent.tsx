@@ -1,7 +1,14 @@
 import React, { useState, useEffect } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import '../../Styles/CookieConsent.css';
 
 const CookieConsent: React.FC = () => {
+  const { pathname } = useLocation();
+  if (pathname === "/legal") return null;
+  return <ConsentPrompt />;
+};
+
+const ConsentPrompt = () => {
   const [isVisible, setIsVisible] = useState(false);
   const [isCookieDisabled, setIsCookieDisabled] = useState(false);
 
@@ -14,8 +21,9 @@ const CookieConsent: React.FC = () => {
     }
 
     // Check if user has already accepted our policy
-    const consent = localStorage.getItem('paperbull_cookie_consent');
-    if (!consent) {
+    try {
+      setIsVisible(!localStorage.getItem('paperbull_cookie_consent'));
+    } catch {
       setIsVisible(true);
     }
   }, []);
@@ -78,7 +86,8 @@ const CookieConsent: React.FC = () => {
             <h2>We Value Your Privacy</h2>
             <p>
               To provide the best trading experience, PaperBull uses cookies to personalize content and analyze traffic. 
-              By continuing, you agree to our use of cookies.
+              By continuing, you agree to our use of cookies.{" "}
+              <Link className="cookie-policy-link" to="/legal#cookie-policy">Read the Cookie Policy</Link>
             </p>
             <div className="cookie-actions">
               <button className="cookie-btn-accept" onClick={handleAccept}>

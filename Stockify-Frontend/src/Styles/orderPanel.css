@@ -16,7 +16,7 @@
 }
 
 .order-panel:hover {
-  border-color: rgba(0, 0, 0, 0.15);
+  border-color: var(--pb-line, rgba(0, 0, 0, 0.15));
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
 }
 
@@ -53,7 +53,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+  border-bottom: 1px solid var(--pb-line, rgba(0, 0, 0, 0.06));
   padding-bottom: 8px;
 }
 
@@ -270,7 +270,7 @@
 }
 
 .op-group button.selected {
-  background: #ffffff !important;
+  background: var(--pb-surface, #ffffff) !important;
   color: var(--stock-text) !important;
   font-weight: 700 !important;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
@@ -400,7 +400,7 @@
 .op-field input:focus {
   border-color: var(--stock-green);
   box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.1);
-  background: #ffffff;
+  background: var(--pb-surface, #ffffff);
 }
 
 .op-field input::placeholder {
@@ -466,7 +466,7 @@
   padding: 10px 14px;
   border-radius: 6px;
   font-size: 12px;
-  color: #d97706;
+  color: var(--pb-amber, #d97706);
   font-weight: 500;
   display: flex;
   align-items: center;
@@ -653,8 +653,8 @@
 }
 
 .mm-inline-alert-card {
-  background: var(--stock-surface, #ffffff);
-  border: 1px solid var(--stock-border, #e2e8f0);
+  background: var(--stock-surface, var(--pb-surface, #ffffff));
+  border: 1px solid var(--stock-border, var(--pb-line, #e2e8f0));
   border-radius: var(--stock-radius, 8px);
   padding: 12px 14px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
@@ -675,17 +675,17 @@
   gap: 6px;
   font-size: 13px;
   font-weight: 700;
-  color: var(--stock-text, #0f172a);
+  color: var(--stock-text, var(--pb-ink, #0f172a));
 }
 
 .mm-inline-alert-title svg {
-  color: var(--stock-green, #16a34a);
+  color: var(--stock-green, var(--pb-positive, #16a34a));
 }
 
 .mm-inline-alert-close {
   background: transparent;
   border: none;
-  color: #94a3b8;
+  color: var(--pb-muted, #94a3b8);
   font-size: 14px;
   cursor: pointer;
   padding: 2px 5px;
@@ -694,8 +694,8 @@
 }
 
 .mm-inline-alert-close:hover {
-  background: #f1f5f9;
-  color: #0f172a;
+  background: var(--pb-hover, #f1f5f9);
+  color: var(--pb-ink, #0f172a);
 }
 
 .mm-inline-alert-form {
@@ -708,12 +708,12 @@
 .mm-inline-alert-textarea {
   width: 100%;
   box-sizing: border-box;
-  background: #f8fafc;
-  border: 1.5px solid var(--stock-border, #e2e8f0);
+  background: var(--pb-soft, #f8fafc);
+  border: 1.5px solid var(--stock-border, var(--pb-line, #e2e8f0));
   border-radius: 6px;
   padding: 8px 10px;
   font-size: 13px;
-  color: var(--stock-text, #0f172a);
+  color: var(--stock-text, var(--pb-ink, #0f172a));
   font-family: inherit;
   line-height: 1.4;
   resize: none;
@@ -724,12 +724,12 @@
 
 .mm-inline-alert-textarea:focus {
   border-color: var(--stock-green, #16a34a);
-  background: #ffffff;
+  background: var(--pb-surface, #ffffff);
   box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.1);
 }
 
 .mm-inline-alert-textarea::placeholder {
-  color: #94a3b8;
+  color: var(--pb-muted, #94a3b8);
 }
 
 .mm-inline-alert-feedback {
@@ -740,15 +740,15 @@
 }
 
 .mm-inline-alert-feedback.success {
-  background: #f0fdf4;
-  color: #15803d;
-  border: 1px solid #bbf7d0;
+  background: var(--pb-positive-bg, #f0fdf4);
+  color: var(--pb-positive, #15803d);
+  border: 1px solid var(--pb-edge, #bbf7d0);
 }
 
 .mm-inline-alert-feedback.error {
-  background: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
+  background: var(--pb-negative-bg, #fef2f2);
+  color: var(--pb-negative, #b91c1c);
+  border: 1px solid var(--pb-edge, #fecaca);
 }
 
 .mm-inline-alert-actions {
@@ -760,9 +760,9 @@
 }
 
 .mm-inline-alert-btn-cancel {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  color: #64748b;
+  background: var(--pb-soft, #f8fafc);
+  border: 1px solid var(--pb-line, #e2e8f0);
+  color: var(--pb-muted, #64748b);
   padding: 5px 12px;
   border-radius: 5px;
   font-weight: 600;
@@ -772,8 +772,8 @@
 }
 
 .mm-inline-alert-btn-cancel:hover {
-  background: #f1f5f9;
-  color: #0f172a;
+  background: var(--pb-hover, #f1f5f9);
+  color: var(--pb-ink, #0f172a);
 }
 
 .mm-inline-alert-btn-submit {

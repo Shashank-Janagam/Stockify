@@ -25,28 +25,8 @@ interface Props {
 }
 
 
-function buildDummy(holdings: Holding[]): ForecastItem[] {
-  const signals: ("BUY" | "HOLD" | "EXIT")[] = ["HOLD", "BUY", "EXIT", "HOLD", "BUY"];
-  const narratives = [
-    "Trading above 20-day EMA with positive FII flow. Volume breakout on D1 candle confirms momentum. Lean HOLD.",
-    "RSI divergence on 4H with strong buying pressure at support. Clean risk/reward — BUY thesis intact.",
-    "Bearish engulfing below 200 DMA. FII net sellers 3 sessions. Risk/reward unfavourable — consider EXIT.",
-    "Consolidating in tight range. No breakout trigger yet. HOLD and watch for volume expansion.",
-    "Sector rotation favouring this name. Q4 results beat estimates by 11%. Add on dips — BUY signal.",
-  ];
-  return holdings.map((h, i) => ({
-    symbol: h.symbol.replace(".NS", "").replace(".BO", ""),
-    signal: signals[i % signals.length],
-    target1D: h.currentPrice * (1 + (Math.random() * 0.03 - 0.01)),
-    target7D: h.currentPrice * (1 + (Math.random() * 0.07 - 0.02)),
-    uncertainty: parseFloat((Math.random() * 3 + 1).toFixed(1)),
-    narrative: narratives[i % narratives.length],
-    confidence: Math.round(55 + Math.random() * 40),
-  }));
-}
-
 const Layer3_AIForecast: React.FC<Props> = ({ holdings, forecasts, loading }) => {
-  const items: ForecastItem[] = forecasts.length > 0 ? forecasts : buildDummy(holdings);
+  const items: ForecastItem[] = forecasts;
 
   if (loading) {
     return (
@@ -76,8 +56,8 @@ const Layer3_AIForecast: React.FC<Props> = ({ holdings, forecasts, loading }) =>
     return (
       <div style={{ textAlign: "center", padding: "40px 0", color: "var(--pc-text-2)" }}>
         <div style={{ fontSize: 36, marginBottom: 10 }}>🤖</div>
-        <p style={{ fontWeight: 600, margin: 0 }}>No holdings to forecast</p>
-        <p style={{ fontSize: 12, marginTop: 4 }}>Add positions to see AI price targets & signals</p>
+        <p style={{ fontWeight: 600, margin: 0 }}>{holdings.length ? "Forecasts unavailable" : "No forecasts available"}</p>
+        <p style={{ fontSize: 12, marginTop: 4 }}>Only verified model responses are displayed.</p>
       </div>
     );
   }
@@ -92,7 +72,7 @@ const Layer3_AIForecast: React.FC<Props> = ({ holdings, forecasts, loading }) =>
         <span style={{ fontSize: 16 }}>⚠️</span>
         <span style={{ fontSize: 12, color: "var(--pc-text-2)", lineHeight: 1.5 }}>
           AI signals are <strong style={{ color: "var(--pc-text)" }}>co-pilot suggestions only</strong> — 
-          never auto-executed. Review narrative before acting. LSTM model + Groq synthesis.
+          never auto-executed. Review narrative before acting.
         </span>
       </div>
 

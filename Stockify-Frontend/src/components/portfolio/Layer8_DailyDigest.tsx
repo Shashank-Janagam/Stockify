@@ -29,44 +29,6 @@ interface Props {
   loading?: boolean;
 }
 
-const MOCK_DIGEST: DigestData = {
-  morningBrief: {
-    title: "Overnight Market Summary — 20 Jun 2026",
-    summary:
-      "Nifty futures indicate a flat-to-positive open. FII net buyers of ₹1,240Cr in yesterday's session. SGX Nifty at 24,850 — up 0.3% from close. Global cues mixed: US markets closed flat. Brent crude at $84/bbl, slightly negative for energy names.",
-    holdingImpacts: [
-      { symbol: "HDFC", impact: "RBI policy meeting today — watch for rate guidance", sentiment: "neutral" },
-      { symbol: "INFY", impact: "Dollar strengthening +0.4% — tailwind for IT exporters", sentiment: "positive" },
-      { symbol: "RELIANCE", impact: "Crude at $84/bbl above comfort zone for refining margins", sentiment: "negative" },
-    ],
-    generatedAt: "06:45 AM IST · 20 Jun 2026",
-  },
-  rebalanceNudge: {
-    triggered: true,
-    message: "HDFC Bank now represents 28.4% of your portfolio — above the 25% single-stock guideline.",
-    topHeavySymbol: "HDFC",
-    suggestedAction: "Consider trimming 3–5% allocation from HDFC and adding to under-allocated IT names.",
-  },
-  learningFeedback: [
-    {
-      symbol: "RELIANCE",
-      message: "You exited RELIANCE 2 days early — the position ran another 3.4% after your exit.",
-      pnlMissed: 2840,
-      type: "early_exit",
-    },
-    {
-      symbol: "INFY",
-      message: "Your INFY exit was within 1% of the 7-day high. Near-perfect timing.",
-      type: "perfect_exit",
-    },
-    {
-      symbol: "TCS",
-      message: "You held TCS through a -7% drawdown before averaging down — behavioral flag: loss aversion.",
-      type: "held_too_long",
-    },
-  ],
-};
-
 const feedbackIcon: Record<string, string> = {
   early_exit: "⏰", held_too_long: "🔒", perfect_exit: "🎯", late_entry: "📈"
 };
@@ -82,12 +44,12 @@ const Layer8_DailyDigest: React.FC<Props> = ({ loading }) => {
   useEffect(() => {
     fetch(`${HOST}/api/portfolio/daily-digest`, { credentials: "include" })
       .then(r => r.ok ? r.json() : null)
-      .then(data => { setDigest(data?.morningBrief ? data : MOCK_DIGEST); })
-      .catch(() => setDigest(MOCK_DIGEST))
+      .then(data => { setDigest(Array.isArray(data?.morningBrief?.holdingImpacts) && Array.isArray(data.learningFeedback) && data.rebalanceNudge ? data : null); })
+      .catch(() => setDigest(null))
       .finally(() => setFetching(false));
   }, []);
 
-  const data = digest ?? MOCK_DIGEST;
+
 
   if (loading || fetching) {
     return (
@@ -97,6 +59,8 @@ const Layer8_DailyDigest: React.FC<Props> = ({ loading }) => {
     );
   }
 
+  if (!digest) return <p role="status">No portfolio briefing is available. <a href="/news">View market news</a></p>;
+  const data = digest;
   const impactColor = (s: string) =>
     s === "positive" ? "var(--pc-green)" : s === "negative" ? "var(--pc-red)" : "var(--pc-text-2)";
   const impactIcon = (s: string) => s === "positive" ? "▲" : s === "negative" ? "▼" : "•";

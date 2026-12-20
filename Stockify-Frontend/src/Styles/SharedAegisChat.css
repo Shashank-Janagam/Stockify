@@ -1,0 +1,20 @@
+.aegis-shared { min-height: 100vh; background: var(--pb-canvas, #fff); color: var(--pb-ink, #202020); font: 16px/1.65 Inter, system-ui, sans-serif; }
+.aegis-shared header { min-height: 64px; border-bottom: 1px solid var(--pb-edge, #e8e8e8); display: flex; justify-content: space-between; align-items: center; padding: 0 clamp(18px, 5vw, 70px); color: var(--pb-muted, #777); font-size: 13px; }
+.aegis-shared header a { display: inline-flex; align-items: center; gap: 9px; color: var(--pb-ink, #202020); text-decoration: none; font-size: 19px; font-weight: 700; }
+.aegis-shared header img { width: 32px; height: 32px; object-fit: contain; }
+.aegis-shared article { max-width: 780px; margin: 46px auto 80px; padding: 0 20px; }
+.aegis-shared h1 { font-size: clamp(25px, 3vw, 34px); line-height: 1.25; margin-bottom: 36px; }
+.aegis-shared section { clear: both; margin: 25px 0; }
+.aegis-shared section.user { width: fit-content; max-width: 85%; margin-left: auto; border-radius: 22px; background: var(--pb-hover, #f0f0f0); padding: 10px 18px; }
+.aegis-shared section.assistant { padding: 12px 0; }
+.aegis-shared h2 { font-size: 13px; margin: 0 0 8px; }
+.aegis-shared p { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.aegis-shared footer { text-align: center; color: var(--pb-muted, #777); font-size: 12px; padding: 18px; }
+.aegis-shared-state { text-align: center; padding: 80px 20px; }
+
+.aegis-shared header { gap: 12px; }
+.aegis-shared header span { margin-left: auto; }
+.aegis-shared article { overflow-wrap: anywhere; }
+.aegis-shared h3 { margin: 1em 0 .35em; font-size: 1.1em; }
+.aegis-shared p:empty { height: .8em; }
+:root[data-theme="dark"] .aegis-shared header img { filter: brightness(1.9); }

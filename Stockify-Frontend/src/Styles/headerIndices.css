@@ -9,8 +9,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #fafbfc;
-  border-bottom: 1px solid #e5e7eb;
+  background: var(--pb-soft, #fafbfc);
+  border-bottom: 1px solid var(--pb-edge, #e5e7eb);
   height: 2.3rem;
   overflow: hidden;
   width: 100%;
@@ -34,13 +34,13 @@
   padding: 0 14px;
   margin-left: 8px;
   height: 100%;
-  background: #f1f5f9;
-  border-right: 1px solid #e5e7eb;
+  background: var(--pb-hover, #f1f5f9);
+  border-right: 1px solid var(--pb-edge, #e5e7eb);
   font-family: Inter, "Segoe UI", system-ui, sans-serif;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: #44475b;
+  color: var(--pb-body, #44475b);
   flex-shrink: 0;
   z-index: 3;
 }
@@ -76,11 +76,11 @@
 }
 .hi-viewport::before {
   left: 0;
-  background: linear-gradient(to right, #ffffff 20%, transparent);
+  background: linear-gradient(to right, var(--pb-canvas, #ffffff) 20%, transparent);
 }
 .hi-viewport::after {
   right: 0;
-  background: linear-gradient(to left, #ffffff 20%, transparent);
+  background: linear-gradient(to left, var(--pb-canvas, #ffffff) 20%, transparent);
 }
 
 /* ── Scrolling track ── */
@@ -113,7 +113,7 @@
   align-items: center;
   gap: 8px;
   padding: 0 22px;
-  border-right: 1px solid #e5e7eb;
+  border-right: 1px solid var(--pb-edge, #e5e7eb);
   font-family: Inter, "Segoe UI", system-ui, sans-serif;
   cursor: pointer;
   transition: background 0.15s ease;
@@ -121,14 +121,14 @@
 }
 
 .hi-item:hover {
-  background: #f1f5f9;
+  background: var(--pb-hover, #f1f5f9);
 }
 
 /* ── Label (e.g. "NIFTY 50") ── */
 .hi-label {
   font-size: 11px;
   font-weight: 700;
-  color: #44475b;
+  color: var(--pb-body, #44475b);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -137,7 +137,7 @@
 .hi-price {
   font-size: 12px;
   font-weight: 700;
-  color: #111827;
+  color: var(--pb-ink, #111827);
   font-variant-numeric: tabular-nums;
 }
 
@@ -164,10 +164,10 @@
 
 /* ── Positive / Negative colours ── */
 .hi-pos {
-  color: #059669;
+  color: var(--pb-positive, #059669);
 }
 .hi-neg {
-  color: #dc2626;
+  color: var(--pb-negative, #dc2626);
 }
 
 /* ======================
@@ -184,7 +184,7 @@
   align-items: center;
   gap: 8px;
   padding: 0 22px;
-  border-right: 1px solid #e5e7eb;
+  border-right: 1px solid var(--pb-edge, #e5e7eb);
   height: 100%;
 }
 
@@ -193,9 +193,9 @@
   border-radius: 4px;
   background: linear-gradient(
     90deg,
-    #f3f4f6 25%,
-    #e5e7eb 37%,
-    #f3f4f6 63%
+    var(--pb-hover, #f3f4f6) 25%,
+    var(--pb-edge, #e5e7eb) 37%,
+    var(--pb-hover, #f3f4f6) 63%
   );
   background-size: 400% 100%;
   animation: hi-shimmer 1.4s ease infinite;

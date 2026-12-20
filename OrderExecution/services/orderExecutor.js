@@ -1,3 +1,4 @@
+import { freshQuoteTime } from "./quoteTime.js";
 import db from "../db/sql.js";
 import redis from "../cache/redisClient.js";
 import { getCurrentPrice } from "./priceService.js";
@@ -125,7 +126,7 @@ async function executeBuyOrder(order) {
 
     if (order[verified]) checkSession(order);
     // 1. Resolve live market price
-    const priceInfo = order.executionPrice && order.executionPrice > 0
+    const priceInfo = Number.isFinite(Number(order.executionPrice)) && order.executionPrice > 0 && freshQuoteTime(order.quoteTime)
       ? { pricePerShare: Number(order.executionPrice), name: order.symbol, exchange: "NSE" }
       : await getCurrentPrice(order.symbol);
 
@@ -372,7 +373,7 @@ async function executeSellOrder(order) {
 
     if (order[verified]) checkSession(order);
     // 1. Resolve live market price
-    const priceInfo = order.executionPrice && order.executionPrice > 0
+    const priceInfo = Number.isFinite(Number(order.executionPrice)) && order.executionPrice > 0 && freshQuoteTime(order.quoteTime)
       ? { pricePerShare: Number(order.executionPrice), name: order.symbol, exchange: "NSE" }
       : await getCurrentPrice(order.symbol);
 

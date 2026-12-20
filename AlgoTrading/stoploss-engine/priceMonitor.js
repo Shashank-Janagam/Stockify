@@ -1,3 +1,4 @@
+import { freshQuoteTime } from "./quoteTime.js";
 /**
  * priceMonitor.js (Redis Pub/Sub Edition)
  *
@@ -6,7 +7,7 @@
  * Responsibilities:
  *  1. Subscribes to Redis pattern `ticks:*` for real-time Upstox ticks.
  *  2. Sends `subscribe` / `unsubscribe` / `heartbeat` control commands to `upstox:control`.
- *  3. Dispatches ticks immediately to `onTickCallback(cleanSymbol, price)` for sub-millisecond SL evaluation.
+ *  3. Dispatches ticks immediately to `onTickCallback(cleanSymbol, price, quoteTime)` for sub-millisecond SL evaluation.
  *  4. Provides Yahoo Finance fallback polling when market is closed or Redis is unavailable.
  */
 
@@ -109,7 +110,8 @@ function handleIncomingTick(message) {
     const parsed = JSON.parse(message);
     const rawSymbol = parsed.symbol || "";
     const ltp = parsed.ltp != null ? Number(parsed.ltp) : null;
-    if (!rawSymbol || ltp == null) return;
+    const quoteTime = freshQuoteTime(parsed.timestamp);
+    if (!rawSymbol || !quoteTime || !Number.isFinite(ltp) || ltp <= 0) return;
 
     const cleanSymbol = rawSymbol.replace(/\.NS$/, "").toUpperCase();
 
@@ -118,7 +120,7 @@ function handleIncomingTick(message) {
 
     // Immediately trigger tick event for real-time stoploss
     if (onTickCallback) {
-      onTickCallback(cleanSymbol, ltp);
+      onTickCallback(cleanSymbol, ltp, quoteTime);
     }
   } catch (err) {
     // Ignore JSON parse errors on malformed messages
@@ -219,14 +221,16 @@ async function fallbackPolling() {
 
     for (const quote of results) {
       if (!quote || !quote.symbol || !quote.regularMarketPrice) continue;
-      const price = quote.regularMarketPrice;
+      const price = Number(quote.regularMarketPrice);
+      const quoteTime = freshQuoteTime(quote.regularMarketTime);
+      if (!quoteTime || !Number.isFinite(price) || price <= 0) continue;
       const cleanSymbol = quote.symbol.replace(/\.NS$/, "").toUpperCase();
 
       priceCache[cleanSymbol] = price;
       priceCache[`${cleanSymbol}.NS`] = price;
 
       if (onTickCallback) {
-        onTickCallback(cleanSymbol, price);
+        onTickCallback(cleanSymbol, price, quoteTime);
       }
     }
   } catch (err) {

@@ -12,10 +12,10 @@ const Footer = () => {
   return (
     <footer className="site-footer">
       <nav className="site-footer-links" aria-label="Legal links">
-        <Link to="/privacy-policy">Privacy Policy</Link>
-        <Link to="/terms">Terms &amp; Conditions</Link>
-        <Link to="/cookie-policy">Cookie Policy</Link>
-        <Link to="/disclaimer">Disclaimer</Link>
+        <Link to="/legal#privacy">Privacy Policy</Link>
+        <Link to="/legal#terms">Terms &amp; Conditions</Link>
+        <Link to="/legal#cookie-policy">Cookie Policy</Link>
+        <Link to="/legal#disclaimer">Disclaimer</Link>
       </nav>
       <p className="site-footer-copy">
         © {currentYear} PaperBull India. All rights reserved. &nbsp;|&nbsp; Paper trading for education only. Not SEBI registered.

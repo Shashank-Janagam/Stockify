@@ -1,21 +1,8 @@
 import YahooFinance from "yahoo-finance2";
+import { freshQuoteTime } from "./quoteTime.js";
 import redis from "../cache/redisClient.js";
 
 const yahoo = new YahooFinance({ suppressNotices: ["yahooSurvey"] });
-
-function normalizeYahooTime(t) {
-  if (typeof t === "string") {
-    const d = new Date(t);
-    if (!isNaN(d.getTime())) return d.toISOString();
-  }
-  if (typeof t === "number" && t > 0 && t < 1e12) {
-    return new Date(t * 1000).toISOString();
-  }
-  if (typeof t === "number" && t >= 1e12) {
-    return new Date(t).toISOString();
-  }
-  return new Date().toISOString();
-}
 
 /**
  * Resolves the latest market price for a given stock symbol.
@@ -31,9 +18,8 @@ export async function getCurrentPrice(symbol) {
     if (snapshotRaw) {
       const snap = JSON.parse(snapshotRaw);
       const ltp = Number(snap.ltp || snap.price);
-      const ts = snap?.timestamp ? new Date(snap.timestamp).getTime() : 0;
-      const isFresh = !isNaN(ts) && (Date.now() - ts) < 60_000;
-      if (ltp && ltp > 0 && isFresh) {
+      const createdAt = freshQuoteTime(snap.timestamp);
+      if (Number.isFinite(ltp) && ltp > 0 && createdAt) {
         return {
           symbol: finalSymbol,
           cleanSymbol,
@@ -41,7 +27,7 @@ export async function getCurrentPrice(symbol) {
           name: snap.name || cleanSymbol,
           exchange: "NSE",
           tickSize: 0.05,
-          createdAt: snap.timestamp || new Date().toISOString(),
+          createdAt,
           source: "UPSTOX_REDIS",
         };
       }
@@ -52,7 +38,10 @@ export async function getCurrentPrice(symbol) {
 
   // 2. Fallback to Yahoo Finance
   const quote = await yahoo.quote(finalSymbol);
-  const createdAt = normalizeYahooTime(quote.regularMarketTime);
+  const createdAt = freshQuoteTime(quote?.regularMarketTime);
+  if (!createdAt || !Number.isFinite(quote?.regularMarketPrice) || quote.regularMarketPrice <= 0) {
+    throw new Error("No fresh market quote available for " + finalSymbol);
+  }
 
   return {
     symbol: finalSymbol,
@@ -60,7 +49,7 @@ export async function getCurrentPrice(symbol) {
     pricePerShare: quote.regularMarketPrice,
     name: quote.shortName || quote.longName || cleanSymbol,
     exchange: quote.exchange || "NSE",
-    tickSize: quote.dayHigh && quote.dayLow ? quote.dayHigh - quote.dayLow : 0.05,
+    tickSize: 0.05,
     createdAt,
     source: "YAHOO_FALLBACK",
   };

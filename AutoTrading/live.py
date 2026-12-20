@@ -1,3 +1,4 @@
+from uuid import uuid4
 from indicator_engine.dsl import DSLEvaluator, LogicalCondition
 import pandas as pd
 import asyncio
@@ -108,9 +109,7 @@ async def start_live_session(req: StartSessionRequest, request: Request):
     if not __import__("math").isfinite(req.allocatedCapital) or req.allocatedCapital <= 0:
         raise HTTPException(400, "Positive session capital required")
     symbol = req.symbol.replace('.NS', '').upper()
-    base_id = f"{req.userId}_{req.strategyName}_{symbol}_{req.mode}"
-    import time
-    session_id = f"{base_id}_{int(time.time())}"
+    session_id = uuid4().hex
     session = TradingSession(session_id, req.userId, symbol, req.strategyName, req.allocatedCapital, req.mode)
     active_sessions[session_id] = session
     print(f"[HTTP] Starting new session {session_id}")
@@ -790,10 +789,10 @@ async def websocket_endpoint(websocket: WebSocket):
                         symbol = symbols[0].replace('.NS', '').upper()
 
                         # --- REJOIN PATH: explicit session_id from sidebar card ---
-                        if explicit_session_id and explicit_session_id in active_sessions:
-                            existing = active_sessions[explicit_session_id]
-                            if existing.user_id != principal:
-                                await websocket.send_text(json.dumps({"error":"Unauthorized session"}))
+                        if explicit_session_id is not None:
+                            existing = active_sessions.get(explicit_session_id)
+                            if not existing or existing.user_id != principal:
+                                await websocket.send_text(json.dumps({"error": "Session unavailable. Check active deployments before restarting."}))
                                 continue
                             existing.active_websockets.add(websocket)
                             joined_sessions.add(explicit_session_id)
@@ -804,11 +803,7 @@ async def websocket_endpoint(websocket: WebSocket):
                             if not __import__("math").isfinite(float(allocated_capital)) or float(allocated_capital) <= 0:
                                 await websocket.send_text(json.dumps({"error":"Positive session capital required"}))
                                 continue
-                            # Build deterministic base + timestamp suffix so multiple
-                            # same-stock/strategy deployments get unique IDs
-                            base_id = f"{user_id}_{strategy_name}_{symbol}_{data_mode}"
-                            import time as _time
-                            session_id = f"{base_id}_{int(_time.time())}"
+                            session_id = uuid4().hex
                             session = TradingSession(session_id, user_id, symbol, strategy_name, allocated_capital, data_mode)
                             active_sessions[session_id] = session
                             session.active_websockets.add(websocket)

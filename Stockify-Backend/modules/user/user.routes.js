@@ -93,6 +93,19 @@ router.post("/mobile", requireAuth, async (req, res) => {
   }
 });
 
+router.delete("/telegram", requireAuth, async (req, res) => {
+  try {
+    await db.query(
+      "UPDATE users SET telegram_chat_id = NULL, notify_telegram = FALSE WHERE uid = $1",
+      [req.user.uid]
+    );
+    res.json({ success: true });
+  } catch (err) {
+    console.error("Unlink Telegram error:", err);
+    res.status(500).json({ error: "Failed to unlink Telegram" });
+  }
+});
+
 // ── UPDATE NOTIFICATION PREFERENCES ──
 router.post("/notifications", requireAuth, async (req, res) => {
   try {

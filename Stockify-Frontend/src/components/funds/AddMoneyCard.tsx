@@ -58,7 +58,7 @@ export default function AddMoneyCard({ onPaymentSuccess, initialAmount }: AddMon
               />
             </svg>
           </div>
-          <p className="card-title" style={{ margin: 0, color: "#64748b" }}>
+          <p className="card-title" style={{ margin: 0, color: "var(--pb-muted, #64748b)" }}>
             Wallet Top-up
           </p>
         </div>
@@ -105,7 +105,7 @@ export default function AddMoneyCard({ onPaymentSuccess, initialAmount }: AddMon
         <p
           style={{
             fontSize: "12px",
-            color: "#94a3b8",
+            color: "var(--pb-muted, #94a3b8)",
             textAlign: "center",
             marginTop: "20px",
           }}

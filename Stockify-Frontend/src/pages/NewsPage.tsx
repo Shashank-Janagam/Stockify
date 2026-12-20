@@ -6,6 +6,7 @@ import "../Styles/NewsPage.css";
 interface Announcement {
   _id: string;
   bse_id: string;
+  source?: string;
   symbol: string;
   company_name: string;
   headline: string;
@@ -141,7 +142,7 @@ function NewsSkeleton() {
    MAIN NEWS PAGE
 ══════════════════════════════════════════ */
 export default function NewsPage() {
-  const HOST = import.meta.env.VITE_HOST_ADDRESS || "";
+  const [status, setStatus] = useState("checking");
   const PYTHON_HOST = import.meta.env.VITE_PYTHON_API_URL || "http://localhost:5001";
 
   // State
@@ -168,8 +169,8 @@ export default function NewsPage() {
   }, [searchQuery]);
 
   // Fetch news
-  const fetchNews = useCallback(async () => {
-    setLoading(true);
+  const fetchNews = useCallback(async (signal: AbortSignal, background = false) => {
+    if (!background) setLoading(true);
     try {
       const params = new URLSearchParams({
         page: String(page),
@@ -179,21 +180,33 @@ export default function NewsPage() {
       if (sentimentFilter !== "all") params.set("sentiment", sentimentFilter);
       if (debouncedSearch.trim() !== "") params.set("search", debouncedSearch.trim());
 
-      const res = await fetch(`${PYTHON_HOST}/api/news?${params}`);
+      const res = await fetch(`${PYTHON_HOST}/api/news?${params}`, { signal });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
+      setStatus(data.feed_status || "unknown");
       setAnnouncements(data.data || []);
       setPagination(data.pagination || null);
     } catch (err) {
+      if (signal.aborted) return;
       console.error("News fetch error:", err);
-      setAnnouncements([]);
+      setStatus("error");
+      if (!background) {
+        setAnnouncements([]);
+        setPagination(null);
+      }
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
-  }, [HOST, page, categoryFilter, sentimentFilter, debouncedSearch]);
+  }, [PYTHON_HOST, page, categoryFilter, sentimentFilter, debouncedSearch]);
 
   useEffect(() => {
-    fetchNews();
+    const controller = new AbortController();
+    fetchNews(controller.signal);
+    const timer = setInterval(() => fetchNews(controller.signal, true), 60000);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+    };
   }, [fetchNews]);
 
   // Fetch digest
@@ -204,7 +217,7 @@ export default function NewsPage() {
       .then((data) => setDigest(data))
       .catch((err) => console.error("Digest fetch error:", err))
       .finally(() => setDigestLoading(false));
-  }, [HOST]);
+  }, [PYTHON_HOST]);
 
   // Filter change resets page
   const handleCategoryChange = (cat: string) => {
@@ -222,9 +235,11 @@ export default function NewsPage() {
       {/* ── Page Header ── */}
       <div className="news-page-header reveal reveal-d1">
         <h1 className="news-page-title">Market News & Announcements</h1>
-        <p className="news-page-subtitle">
-          <span className="live-indicator" />
-          BSE corporate filings · AI enriched · Updated every 10 minutes
+        <p className="news-page-subtitle" role="status">
+          {status === "primary" ? "BSE corporate filings · Checked every 10 minutes"
+            : status === "fallback" ? "BSE feed unavailable · Showing saved filings and recent disclosures from Screener for selected companies"
+            : status === "checking" ? "Checking for new filings…"
+            : "Updates unavailable · Saved filings may be out of date"}
         </p>
       </div>
 
@@ -365,11 +380,11 @@ export default function NewsPage() {
       ) : announcements.length === 0 ? (
         <div className="news-empty">
           <span className="news-empty-icon">📰</span>
-          <div className="news-empty-title">No announcements found</div>
+          <div className="news-empty-title">{status === "error" ? "Could not load announcements" : "No announcements found"}</div>
           <div className="news-empty-sub">
             {categoryFilter !== "all" || sentimentFilter !== "all" || searchQuery.trim() !== ""
               ? "Try adjusting your filters or search query"
-              : "The scheduler will poll BSE for new announcements soon"}
+              : "This page checks for updates automatically"}
           </div>
         </div>
       ) : (
@@ -381,7 +396,7 @@ export default function NewsPage() {
                   {CATEGORY_LABELS[ann.category] || ann.category || "Update"}
                 </span>
                 <span className={`sentiment-chip ${ann.sentiment ? String(ann.sentiment).toLowerCase() : "neutral"}`}>
-                  {ann.sentiment
+                  {ann.source === "Screener" ? "Unrated" : ann.sentiment
                     ? ann.sentiment.charAt(0).toUpperCase() +
                       ann.sentiment.slice(1)
                     : "Neutral"}
@@ -394,6 +409,7 @@ export default function NewsPage() {
                 </div>
               </div>
 
+              {ann.source === "Screener" && <small>Via Screener</small>}
               <div className="news-card-headline">{ann.headline}</div>
 
               {ann.summary && ann.summary !== ann.headline && (

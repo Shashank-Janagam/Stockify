@@ -1,5 +1,6 @@
 // @ts-nocheck
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { useTheme } from '../context/ThemeContext';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { persistStrategy } from '../components/studio/strategyPersistence';
 
@@ -92,9 +93,8 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
   const [indicatorData, setIndicatorData] = useState<{ [key: string]: { x: number, y: number }[] }>({});
 
   // Simulated stats for the dashboard
-  const [invested, setInvested] = useState(0);
-  const [pnl, setPnl] = useState(0);
   const [cash, setCash] = useState(allocatedCapital || 0);
+  const [invested, setInvested] = useState(0);
   const [investedQty, setInvestedQty] = useState(0);
   const [position, setPosition] = useState<"NONE" | "LONG" | "SHORT">("NONE");
   const [trades, setTrades] = useState<any[]>([]);
@@ -162,7 +162,6 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
         });
         // Total capital returned = remaining cash + proceeds from selling
         finalReturnedCapital = currentCash + sellValue;
-        setPnl(finalReturnedCapital - Number(allocatedCapital || 0));
         setTrades(prev => [...prev, ...finalTrades]);
         setInvested(0);
         setInvestedQty(0);
@@ -227,6 +226,12 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
       ws.onmessage = (e) => {
         try {
           const d = JSON.parse(e.data);
+
+          if (d.error && isActive) {
+            window.alert(String(d.error));
+            onClose();
+            return;
+          }
 
           if (d.type === 'session_info' && d.session_id) {
             setActiveSessionId(d.session_id);
@@ -304,8 +309,8 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
 
                 if (side === "BUY") {
                   const newInvested = price * qty;
-                  setInvested(newInvested);
                   investedRef.current = newInvested;
+                  setInvested(newInvested);
                   setInvestedQty(qty);
                   investedQtyRef.current = qty;
                   setCash(capital_remaining);
@@ -324,9 +329,8 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
                   }]);
                 } else if (side === "SELL" && currentPos === "LONG") {
                   const realizedPnl = (price * qty - currentInvested);
-                  setPnl(prev => prev + realizedPnl);
-                  setInvested(0);
                   investedRef.current = 0;
+                  setInvested(0);
                   setInvestedQty(0);
                   investedQtyRef.current = 0;
                   setCash(capital_remaining);
@@ -347,14 +351,7 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
                 }
               }
 
-              if (d.signals) {
-                setSignals(d.signals);
-                if (positionRef.current === "LONG") {
-                  // Very rough unrealized pnl for UI
-                  setPnl(prev => prev + (currentLtp - prev) * 0.001);
-                }
-              }
-
+              if (d.signals) setSignals(d.signals);
             }
           }
         } catch (_) { }
@@ -370,6 +367,8 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
     };
   }, [symbol, HOST]);
 
+  const { theme } = useTheme();
+  const rsiColor = theme === "dark" ? "#83b2db" : "#8b5cf6";
   const liveIndicatorSeries = useMemo(() => {
     const mapped = indicatorSeries.map(series => {
       const isThreshold = series.key.toLowerCase().startsWith('threshold');
@@ -419,7 +418,7 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
           mapped.push({
             key: bKey,
             label: bKey.replace('_', ' '),
-            color: name === 'rsi' ? "#8b5cf6" : "#f59e0b",
+            color: name === 'rsi' ? rsiColor : "#f59e0b",
             width: 2,
             values: indicatorData[bKey]
           });
@@ -428,9 +427,8 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
     });
 
     return mapped;
-  }, [data, indicatorData, indicatorSeries]);
+  }, [data, indicatorData, indicatorSeries, rsiColor]);
 
-  const pnlPercent = invested > 0 ? (pnl / invested) * 100 : 0;
   const pendingStopLoss = activeStopLoss != null && position === "LONG"
     ? [{ id: "live-stop-loss", side: "SELL", stop_trigger_price: activeStopLoss }]
     : [];
@@ -484,7 +482,7 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
     <div style={{ display: "flex", flexDirection: "column", position: "absolute", inset: 0, background: "var(--s-bg)", zIndex: 9999 }}>
 
       {/* ── Portfolio Header ────────────────────────────────────────────────── */}
-      <div style={{ padding: "8px 16px 0", background: "#f9fafb", flexShrink: 0 }}>
+      <div style={{ padding: "8px 16px 0", background: "var(--pb-soft, #f9fafb)", flexShrink: 0 }}>
         {/* ── Stock-page style header card ── */}
         {(() => {
           const liveTotalCap = cash + (position === "LONG" ? investedQty * ltp : 0);
@@ -635,7 +633,7 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
                         const p = (low.match(/\d+/) || ['14'])[0];
                         return s.key === key || (low.includes('sma') && key === `SMA_${p}`) || (low.includes('ema') && key === `EMA_${p}`) || (low.includes('rsi') && key === `RSI_${p}`);
                       });
-                      const color = (match && match.color) || '#8b5cf6';
+                      const color = match?.color || rsiColor;
                       return (
                         <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 4, background: `${color}15`, border: `1px solid ${color}35`, borderRadius: 6, padding: '2px 8px' }}>
                           <span style={{ fontSize: 10, fontWeight: 600, color, textTransform: 'uppercase' }}>{key}</span>
@@ -645,12 +643,12 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
                     })}
                   </div>
                   <div style={{ display: 'flex', gap: 6 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 6, fontSize: 10, fontWeight: 700, background: signals.BUY ? 'rgba(5,150,105,0.08)' : '#f3f4f6', color: signals.BUY ? 'var(--stock-green)' : '#9ca3af', border: `1px solid ${signals.BUY ? 'rgba(5,150,105,0.25)' : '#e5e7eb'}` }}>
-                      <span style={{ background: signals.BUY ? 'var(--stock-green)' : '#d1d5db', color: '#fff', padding: '1px 5px', borderRadius: 4, fontSize: 8 }}>B</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 6, fontSize: 10, fontWeight: 700, background: signals.BUY ? 'rgba(5,150,105,0.08)' : 'var(--pb-hover, #f3f4f6)', color: signals.BUY ? 'var(--stock-green)' : 'var(--pb-muted, #9ca3af)', border: `1px solid ${signals.BUY ? 'rgba(5,150,105,0.25)' : 'var(--pb-edge, #e5e7eb)'}` }}>
+                      <span style={{ background: signals.BUY ? 'var(--stock-green)' : 'var(--pb-edge, #d1d5db)', color: '#fff', padding: '1px 5px', borderRadius: 4, fontSize: 8 }}>B</span>
                       {formatDsl(buyDsl)}
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 6, fontSize: 10, fontWeight: 700, background: signals.SELL ? 'rgba(220,38,38,0.08)' : '#f3f4f6', color: signals.SELL ? 'var(--stock-red)' : '#9ca3af', border: `1px solid ${signals.SELL ? 'rgba(220,38,38,0.25)' : '#e5e7eb'}` }}>
-                      <span style={{ background: signals.SELL ? 'var(--stock-red)' : '#d1d5db', color: '#fff', padding: '1px 5px', borderRadius: 4, fontSize: 8 }}>S</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 6, fontSize: 10, fontWeight: 700, background: signals.SELL ? 'rgba(220,38,38,0.08)' : 'var(--pb-hover, #f3f4f6)', color: signals.SELL ? 'var(--stock-red)' : 'var(--pb-muted, #9ca3af)', border: `1px solid ${signals.SELL ? 'rgba(220,38,38,0.25)' : 'var(--pb-edge, #e5e7eb)'}` }}>
+                      <span style={{ background: signals.SELL ? 'var(--stock-red)' : 'var(--pb-edge, #d1d5db)', color: '#fff', padding: '1px 5px', borderRadius: 4, fontSize: 8 }}>S</span>
                       {formatDsl(sellDsl)}
                     </div>
                   </div>
@@ -717,6 +715,7 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
 };
 
 export default function PaperBullStudio() {
+  const { theme } = useTheme();
   const navigate = useNavigate();
 
   const [tickers, setTickers] = useState<string[]>(['^BSESN', '^NSEI']);
@@ -752,7 +751,6 @@ export default function PaperBullStudio() {
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [saveStatus, setSaveStatus] = useState<{ message: string, type: 'success' | 'error' | '' }>({ message: '', type: '' });
   const [activeTab, setActiveTab] = useState<'setup' | 'strategy' | 'results'>('setup');
-  const [lightMode, setLightMode] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [showTradeLedger, setShowTradeLedger] = useState(false);
 
@@ -792,19 +790,6 @@ export default function PaperBullStudio() {
     window.addEventListener('wallet-refetch', refetchBalance);
     return () => window.removeEventListener('wallet-refetch', refetchBalance);
   }, [HOST]);
-
-  useEffect(() => {
-    document.body.classList.add('studio-active');
-    if (!lightMode) {
-      document.body.classList.add('studio-dark');
-    } else {
-      document.body.classList.remove('studio-dark');
-    }
-    return () => {
-      document.body.classList.remove('studio-active');
-      document.body.classList.remove('studio-dark');
-    };
-  }, [lightMode]);
 
   const handleDatePresetChange = (p: string) => {
     setDatePreset(p);
@@ -1558,10 +1543,10 @@ export default function PaperBullStudio() {
 
             return (
               <div
+                className="studio-session-card"
                 onClick={onJoin}
                 style={{
-                  background: '#fff',
-                  border: '1px solid #e2e8f0',
+                  background: 'var(--pb-surface, #fff)',
                   borderRadius: isSidebarOpen ? 12 : 50,
                   padding: isSidebarOpen ? '10px 12px' : '4px',
                   cursor: 'pointer',
@@ -1571,8 +1556,6 @@ export default function PaperBullStudio() {
                   gap: 7,
                   alignItems: isSidebarOpen ? 'stretch' : 'center',
                 }}
-                onMouseEnter={e => { (e.currentTarget as HTMLDivElement).style.borderColor = '#6366f1'; (e.currentTarget as HTMLDivElement).style.boxShadow = '0 2px 10px rgba(99,102,241,0.13)'; }}
-                onMouseLeave={e => { (e.currentTarget as HTMLDivElement).style.borderColor = '#e2e8f0'; (e.currentTarget as HTMLDivElement).style.boxShadow = 'none'; }}
               >
                 {/* Top row: logo + name + mode | pnl badge */}
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: isSidebarOpen ? 'space-between' : 'center', gap: 8, width: '100%' }}>
@@ -1594,12 +1577,12 @@ export default function PaperBullStudio() {
                     {/* Company name + symbol */}
                     {isSidebarOpen && (
                       <div style={{ minWidth: 0 }}>
-                        <div style={{ fontSize: 12, fontWeight: 700, color: '#0f172a', letterSpacing: '-0.2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 130 }}>
+                        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--pb-ink, #0f172a)', letterSpacing: '-0.2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 130 }}>
                           {companyName}
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 1 }}>
-                          <span style={{ fontSize: 9, color: '#94a3b8', fontWeight: 600, letterSpacing: '0.03em' }}>{session.symbol}</span>
-                          <span style={{ fontSize: 8, fontWeight: 600, color: session.mode === 'upstox' ? '#10b981' : '#6366f1', background: session.mode === 'upstox' ? '#ecfdf5' : '#eef2ff', padding: '0px 5px', borderRadius: 99, letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+                          <span style={{ fontSize: 9, color: 'var(--pb-muted, #94a3b8)', fontWeight: 600, letterSpacing: '0.03em' }}>{session.symbol}</span>
+                          <span style={{ fontSize: 8, fontWeight: 600, color: session.mode === 'upstox' ? 'var(--pb-positive, #10b981)' : 'var(--pb-positive, #6366f1)', background: session.mode === 'upstox' ? 'var(--pb-positive-bg, #ecfdf5)' : 'var(--pb-positive-bg, #eef2ff)', padding: '0px 5px', borderRadius: 99, letterSpacing: '0.04em', textTransform: 'uppercase' }}>
                             {session.mode}
                           </span>
                         </div>
@@ -1609,10 +1592,10 @@ export default function PaperBullStudio() {
                   {/* PnL badge */}
                   {isSidebarOpen && (
                     <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                      <div style={{ fontSize: 12, fontWeight: 700, color: '#0f172a', fontVariantNumeric: 'tabular-nums' }}>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--pb-ink, #0f172a)', fontVariantNumeric: 'tabular-nums' }}>
                         ₹{Number(session.last_price || 0).toFixed(2)}
                       </div>
-                      <div style={{ fontSize: 9, color: pnlPositive ? '#16a34a' : '#dc2626', marginTop: 1, fontWeight: 600 }}>
+                      <div style={{ fontSize: 9, color: pnlPositive ? 'var(--pb-positive, #16a34a)' : 'var(--pb-negative, #dc2626)', marginTop: 1, fontWeight: 600 }}>
                         {pnlPositive ? '+' : ''}₹{Number(session.live_pnl).toFixed(2)} • {session.shares_held} shares
                       </div>
                     </div>
@@ -1621,11 +1604,11 @@ export default function PaperBullStudio() {
 
                 {/* Bottom row: strategy + session ID */}
                 {isSidebarOpen && (
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #f1f5f9', paddingTop: 5, width: '100%' }}>
-                    <span style={{ fontSize: 9, color: '#64748b', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '55%' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid var(--pb-line, #f1f5f9)', paddingTop: 5, width: '100%' }}>
+                    <span style={{ fontSize: 9, color: 'var(--pb-muted, #64748b)', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '55%' }}>
                       {session.strategy_name || 'Unknown Strategy'}
                     </span>
-                    <span style={{ fontSize: 8, color: '#cbd5e1', fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '43%', textAlign: 'right' }} title={sessionIdShort}>
+                    <span style={{ fontSize: 8, color: 'var(--pb-muted, #cbd5e1)', fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '43%', textAlign: 'right' }} title={sessionIdShort}>
                       {sessionIdShort}
                     </span>
                   </div>
@@ -1640,7 +1623,7 @@ export default function PaperBullStudio() {
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 14px', marginBottom: 8, justifyContent: isSidebarOpen ? 'flex-start' : 'center' }}>
                 <div style={{ width: 6, height: 6, borderRadius: '50%', background: '#22c55e', boxShadow: '0 0 0 3px rgba(34,197,94,0.2)', flexShrink: 0 }} />
                 {isSidebarOpen && (
-                  <span style={{ fontSize: 9, fontWeight: 700, color: '#64748b', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+                  <span style={{ fontSize: 9, fontWeight: 700, color: 'var(--pb-muted, #64748b)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
                     Live Sessions ({activeSessions.length})
                   </span>
                 )}
@@ -1695,7 +1678,7 @@ export default function PaperBullStudio() {
                     <i className={`fa-solid ${isSavingStrategy && saveAsMode ? 'fa-spinner fa-spin' : 'fa-copy'}`}></i> {isSavingStrategy && saveAsMode ? 'Saving...' : 'Save As New'}
                   </button>
                   {!showSaveModal && saveStatus.message && (
-                    <span style={{ fontSize: '11px', fontWeight: 600, color: saveStatus.type === 'success' ? '#10b981' : '#ef4444' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 600, color: saveStatus.type === 'success' ? 'var(--pb-positive, #10b981)' : 'var(--pb-negative, #ef4444)' }}>
                       {saveStatus.message}
                     </span>
                   )}
@@ -1977,13 +1960,13 @@ export default function PaperBullStudio() {
             const low = vi.toLowerCase();
             let name = 'SMA', color = '#f59e0b';
             if (low.includes('ema')) { name = 'EMA'; color = '#3b82f6'; }
-            else if (low.includes('rsi')) { name = 'RSI'; color = '#8b5cf6'; }
+            else if (low.includes('rsi')) { name = 'RSI'; color = theme === 'dark' ? '#83b2db' : '#8b5cf6'; }
             const periodMatch = low.match(/\d+/);
             const period = periodMatch ? periodMatch[0] : '14';
             return { key: vi, label: `${name} ${period}`, color, width: 2, values: [] };
           });
           return (
-            <div style={{ position: 'absolute', inset: 0, zIndex: 9999, background: '#fff', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+            <div style={{ position: 'absolute', inset: 0, zIndex: 9999, background: 'var(--pb-surface, #fff)', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
               <LiveStudioGraph
                 key={joinedSession.session_id || joinedSession.symbol}
                 symbol={joinedSession.symbol}
@@ -2012,8 +1995,8 @@ export default function PaperBullStudio() {
           <div className="pb-modal" onClick={e => e.stopPropagation()}>
             <div className="pb-modal-header">
               <div>
-                <h2 style={{ fontWeight: 700, fontSize: '18px', color: '#0f172a' }}>Strategy Logic Builder</h2>
-                <p style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>Define when to buy and sell using indicators</p>
+                <h2 style={{ fontWeight: 700, fontSize: '18px', color: 'var(--pb-ink, #0f172a)' }}>Strategy Logic Builder</h2>
+                <p style={{ fontSize: '12px', color: 'var(--pb-muted, #64748b)', marginTop: '2px' }}>Define when to buy and sell using indicators</p>
               </div>
               <button className="pb-modal-close-btn" onClick={() => setShowBuilderModal(false)}>x</button>
             </div>
@@ -2025,36 +2008,36 @@ export default function PaperBullStudio() {
                 </div>
                 {dslTab === 'json' ? (<>
                   <div className="pb-step">
-                    <div className="pb-step-header"><div className="pb-step-num">B</div><h3 style={{ fontWeight: 700, fontSize: '15px', color: '#10b981' }}>BUY Logic</h3></div>
+                    <div className="pb-step-header"><div className="pb-step-num">B</div><h3 style={{ fontWeight: 700, fontSize: '15px', color: 'var(--pb-positive, #10b981)' }}>BUY Logic</h3></div>
                     <textarea className="pb-json-editor" style={{ width: '100%', height: '180px', resize: 'vertical' }} value={buyDsl} onChange={handleBuyDslChange} spellCheck={false} />
                   </div>
                   <div className="pb-step">
-                    <div className="pb-step-header"><div className="pb-step-num" style={{ background: '#ef4444' }}>S</div><h3 style={{ fontWeight: 700, fontSize: '15px', color: '#ef4444' }}>SELL Logic</h3></div>
+                    <div className="pb-step-header"><div className="pb-step-num" style={{ background: 'var(--pb-negative, #ef4444)' }}>S</div><h3 style={{ fontWeight: 700, fontSize: '15px', color: 'var(--pb-negative, #ef4444)' }}>SELL Logic</h3></div>
                     <textarea className="pb-json-editor" style={{ width: '100%', height: '180px', resize: 'vertical' }} value={sellDsl} onChange={handleSellDslChange} spellCheck={false} />
                   </div>
                 </>) : (<>
                   <div className="pb-step">
-                    <div className="pb-step-header"><div className="pb-step-num">B</div><h3 style={{ fontWeight: 700, fontSize: '15px', color: '#10b981' }}>BUY Conditions</h3></div>
+                    <div className="pb-step-header"><div className="pb-step-num">B</div><h3 style={{ fontWeight: 700, fontSize: '15px', color: 'var(--pb-positive, #10b981)' }}>BUY Conditions</h3></div>
                     <RecursiveBuilder dslString={buyDsl} onChange={setBuyDsl} />
                   </div>
                   <div className="pb-step">
-                    <div className="pb-step-header"><div className="pb-step-num" style={{ background: '#ef4444' }}>S</div><h3 style={{ fontWeight: 700, fontSize: '15px', color: '#ef4444' }}>SELL Conditions</h3></div>
+                    <div className="pb-step-header"><div className="pb-step-num" style={{ background: 'var(--pb-negative, #ef4444)' }}>S</div><h3 style={{ fontWeight: 700, fontSize: '15px', color: 'var(--pb-negative, #ef4444)' }}>SELL Conditions</h3></div>
                     <RecursiveBuilder dslString={sellDsl} onChange={setSellDsl} />
                   </div>
                 </>)}
               </div>
               <div className="pb-modal-col-right">
-                <h3 style={{ fontWeight: 700, fontSize: '14px', marginBottom: '12px', color: '#334155' }}>Quick Templates</h3>
+                <h3 style={{ fontWeight: 700, fontSize: '14px', marginBottom: '12px', color: 'var(--pb-body, #334155)' }}>Quick Templates</h3>
                 {[{ key: 'RSI_EMA', name: 'RSI + EMA', desc: 'Mean reversion with trend filter' }, { key: 'MACD_CROSS', name: 'MACD Crossover', desc: 'Classic signal line crossover' }, { key: 'BOLLINGER', name: 'Bollinger Bands', desc: 'Breakout & reversion strategy' }].map(t => (
-                  <button key={t.key} onClick={() => loadTemplate(t.key)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '12px', borderRadius: '10px', border: '1px solid #e2e8f0', background: '#fff', marginBottom: '8px', cursor: 'pointer', transition: 'all 0.15s' }}>
-                    <div style={{ fontWeight: 600, fontSize: '13px', color: '#4f46e5', marginBottom: '2px' }}>{t.name}</div>
-                    <div style={{ fontSize: '11px', color: '#94a3b8' }}>{t.desc}</div>
+                  <button key={t.key} onClick={() => loadTemplate(t.key)} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '12px', borderRadius: '10px', border: '1px solid var(--pb-line, #e2e8f0)', background: 'var(--pb-surface, #fff)', marginBottom: '8px', cursor: 'pointer', transition: 'all 0.15s' }}>
+                    <div style={{ fontWeight: 600, fontSize: '13px', color: 'var(--pb-positive, #4f46e5)', marginBottom: '2px' }}>{t.name}</div>
+                    <div style={{ fontSize: '11px', color: 'var(--pb-muted, #94a3b8)' }}>{t.desc}</div>
                   </button>
                 ))}
                 {savedStrategies.length > 0 && (<>
-                  <div style={{ fontSize: '10px', fontWeight: 700, color: '#94a3b8', letterSpacing: '1px', textTransform: 'uppercase', margin: '14px 0 8px' }}>Your Saved</div>
+                  <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--pb-muted, #94a3b8)', letterSpacing: '1px', textTransform: 'uppercase', margin: '14px 0 8px' }}>Your Saved</div>
                   {savedStrategies.map(s => (
-                    <button key={s._id} onClick={() => { loadSavedStrategy(s); setShowBuilderModal(false); }} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', background: '#f8fafc', marginBottom: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600, color: '#334155' }}>{s.name}</button>
+                    <button key={s._id} onClick={() => { loadSavedStrategy(s); setShowBuilderModal(false); }} style={{ display: 'block', width: '100%', textAlign: 'left', padding: '10px 12px', borderRadius: '8px', border: '1px solid var(--pb-line, #e2e8f0)', background: 'var(--pb-soft, #f8fafc)', marginBottom: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600, color: 'var(--pb-body, #334155)' }}>{s.name}</button>
                   ))}
                 </>)}
               </div>
@@ -2091,11 +2074,11 @@ export default function PaperBullStudio() {
 
       {showSaveModal && (
         <div className="pb-modal-overlay" onClick={() => setShowSaveModal(false)}>
-          <div style={{ background: '#fff', borderRadius: '16px', padding: '28px', width: '400px', maxWidth: '95vw', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)' }} onClick={e => e.stopPropagation()}>
-            <h3 style={{ fontWeight: 700, fontSize: '16px', color: '#0f172a', marginBottom: '6px' }}>Save Strategy</h3>
-            <p style={{ fontSize: '12px', color: '#64748b', marginBottom: '18px' }}>Give your strategy a name to save and reuse it later.</p>
+          <div style={{ background: 'var(--pb-surface, #fff)', borderRadius: '16px', padding: '28px', width: '400px', maxWidth: '95vw', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.25)' }} onClick={e => e.stopPropagation()}>
+            <h3 style={{ fontWeight: 700, fontSize: '16px', color: 'var(--pb-ink, #0f172a)', marginBottom: '6px' }}>Save Strategy</h3>
+            <p style={{ fontSize: '12px', color: 'var(--pb-muted, #64748b)', marginBottom: '18px' }}>Give your strategy a name to save and reuse it later.</p>
             <input className="pb-input" style={{ width: '100%', marginBottom: '12px', padding: '10px 12px', fontSize: '13px' }} placeholder="Strategy name..." value={strategyName} onChange={e => setStrategyName(e.target.value)} onKeyDown={e => e.key === 'Enter' && executeSaveStrategy(strategyName, saveAsMode)} autoFocus />
-            {saveStatus.message && <p style={{ fontSize: '12px', fontWeight: 600, color: saveStatus.type === 'success' ? '#10b981' : '#ef4444', marginBottom: '12px' }}>{saveStatus.message}</p>}
+            {saveStatus.message && <p style={{ fontSize: '12px', fontWeight: 600, color: saveStatus.type === 'success' ? 'var(--pb-positive, #10b981)' : 'var(--pb-negative, #ef4444)', marginBottom: '12px' }}>{saveStatus.message}</p>}
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
               <button className="pb-btn" onClick={() => setShowSaveModal(false)}>Cancel</button>
               <button className="pb-btn primary" onClick={() => executeSaveStrategy(strategyName, saveAsMode)} disabled={isSavingStrategy}>{isSavingStrategy ? 'Saving...' : 'Save Strategy'}</button>
@@ -2151,8 +2134,8 @@ export default function PaperBullStudio() {
               style={{
                 width: 460,
                 maxWidth: '95vw',
-                background: '#ffffff',
-                border: '1px solid #e2e8f0',
+                background: 'var(--pb-surface, #ffffff)',
+                border: '1px solid var(--pb-line, #e2e8f0)',
                 borderRadius: 16,
                 overflow: 'hidden',
                 boxShadow: '0 20px 60px rgba(15,23,42,0.12)',
@@ -2160,64 +2143,64 @@ export default function PaperBullStudio() {
               }}
             >
               {/* Slim accent stripe */}
-              <div style={{ height: 3, background: 'linear-gradient(90deg, #3b82f6 0%, #8b5cf6 50%, #06b6d4 100%)' }} />
+              <div style={{ height: 3, background: 'var(--pb-action, linear-gradient(90deg, #3b82f6 0%, #8b5cf6 50%, #06b6d4 100%))' }} />
 
               {/* Header */}
               <div style={{ padding: '20px 24px 0' }}>
                 <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                   <div>
-                    <div style={{ fontSize: 11, fontWeight: 600, color: '#3b82f6', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 6 }}>
+                    <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--pb-blue, #3b82f6)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 6 }}>
                       ● LIVE DEPLOYMENT
                     </div>
-                    <div style={{ fontSize: 20, fontWeight: 700, color: '#0f172a', letterSpacing: '-0.4px' }}>
+                    <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--pb-ink, #0f172a)', letterSpacing: '-0.4px' }}>
                       {(selectedChartTicker || tickers[0] || 'Select Stock').replace('.NS', '')}
-                      <span style={{ fontSize: 12, fontWeight: 400, color: '#94a3b8', marginLeft: 8 }}>.NS</span>
+                      <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--pb-muted, #94a3b8)', marginLeft: 8 }}>.NS</span>
                     </div>
-                    <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>{strategyName || 'Custom Strategy'}</div>
+                    <div style={{ fontSize: 12, color: 'var(--pb-muted, #64748b)', marginTop: 2 }}>{strategyName || 'Custom Strategy'}</div>
                   </div>
                   <button
                     onClick={() => setShowDeployModal(false)}
-                    style={{ background: '#f1f5f9', border: '1px solid #e2e8f0', color: '#64748b', width: 32, height: 32, borderRadius: 8, cursor: 'pointer', fontSize: 18, lineHeight: '32px', textAlign: 'center', flexShrink: 0 }}
+                    style={{ background: 'var(--pb-hover, #f1f5f9)', border: '1px solid var(--pb-line, #e2e8f0)', color: 'var(--pb-muted, #64748b)', width: 32, height: 32, borderRadius: 8, cursor: 'pointer', fontSize: 18, lineHeight: '32px', textAlign: 'center', flexShrink: 0 }}
                   >×</button>
                 </div>
 
                 {/* Indicator pills */}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 14, paddingBottom: 16, borderBottom: '1px solid #e2e8f0' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 14, paddingBottom: 16, borderBottom: '1px solid var(--pb-line, #e2e8f0)' }}>
                   {inds.length > 0 ? inds.map((ind, i) => (
-                    <span key={i} style={{ fontSize: 11, fontWeight: 600, color: '#3b82f6', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 6, padding: '3px 8px' }}>{ind}</span>
+                    <span key={i} style={{ fontSize: 11, fontWeight: 600, color: 'var(--pb-blue, #3b82f6)', background: 'var(--pb-blue-bg, #eff6ff)', border: '1px solid var(--pb-edge, #bfdbfe)', borderRadius: 6, padding: '3px 8px' }}>{ind}</span>
                   )) : (
-                    <span style={{ fontSize: 11, color: '#94a3b8' }}>No indicators</span>
+                    <span style={{ fontSize: 11, color: 'var(--pb-muted, #94a3b8)' }}>No indicators</span>
                   )}
                 </div>
               </div>
 
               {/* Conditions */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 0, borderBottom: '1px solid #e2e8f0' }}>
-                <div style={{ padding: '12px 24px', borderRight: '1px solid #e2e8f0' }}>
-                  <div style={{ fontSize: 10, fontWeight: 700, color: '#16a34a', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 5 }}>Buy Signal</div>
-                  <div style={{ fontSize: 12, color: '#334155', fontFamily: "'JetBrains Mono', 'Courier New', monospace", overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 0, borderBottom: '1px solid var(--pb-line, #e2e8f0)' }}>
+                <div style={{ padding: '12px 24px', borderRight: '1px solid var(--pb-line, #e2e8f0)' }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--pb-positive, #16a34a)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 5 }}>Buy Signal</div>
+                  <div style={{ fontSize: 12, color: 'var(--pb-body, #334155)', fontFamily: "'JetBrains Mono', 'Courier New', monospace", overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {parseDslLabel(buyDsl)}
                   </div>
                 </div>
                 <div style={{ padding: '12px 24px' }}>
-                  <div style={{ fontSize: 10, fontWeight: 700, color: '#dc2626', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 5 }}>Sell Signal</div>
-                  <div style={{ fontSize: 12, color: '#334155', fontFamily: "'JetBrains Mono', 'Courier New', monospace", overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--pb-negative, #dc2626)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 5 }}>Sell Signal</div>
+                  <div style={{ fontSize: 12, color: 'var(--pb-body, #334155)', fontFamily: "'JetBrains Mono', 'Courier New', monospace", overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {parseDslLabel(sellDsl)}
                   </div>
                 </div>
               </div>
 
               {/* Balance row */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 0, borderBottom: '1px solid #e2e8f0' }}>
-                <div style={{ padding: '14px 24px', borderRight: '1px solid #e2e8f0' }}>
-                  <div style={{ fontSize: 10, fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: 4 }}>Available</div>
-                  <div style={{ fontSize: 18, fontWeight: 700, color: '#0f172a', fontVariantNumeric: 'tabular-nums' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 0, borderBottom: '1px solid var(--pb-line, #e2e8f0)' }}>
+                <div style={{ padding: '14px 24px', borderRight: '1px solid var(--pb-line, #e2e8f0)' }}>
+                  <div style={{ fontSize: 10, fontWeight: 600, color: 'var(--pb-muted, #94a3b8)', textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: 4 }}>Available</div>
+                  <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--pb-ink, #0f172a)', fontVariantNumeric: 'tabular-nums' }}>
                     ₹{userBalance.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
                   </div>
                 </div>
                 <div style={{ padding: '14px 24px' }}>
-                  <div style={{ fontSize: 10, fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: 4 }}>After Deploy</div>
-                  <div style={{ fontSize: 18, fontWeight: 700, color: isValid ? '#d97706' : '#cbd5e1', fontVariantNumeric: 'tabular-nums' }}>
+                  <div style={{ fontSize: 10, fontWeight: 600, color: 'var(--pb-muted, #94a3b8)', textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: 4 }}>After Deploy</div>
+                  <div style={{ fontSize: 18, fontWeight: 700, color: isValid ? 'var(--pb-amber, #d97706)' : '#cbd5e1', fontVariantNumeric: 'tabular-nums' }}>
                     {isValid ? `₹${balanceAfter.toLocaleString('en-IN', { maximumFractionDigits: 0 })}` : '—'}
                   </div>
                 </div>
@@ -2225,16 +2208,16 @@ export default function PaperBullStudio() {
 
               {/* Data Source Mode Toggle */}
               <div style={{ padding: '14px 24px 0' }}>
-                <div style={{ fontSize: 11, fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: 8 }}>Data Source</div>
-                <div style={{ display: 'flex', gap: 0, background: '#f1f5f9', borderRadius: 8, padding: 3, border: '1px solid #e2e8f0' }}>
+                <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--pb-muted, #64748b)', textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: 8 }}>Data Source</div>
+                <div style={{ display: 'flex', gap: 0, background: 'var(--pb-hover, #f1f5f9)', borderRadius: 8, padding: 3, border: '1px solid var(--pb-line, #e2e8f0)' }}>
                   <button
                     id="mode-toggle-simulate"
                     onClick={() => setDataMode('simulate')}
                     style={{
                       flex: 1, padding: '7px 12px', fontSize: 12, fontWeight: 600, borderRadius: 6,
                       border: 'none', cursor: 'pointer', transition: 'all 0.15s',
-                      background: dataMode === 'simulate' ? '#ffffff' : 'transparent',
-                      color: dataMode === 'simulate' ? '#3b82f6' : '#64748b',
+                      background: dataMode === 'simulate' ? 'var(--pb-surface, #ffffff)' : 'transparent',
+                      color: dataMode === 'simulate' ? 'var(--pb-blue, #3b82f6)' : 'var(--pb-muted, #64748b)',
                       boxShadow: dataMode === 'simulate' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
                     }}
                   >
@@ -2246,8 +2229,8 @@ export default function PaperBullStudio() {
                     style={{
                       flex: 1, padding: '7px 12px', fontSize: 12, fontWeight: 600, borderRadius: 6,
                       border: 'none', cursor: 'pointer', transition: 'all 0.15s',
-                      background: dataMode === 'upstox' ? '#ffffff' : 'transparent',
-                      color: dataMode === 'upstox' ? '#10b981' : '#64748b',
+                      background: dataMode === 'upstox' ? 'var(--pb-surface, #ffffff)' : 'transparent',
+                      color: dataMode === 'upstox' ? 'var(--pb-positive, #10b981)' : 'var(--pb-muted, #64748b)',
                       boxShadow: dataMode === 'upstox' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
                     }}
                   >
@@ -2255,12 +2238,12 @@ export default function PaperBullStudio() {
                   </button>
                 </div>
                 {dataMode === 'upstox' && (
-                  <div style={{ marginTop: 6, fontSize: 11, color: '#10b981', fontWeight: 500 }}>
+                  <div style={{ marginTop: 6, fontSize: 11, color: 'var(--pb-positive, #10b981)', fontWeight: 500 }}>
                     ✓ Connects to real-time Upstox feed (port 4141). Make sure websocket.js is running.
                   </div>
                 )}
                 {dataMode === 'simulate' && (
-                  <div style={{ marginTop: 6, fontSize: 11, color: '#3b82f6', fontWeight: 500 }}>
+                  <div style={{ marginTop: 6, fontSize: 11, color: 'var(--pb-blue, #3b82f6)', fontWeight: 500 }}>
                     ✓ Connects to paper trading simulator (port 8765).
                   </div>
                 )}
@@ -2268,7 +2251,7 @@ export default function PaperBullStudio() {
 
               {/* Capital input */}
               <div style={{ padding: '16px 24px 20px' }}>
-                <label style={{ fontSize: 11, fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.8px', display: 'block', marginBottom: 8 }}>
+                <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--pb-muted, #64748b)', textTransform: 'uppercase', letterSpacing: '0.8px', display: 'block', marginBottom: 8 }}>
                   Algo Capital (₹)
                 </label>
                 <input
@@ -2281,9 +2264,9 @@ export default function PaperBullStudio() {
                     padding: '11px 14px',
                     fontSize: 16,
                     fontWeight: 700,
-                    color: '#0f172a',
-                    background: '#f8fafc',
-                    border: `1px solid ${Number(algoCapital) > userBalance ? '#dc2626' : '#cbd5e1'}`,
+                    color: 'var(--pb-ink, #0f172a)',
+                    background: 'var(--pb-soft, #f8fafc)',
+                    border: `1px solid ${Number(algoCapital) > userBalance ? 'var(--pb-negative, #dc2626)' : 'var(--pb-edge, #cbd5e1)'}`,
                     borderRadius: 8,
                     outline: 'none',
                     boxSizing: 'border-box',
@@ -2291,7 +2274,7 @@ export default function PaperBullStudio() {
                   }}
                 />
                 {Number(algoCapital) > userBalance && (
-                  <div style={{ marginTop: 6, fontSize: 11, color: '#dc2626', fontWeight: 500 }}>
+                  <div style={{ marginTop: 6, fontSize: 11, color: 'var(--pb-negative, #dc2626)', fontWeight: 500 }}>
                     ⚠ Exceeds available balance
                   </div>
                 )}
@@ -2300,7 +2283,7 @@ export default function PaperBullStudio() {
                 <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
                   <button
                     onClick={() => setShowDeployModal(false)}
-                    style={{ flex: 1, padding: '10px', fontSize: 13, fontWeight: 600, color: '#64748b', background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: 8, cursor: 'pointer' }}
+                    style={{ flex: 1, padding: '10px', fontSize: 13, fontWeight: 600, color: 'var(--pb-muted, #64748b)', background: 'var(--pb-hover, #f1f5f9)', border: '1px solid var(--pb-line, #e2e8f0)', borderRadius: 8, cursor: 'pointer' }}
                   >
                     Cancel
                   </button>
@@ -2353,8 +2336,8 @@ export default function PaperBullStudio() {
                       padding: '10px',
                       fontSize: 13,
                       fontWeight: 700,
-                      color: '#fff',
-                      background: isValid ? 'linear-gradient(90deg, #2563eb 0%, #4f46e5 100%)' : '#e2e8f0',
+                      color: isValid ? 'var(--pb-on-action, #fff)' : 'var(--pb-body, #fff)',
+                      background: isValid ? 'var(--pb-action, linear-gradient(90deg, #2563eb 0%, #4f46e5 100%))' : 'var(--pb-edge, #e2e8f0)',
                       border: 'none',
                       borderRadius: 8,
                       cursor: isValid && !isDeploying ? 'pointer' : 'not-allowed',

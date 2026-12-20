@@ -1,4 +1,4 @@
-import { GoogleAuthProvider, signInWithPopup, signInWithCredential, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "firebase/auth"
+import { GoogleAuthProvider, signInWithPopup, signInWithCredential, signInWithEmailAndPassword, createUserWithEmailAndPassword, signInWithCustomToken, signOut } from "firebase/auth"
 import { fetchSignInMethodsForEmail } from "firebase/auth";
 import {auth} from "../firebase";
 
@@ -31,6 +31,10 @@ export async function signupWithEmail(
   password: string
 ) {
   await createUserWithEmailAndPassword(auth, email, password);
+}
+
+export async function loginWithCustomToken(customToken: string) {
+    return await signInWithCustomToken(auth, customToken);
 }
 
 export async function logout(){

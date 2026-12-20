@@ -51,7 +51,7 @@ p{
 .login-modal {
   width: 52rem;
   height: 28rem;
-  background: #fff;
+  background: var(--pb-surface, #fff);
   border-radius: 8px;
   display: flex;
   overflow: hidden;
@@ -142,8 +142,8 @@ p{
   justify-content: center;
   gap: 0.75rem;
 
-  border: 1px solid #d0d5dd;
-  background: #fff;
+  border: 1px solid var(--pb-edge, #d0d5dd);
+  background: var(--pb-surface, #fff);
 
   font-size: 0.95rem;
   font-weight: 600;
@@ -155,6 +155,125 @@ p{
 .google-icon {
   width: 2.25rem;   /* 20px */
   height: 2.25rem;
+}
+
+.passkey-btn {
+  position: relative;
+  margin-top: 0.9rem;
+  padding: 0.25rem;
+  border: none;
+  background: transparent;
+  color: #34d399;
+  cursor: pointer;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  transition: color 300ms ease;
+}
+
+.passkey-btn svg {
+  filter: drop-shadow(0 0 0 rgba(52, 211, 153, 0));
+  animation: fingerprint-glow 3.8s ease-in-out infinite;
+  transition: filter 300ms ease;
+}
+
+.passkey-btn:hover:not(:disabled) {
+  color: #10b981;
+}
+
+.passkey-btn:hover:not(:disabled) svg {
+  animation: none;
+  filter: drop-shadow(0 0 8px rgba(52, 211, 153, 0.5));
+}
+
+.passkey-btn:hover:not(:disabled) svg path {
+  stroke-dasharray: 90;
+  stroke-dashoffset: 0;
+  animation: fingerprint-scan 2.2s ease-in-out forwards;
+}
+
+@keyframes fingerprint-glow {
+  0%, 100% {
+    opacity: 0.72;
+    filter: drop-shadow(0 0 0 rgba(110, 231, 183, 0));
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 7px rgba(110, 231, 183, 0.55));
+  }
+}
+
+@keyframes fingerprint-scan {
+  0% {
+    stroke-dashoffset: 90;
+    opacity: 0.45;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .passkey-btn svg,
+  .passkey-btn:hover:not(:disabled) svg path {
+    animation: none;
+  }
+}
+
+.passkey-btn::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-4px);
+
+  background: #101828;
+  color: #ffffff;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  padding: 0.45rem 0.7rem;
+  border-radius: 6px;
+  box-shadow: 0 6px 16px rgba(16, 24, 40, 0.18);
+
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease, transform 180ms ease;
+  z-index: 20;
+}
+
+.passkey-btn::before {
+  content: "";
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-4px);
+
+  border: 4px solid transparent;
+  border-bottom-color: #101828;
+
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease, transform 180ms ease;
+  z-index: 20;
+}
+
+.passkey-btn:hover::after,
+.passkey-btn:hover::before,
+.passkey-btn:focus-visible::after,
+.passkey-btn:focus-visible::before {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.passkey-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .continue-btn {
@@ -200,10 +319,10 @@ p{
   width: 100%;
 
   font-size: 0.95rem;
-  color: #101828;
+  color: var(--pb-ink, #101828);
 
   border: none;
-  border-bottom: 1px solid #d0d5dd;
+  border-bottom: 1px solid var(--pb-edge, #d0d5dd);
   outline: none;
   background: transparent;
   height: 2.7rem;
@@ -213,7 +332,7 @@ p{
 
 /* Placeholder */
 .email-input::placeholder {
-  color: #98a2b3;
+  color: var(--pb-muted, #98a2b3);
   font-weight: 400;
 }
 
@@ -238,13 +357,13 @@ p{
 .line {
   width: 4rem;                 /* 64px */
   height: 0;
-  border-top: 1px solid var(--border-disabled, #d0d5dd);
+  border-top: 1px solid var(--border-disabled, var(--pb-edge, #d0d5dd));
 }
 
 .or {
   font-size: 0.875rem;
   line-height: 1.375rem;
-  color: #667085;
+  color: var(--pb-muted, #667085);
   font-weight: 500;
   font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont;
 }

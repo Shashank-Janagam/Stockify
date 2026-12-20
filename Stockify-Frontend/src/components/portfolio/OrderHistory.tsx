@@ -338,12 +338,12 @@ function AlgoOrdersTab() {
                     {order.inner_trades && order.inner_trades.length > 0 && (
                       <button 
                         onClick={() => setExpanded(p => ({ ...p, [order.id]: !p[order.id] }))}
-                        style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0, fontSize: '14px', width: '16px', color: '#64748b' }}
+                        style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0, fontSize: '14px', width: '16px', color: 'var(--pb-muted, #64748b)' }}
                       >
                         {expanded[order.id] ? '▼' : '▶'}
                       </button>
                     )}
-                    <span className="oh-type-pill" style={{ background: '#f3e8ff', color: '#8b5cf6' }}>ALGO SESSION</span>
+                    <span className="oh-type-pill" style={{ background: 'var(--pb-purple-bg, #f3e8ff)', color: '#8b5cf6' }}>ALGO SESSION</span>
                   </div>
                 </td>
                 <td>
@@ -352,7 +352,7 @@ function AlgoOrdersTab() {
                     <span className="oh-stock-symbol">{order.symbol}</span>
                   </div>
                 </td>
-                <td style={{ color: '#64748b', fontSize: '12px' }}>{order.reason?.replace('Algo Session: ', '') || '—'}</td>
+                <td style={{ color: 'var(--pb-muted, #64748b)', fontSize: '12px' }}>{order.reason?.replace('Algo Session: ', '') || '—'}</td>
                 <td className="oh-num">{order.inner_trades?.length || order.quantity || 0} Trades</td>
                 <td className="oh-num">{order.total_price ? (order.total_price.toFixed ? order.total_price.toFixed(2) : order.total_price) : '—'}</td>
                 <td className="oh-num">
@@ -375,11 +375,11 @@ function AlgoOrdersTab() {
               </tr>
               {expanded[order.id] && order.inner_trades && order.inner_trades.length > 0 && (
                 <tr className="oh-row oh-inner-trades-row">
-                  <td colSpan={8} style={{ padding: '0', background: '#f8fafc' }}>
-                    <div style={{ padding: '12px 16px', borderTop: '1px solid #e2e8f0', borderBottom: '1px solid #e2e8f0' }}>
+                  <td colSpan={8} style={{ padding: '0', background: 'var(--pb-soft, #f8fafc)' }}>
+                    <div style={{ padding: '12px 16px', borderTop: '1px solid var(--pb-line, #e2e8f0)', borderBottom: '1px solid var(--pb-line, #e2e8f0)' }}>
                       <table style={{ width: '100%', fontSize: '12px', borderCollapse: 'collapse' }}>
                         <thead>
-                          <tr style={{ color: '#94a3b8', borderBottom: '1px solid #e2e8f0', textAlign: 'left' }}>
+                          <tr style={{ color: 'var(--pb-muted, #94a3b8)', borderBottom: '1px solid var(--pb-line, #e2e8f0)', textAlign: 'left' }}>
                             <th style={{ padding: '6px 8px', fontWeight: 500 }}>Time</th>
                             <th style={{ padding: '6px 8px', fontWeight: 500 }}>Side</th>
                             <th style={{ padding: '6px 8px', fontWeight: 500, textAlign: 'right' }}>Qty</th>
@@ -389,8 +389,8 @@ function AlgoOrdersTab() {
                         </thead>
                         <tbody>
                           {order.inner_trades.map(inner => (
-                            <tr key={inner.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                              <td style={{ padding: '6px 8px', color: '#64748b' }}>{(inner.executed_at_ist || inner.created_at_ist)?.replace(/Z$/, "").replace(/[+-]\d{2}:\d{2}$/, "")}</td>
+                            <tr key={inner.id} style={{ borderBottom: '1px solid var(--pb-line, #f1f5f9)' }}>
+                              <td style={{ padding: '6px 8px', color: 'var(--pb-muted, #64748b)' }}>{(inner.executed_at_ist || inner.created_at_ist)?.replace(/Z$/, "").replace(/[+-]\d{2}:\d{2}$/, "")}</td>
                               <td style={{ padding: '6px 8px' }}>
                                 <span className={`oh-side ${inner.side === 'BUY' ? 'oh-buy' : 'oh-sell'}`} style={{ padding: '2px 6px', fontSize: '10px' }}>
                                   {inner.side}
@@ -398,7 +398,7 @@ function AlgoOrdersTab() {
                               </td>
                               <td style={{ padding: '6px 8px', textAlign: 'right', fontWeight: 500 }}>{inner.quantity}</td>
                               <td style={{ padding: '6px 8px', textAlign: 'right' }}>{inner.price != null ? inner.price : '—'}</td>
-                              <td style={{ padding: '6px 8px', color: '#64748b' }}>{inner.reason || '—'}</td>
+                              <td style={{ padding: '6px 8px', color: 'var(--pb-muted, #64748b)' }}>{inner.reason || '—'}</td>
                             </tr>
                           ))}
                         </tbody>

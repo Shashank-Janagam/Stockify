@@ -76,12 +76,12 @@
   width: 44px;
   height: 44px;
   border-radius: 14px;
-  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  background: var(--pb-positive-bg, linear-gradient(135deg, #6366f1, #8b5cf6));
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 22px;
-  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+  box-shadow: 0 4px 12px var(--pb-filter-shadow, rgba(99, 102, 241, 0.3));
 }
 
 .digest-title {
@@ -93,7 +93,7 @@
 
 .digest-subtitle {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--pb-muted, #94a3b8);
   font-weight: 500;
   margin-top: 2px;
 }
@@ -147,18 +147,18 @@
 }
 
 .mover-sentiment.bullish {
-  background: rgba(16, 185, 129, 0.2);
-  color: #34d399;
+  background: var(--pb-positive-bg, rgba(16, 185, 129, 0.2));
+  color: var(--pb-positive, #34d399);
 }
 
 .mover-sentiment.bearish {
-  background: rgba(239, 68, 68, 0.2);
-  color: #f87171;
+  background: var(--pb-negative-bg, rgba(239, 68, 68, 0.2));
+  color: var(--pb-negative, #f87171);
 }
 
 .mover-sentiment.neutral {
   background: rgba(148, 163, 184, 0.2);
-  color: #94a3b8;
+  color: var(--pb-muted, #94a3b8);
 }
 
 .digest-stats {
@@ -179,7 +179,7 @@
 
 .digest-stat-label {
   font-size: 11px;
-  color: #64748b;
+  color: var(--pb-muted, #64748b);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -235,7 +235,7 @@
 .filter-chip:hover {
   border-color: rgba(5, 150, 105, 0.3);
   color: var(--text-1);
-  background: #f0fdf4;
+  background: var(--pb-positive-bg, #f0fdf4);
 }
 
 .filter-chip.active {
@@ -301,45 +301,45 @@
 }
 
 .category-badge.result {
-  background: #fff7ed;
-  color: #c2410c;
-  border: 1px solid #fed7aa;
+  background: var(--pb-amber-bg, #fff7ed);
+  color: var(--pb-amber, #c2410c);
+  border: 1px solid var(--pb-edge, #fed7aa);
 }
 
 .category-badge.dividend {
-  background: #ecfdf5;
-  color: #059669;
+  background: var(--pb-positive-bg, #ecfdf5);
+  color: var(--pb-positive, #059669);
   border: 1px solid #a7f3d0;
 }
 
 .category-badge.board_meeting {
-  background: #eff6ff;
-  color: #2563eb;
-  border: 1px solid #bfdbfe;
+  background: var(--pb-blue-bg, #eff6ff);
+  color: var(--pb-blue, #2563eb);
+  border: 1px solid var(--pb-edge, #bfdbfe);
 }
 
 .category-badge.buyback {
-  background: #fdf4ff;
+  background: var(--pb-purple-bg, #fdf4ff);
   color: #a855f7;
-  border: 1px solid #e9d5ff;
+  border: 1px solid var(--pb-line, #e9d5ff);
 }
 
 .category-badge.agm {
-  background: #fefce8;
-  color: #a16207;
+  background: var(--pb-amber-bg, #fefce8);
+  color: var(--pb-amber, #a16207);
   border: 1px solid #fde68a;
 }
 
 .category-badge.corporate_action {
-  background: #f0f9ff;
-  color: #0369a1;
-  border: 1px solid #bae6fd;
+  background: var(--pb-blue-bg, #f0f9ff);
+  color: var(--pb-blue, #0369a1);
+  border: 1px solid var(--pb-edge, #bae6fd);
 }
 
 .category-badge.other {
-  background: #f8fafc;
-  color: #64748b;
-  border: 1px solid #e2e8f0;
+  background: var(--pb-soft, #f8fafc);
+  color: var(--pb-muted, #64748b);
+  border: 1px solid var(--pb-line, #e2e8f0);
 }
 
 /* Sentiment Chip */
@@ -354,8 +354,8 @@
 }
 
 .sentiment-chip.bullish {
-  background: #ecfdf5;
-  color: #059669;
+  background: var(--pb-positive-bg, #ecfdf5);
+  color: var(--pb-positive, #059669);
 }
 
 .sentiment-chip.bullish::before {
@@ -364,8 +364,8 @@
 }
 
 .sentiment-chip.bearish {
-  background: #fef2f2;
-  color: #dc2626;
+  background: var(--pb-negative-bg, #fef2f2);
+  color: var(--pb-negative, #dc2626);
 }
 
 .sentiment-chip.bearish::before {
@@ -374,8 +374,8 @@
 }
 
 .sentiment-chip.neutral {
-  background: #f8fafc;
-  color: #94a3b8;
+  background: var(--pb-soft, #f8fafc);
+  color: var(--pb-muted, #94a3b8);
 }
 
 .sentiment-chip.neutral::before {
@@ -396,7 +396,7 @@
 }
 
 .news-card-company .company-symbol {
-  background: #f1f5f9;
+  background: var(--pb-hover, #f1f5f9);
   padding: 3px 8px;
   border-radius: 6px;
   font-size: 11px;
@@ -490,7 +490,7 @@
   font-size: 11px;
   font-weight: 600;
   color: var(--text-4);
-  background: #f1f5f9;
+  background: var(--pb-hover, #f1f5f9);
   padding: 2px 8px;
   border-radius: 20px;
 }
@@ -620,7 +620,7 @@
 }
 
 .news-pagination button:hover:not(:disabled) {
-  background: #f0fdf4;
+  background: var(--pb-positive-bg, #f0fdf4);
   border-color: rgba(5, 150, 105, 0.3);
   color: var(--primary);
 }
@@ -713,7 +713,7 @@
 
 .news-sk {
   background: linear-gradient(90deg,
-    #eff1f5 25%, #e5e8ee 50%, #eff1f5 75%);
+    var(--pb-hover, #eff1f5) 25%, var(--pb-edge, #e5e8ee) 50%, var(--pb-hover, #eff1f5) 75%);
   background-size: 200% 100%;
   border-radius: 6px;
   animation: newsSkShim 1.5s ease infinite;
@@ -889,10 +889,10 @@
 }
 
 .news-card-footer .card-action.view-stock-action {
-  color: #3b82f6; /* Modern Blue */
+  color: var(--pb-blue, #3b82f6); /* Modern Blue */
 }
 
 .news-card-footer .card-action.view-stock-action:hover {
-  color: #2563eb;
+  color: var(--pb-blue, #2563eb);
   opacity: 0.9;
 }

@@ -1,3 +1,4 @@
+import { useTheme } from "../../context/ThemeContext";
 import { useState, useRef, useEffect, useContext, useCallback } from "react";
 import { X, Clock } from "lucide-react";
 import { AuthContext } from "../../auth/AuthProvider";
@@ -49,7 +50,8 @@ export default function AegisStockSidebar({
   const [messages, setMessages] = useState<TempMessage[]>([]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
-  const [isDark, setIsDark] = useState<boolean>(() => localStorage.getItem("aegis-theme") !== "light");
+  const { theme, toggle } = useTheme();
+  const isDark = theme === "dark";
   const [selectedModel, setSelectedModel] = useState<string>(
     () => localStorage.getItem("aegis-selected-model") || "gemini-3.5-flash-lite"
   );
@@ -347,7 +349,7 @@ export default function AegisStockSidebar({
               <button
                 type="button"
                 className="aegis-stock-drawer-btn icon-only"
-                onClick={() => setIsDark((d) => !d)}
+                onClick={toggle}
                 title={isDark ? "Switch to light mode" : "Switch to dark mode"}
               >
                 {isDark ? <I.Sun /> : <I.Moon />}

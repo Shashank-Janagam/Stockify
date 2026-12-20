@@ -1,4 +1,6 @@
 // @ts-nocheck
+import { darkMarketColors } from "../charts/chartPalette";
+import { useTheme } from "../../context/ThemeContext";
 import React, { useState, useEffect } from 'react';
 import { AlgoBacktestChart } from '../charts/AlgoBacktestChart';
 import StockLogo from '../common/StockLogo';
@@ -38,6 +40,7 @@ export const StudioResultsView: React.FC<StudioResultsViewProps> = ({
   extraActions,
   embedded = false,
 }) => {
+  const { theme } = useTheme();
   const stockReports = results?.stock_reports || [];
   const [selectedChartTicker, setSelectedChartTicker] = useState<string>(
     stockReports[0]?.ticker || ''
@@ -99,13 +102,19 @@ export const StudioResultsView: React.FC<StudioResultsViewProps> = ({
   const extendedKeys = [...indicatorKeys];
   if (hasRsi && !hasThresholds) extendedKeys.push('Threshold_70', 'Threshold_30');
 
+  const colors = theme === 'dark'
+    ? ['#83b2db', '#e9bb6a', '#6abbbf', '#d9928b', '#b4c18d', '#92d9c4', '#df9968', '#a9bdcb']
+    : ['#6366f1', '#f59e0b', '#06b6d4', '#ec4899', '#8b5cf6', '#14b8a6', '#f97316', '#3b82f6'];
   const indicatorSeries = extendedKeys.map((k, i) => {
-    const colors = ['#6366f1', '#f59e0b', '#06b6d4', '#ec4899', '#8b5cf6', '#14b8a6', '#f97316', '#3b82f6'];
     const isThreshold = k.toLowerCase().startsWith('threshold');
     const threshMatch = k.match(/\d+(\.\d+)?/);
     const threshNum = threshMatch ? parseFloat(threshMatch[0]) : null;
     let color = colors[i % colors.length];
-    if (isThreshold && threshNum != null) color = threshNum >= 50 ? '#ef4444' : '#10b981';
+    if (isThreshold && threshNum != null) {
+      color = theme === 'dark'
+        ? (threshNum >= 50 ? darkMarketColors.loss : darkMarketColors.gain)
+        : (threshNum >= 50 ? '#ef4444' : '#10b981');
+    }
     const formattedLabel =
       isThreshold && threshNum != null
         ? `Threshold (${threshNum})`
@@ -324,8 +333,8 @@ export const StudioResultsView: React.FC<StudioResultsViewProps> = ({
                     className="studio-cta-btn"
                     style={{
                       background: 'var(--s-card)',
-                      color: '#10b981',
-                      border: '1px solid #10b981',
+                      color: 'var(--pb-positive, #10b981)',
+                      border: '1px solid var(--pb-positive, #10b981)',
                       padding: '6px 14px',
                       fontSize: '11px',
                       gap: '6px',

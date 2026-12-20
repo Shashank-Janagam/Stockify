@@ -1,4 +1,61 @@
 import requests
+import logging
+import re
+from datetime import datetime, timedelta, timezone
+from urllib.parse import urlparse, parse_qs
+from bs4 import BeautifulSoup
+
+log = logging.getLogger(__name__)
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def parse_company_filings(html, symbol):
+    """Read dated public disclosures and retain only links to BSE filings."""
+    page = BeautifulSoup(html, "html.parser")
+    company = page.select_one("h1")
+    rows = []
+    for link in page.select("#company-announcements-tab li a[href]"):
+        url = urlparse(link["href"])
+        if (url.scheme, url.netloc, url.path.lower()) != (
+            "https", "www.bseindia.com", "/stockinfo/annpdfopen.aspx"
+        ):
+            continue
+        filename = parse_qs(url.query).get("Pname", [""])[0]
+        stamp = link.select_one("time[datetime]")
+        title = link.find(string=True, recursive=False)
+        if not re.fullmatch(r"[a-fA-F0-9-]{36}\.pdf", filename) or not stamp or not title:
+            continue
+        try:
+            date = datetime.fromisoformat(stamp["datetime"])
+        except ValueError:
+            continue
+        if not date.tzinfo or not title.strip():
+            continue
+        rows.append({
+            "bse_id": "screener:" + filename.lower(), "source": "Screener",
+            "symbol": symbol, "company_name": company.get_text(strip=True) if company else symbol,
+            "announced_at": date.astimezone(IST).replace(tzinfo=None).isoformat(),
+            "headline": title.strip(), "summary": "", "category": "other",
+            "sentiment": "neutral", "pdf_url": link["href"],
+        })
+    return rows
+
+
+def fetch_company_filings(symbols):
+    rows = []
+    for symbol in symbols:
+        if not re.fullmatch(r"[A-Z0-9&.-]+\.NS", symbol):
+            continue
+        try:
+            response = requests.get(f"https://www.screener.in/company/{symbol[:-3]}/", timeout=10)
+            if response.status_code in (403, 429):
+                log.warning("Company feed unavailable (%s)", response.status_code)
+                break
+            response.raise_for_status()
+            rows.extend(parse_company_filings(response.content, symbol))
+        except requests.RequestException as exc:
+            log.warning("Company feed failed for %s: %s", symbol, exc)
+    return rows
 
 def fetch_overall_market_announcements():
     """Fetches recent news and corporate filings for the overall market (last 50 announcements)."""
@@ -12,10 +69,11 @@ def fetch_overall_market_announcements():
     
     try:
         res = requests.get(url, headers=headers, timeout=10)
+        res.raise_for_status()
         data = res.json()
         raw_news = data.get('Table', []) if isinstance(data, dict) else []
     except Exception as e:
-        print(f"[-] Error getting overall market announcements: {e}")
+        log.warning("BSE announcement request failed: %s", e)
         return []
 
     announcements = []

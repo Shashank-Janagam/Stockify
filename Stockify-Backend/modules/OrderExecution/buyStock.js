@@ -8,84 +8,9 @@ import {
   findExistingOrderByIdempotency,
   buildIdempotentOrderResponse,
 } from "./idempotency.js";
-import { upstoxFeedService } from "../websocket/upstoxFeed.service.js";
-import { getYahooIndiaQuote } from "../stocks/yahooIndiaQuote.service.js";
+import { getCurrentPrice } from "./marketQuote.js";
 
 const router = express.Router();
-
-const STALE_TICK_MS = 60_000;
-
-function normalizeYahooTime(t) {
-  if (typeof t === "string") {
-    const d = new Date(t);
-    if (!isNaN(d.getTime())) return d.toISOString();
-  }
-  if (typeof t === "number" && t > 0 && t < 1e12) {
-    return new Date(t * 1000).toISOString();
-  }
-  if (typeof t === "number" && t >= 1e12) {
-    return new Date(t).toISOString();
-  }
-  return new Date().toISOString();
-}
-
-function isFreshTick(tick) {
-  if (!tick || !tick.timestamp) return false;
-  const ts = new Date(tick.timestamp).getTime();
-  return !isNaN(ts) && (Date.now() - ts) < STALE_TICK_MS;
-}
-
-async function getCurrentPrice(symbol) {
-  const finalSymbol = symbol.endsWith(".NS") ? symbol : `${symbol}.NS`;
-  const cleanSymbol = symbol.replace(/\.(NS|BO)$/i, "").toUpperCase();
-
-  // 1. Check in-memory live feed first (exact same source streamed to frontend chart/UI)
-  const memTick = upstoxFeedService.getTick(cleanSymbol);
-  if (memTick && Number(memTick.ltp || memTick.price) > 0) {
-    return {
-      symbol: finalSymbol,
-      pricePerShare: Number(memTick.ltp || memTick.price),
-      name: memTick.name || cleanSymbol,
-      exchange: "NSE",
-      tickSize: 0.05,
-      createdAt: memTick.timestamp || new Date().toISOString(),
-    };
-  }
-
-  // 2. Check live ticks from Redis cache only if fresh (< 60s old)
-  try {
-    const rawTick = await redis.hget("ticks:latest", cleanSymbol);
-    if (rawTick) {
-      const tick = JSON.parse(rawTick);
-      const ltp = Number(tick?.ltp || tick?.price);
-      if (ltp > 0 && isFreshTick(tick)) {
-        return {
-          symbol: finalSymbol,
-          pricePerShare: ltp,
-          name: tick.name || cleanSymbol,
-          exchange: "NSE",
-          tickSize: 0.05,
-          createdAt: tick.timestamp || new Date().toISOString(),
-        };
-      }
-    }
-  } catch (_) {}
-
-  // 3. Fallback to Yahoo Finance (with symbol alias support)
-  const quote = await getYahooIndiaQuote(finalSymbol);
-  if (!quote) {
-    return { symbol: finalSymbol, pricePerShare: null, name: cleanSymbol, exchange: "NSE", tickSize: 0.05, createdAt: new Date().toISOString() };
-  }
-  const createdAt = normalizeYahooTime(quote.regularMarketTime);
-  return {
-    symbol: finalSymbol,
-    pricePerShare: quote.regularMarketPrice,
-    name: quote.shortName || quote.longName || finalSymbol,
-    exchange: quote.exchange || "NSE",
-    tickSize: quote.dayHigh && quote.dayLow ? quote.dayHigh - quote.dayLow : 0.05,
-    createdAt,
-  };
-}
 
 // ──────────────────────────────────────────────────────────
 //  BUY — two paths:
@@ -149,9 +74,9 @@ router.post("/buy", requireAuth, async (req, res) => {
     }
 
     // ── Resolve / create stock ──
-    const { symbol: finalSymbol, pricePerShare, name, exchange, tickSize } =
+    const { symbol: finalSymbol, pricePerShare, name, exchange, tickSize, quoteTime } =
       await getCurrentPrice(symbol);
-    if (!pricePerShare)
+    if (!pricePerShare && !(sl_enabled && sl_price))
       return res.status(400).json({ error: "Price unavailable" });
 
     await client.query("BEGIN");
@@ -279,6 +204,7 @@ router.post("/buy", requireAuth, async (req, res) => {
         productType: finalProductType,
         category: category || "REGULAR",
         executionPrice: pricePerShare,
+        quoteTime,
       });
     } catch (kafkaErr) {
       console.error(`[BuyRoute] ❌ Failed to publish BUY #${orderId} to Kafka queue:`, kafkaErr.message);

@@ -289,7 +289,7 @@ export const StrategyDraftCard: React.FC<StrategyDraftCardProps> = ({ payload, o
         </div>
       )}
       {saveState === 'error' && (
-        <div style={{ padding: '8px 12px', borderRadius: '8px', fontSize: '12px', fontWeight: 600, background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: '#ef4444' }}>
+        <div style={{ padding: '8px 12px', borderRadius: '8px', fontSize: '12px', fontWeight: 600, background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)', color: 'var(--pb-negative, #ef4444)' }}>
           {errorMsg}
         </div>
       )}

@@ -119,7 +119,7 @@ function MarketChart({ symbol }: { symbol: string }) {
     .join(" ");
   const areaStr = `${pathStr} L ${lastX.toFixed(1)} ${H} L ${firstX.toFixed(1)} ${H} Z`;
   const isUp = vals[vals.length - 1] >= vals[0];
-  const lc = isUp ? "#059669" : "#dc2626";
+  const lc = isUp ? "var(--pb-positive, #059669)" : "var(--pb-negative, #dc2626)";
 
   // Fixed x-axis labels from 09:15 to 15:30
   const xLabels = ["09:15", "10:49", "12:22", "13:56", "15:30"];
@@ -146,7 +146,7 @@ function MarketChart({ symbol }: { symbol: string }) {
           {/* Grid lines */}
           {[0.25, 0.5, 0.75].map(frac => (
             <line key={frac} x1="0" y1={(H * frac).toFixed(0)} x2={W} y2={(H * frac).toFixed(0)}
-              stroke="#e2e8f0" strokeWidth="0.5" strokeDasharray="4 4" />
+              stroke="var(--pb-edge, #e2e8f0)" strokeWidth="0.5" strokeDasharray="4 4" />
           ))}
           <path d={areaStr} fill={`url(#ag-${symbol.replace(/[^a-z]/gi, "")})`} style={{ transition: 'all 0.6s cubic-bezier(0.4, 0, 0.2, 1)' }} />
           <path d={pathStr} fill="none" stroke={lc} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ transition: 'all 0.6s cubic-bezier(0.4, 0, 0.2, 1)' }} />
@@ -303,7 +303,7 @@ function PortfolioPnLChart({
     .join(" ");
   const areaStr = `${pathStr} L ${lastX.toFixed(1)} ${zeroY.toFixed(1)} L ${firstX.toFixed(1)} ${zeroY.toFixed(1)} Z`;
   const isUp = lastPt.v >= 0;
-  const lc = isUp ? "#059669" : "#dc2626";
+  const lc = isUp ? "var(--pb-positive, #059669)" : "var(--pb-negative, #dc2626)";
 
   const fmtAxis = (v: number) => `${v >= 0 ? "" : "-"}₹${Math.abs(v).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
   const xLabels = ["09:15", "10:49", "12:22", "13:56", "15:30"];
@@ -444,12 +444,12 @@ function DonutChart({
               key={i}
               d={`M ${s.cx} ${s.cy} L ${s.x1.toFixed(2)} ${s.y1.toFixed(2)} A ${s.r} ${s.r} 0 ${s.lg} 1 ${s.x2.toFixed(2)} ${s.y2.toFixed(2)} Z`}
               fill={`url(#${s.gradId})`}
-              stroke="#ffffff"
+              stroke="var(--pb-surface, #ffffff)"
               strokeWidth="1.5"
             />
           ))}
           <circle cx="68" cy="68" r="55" fill="url(#pf-gloss-sheen)" pointerEvents="none" />
-          <circle cx="68" cy="68" r="37" fill="#ffffff" />
+          <circle cx="68" cy="68" r="37" fill="var(--pb-surface, #ffffff)" />
         </svg>
         <div className="donut-center-overlay">
           <span className="donut-center-label">Total Value</span>
@@ -923,7 +923,7 @@ export default function Explore() {
                 style={{
                   background: "none",
                   border: "none",
-                  color: "#059669",
+                  color: "var(--pb-positive, #059669)",
                   fontSize: "12px",
                   fontWeight: 600,
                   cursor: "pointer",
@@ -1063,7 +1063,7 @@ export default function Explore() {
               <tbody>
                 {currentMoverList.length === 0 ? (
                   <tr>
-                    <td colSpan={4} style={{ textAlign: "center", padding: "20px 0", color: "#64748b", fontSize: "13px" }}>
+                    <td colSpan={4} style={{ textAlign: "center", padding: "20px 0", color: "var(--pb-muted, #64748b)", fontSize: "13px" }}>
                       Updating {moverTab} data...
                     </td>
                   </tr>

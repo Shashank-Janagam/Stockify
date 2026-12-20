@@ -165,7 +165,7 @@ export default function StockHeader({
             onMouseLeave={() => setIsHovered(false)}
             style={{ 
               backgroundColor: isFollowing ? 'rgba(251, 191, 36, 0.1)' : 'transparent', 
-              color: isFollowing ? '#fbbf24' : '#9ca3af',
+              color: isFollowing ? '#fbbf24' : 'var(--pb-muted, #9ca3af)',
               borderColor: isFollowing ? 'rgba(251, 191, 36, 0.3)' : '#374151',
               display: 'flex',
               alignItems: 'center',
@@ -183,7 +183,7 @@ export default function StockHeader({
               style={{ minWidth: '18px' }}
             />
             {isHovered && (
-              <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'black', whiteSpace: 'nowrap' }}>
+              <span style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--pb-ink, black)', whiteSpace: 'nowrap' }}>
                 {isFollowing ? 'Unfollow' : 'Follow'}
               </span>
             )}

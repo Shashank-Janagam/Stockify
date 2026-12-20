@@ -35,6 +35,8 @@ ChartJS.register(
 );
 
 import { Chart } from "react-chartjs-2";
+import { useTheme } from "../../context/ThemeContext";
+import { chartPalette, darkMarketColors } from "./chartPalette";
 import "chartjs-adapter-date-fns";
 import zoomPlugin from "chartjs-plugin-zoom";
 import { useEffect, useState, useMemo } from "react";
@@ -151,6 +153,7 @@ const growwPlugin = {
     const ctx = chart.ctx;
     const meta = chart.getDatasetMeta(0);
     if (!meta?.data?.length) return;
+    const palette = chartPalette();
 
     ctx.save();
 
@@ -438,17 +441,17 @@ if (timeframe === "1D") {
       if (startX > maxX) startX = maxX;
 
       /* optional background pill */
-      ctx.fillStyle = "rgba(255,255,255,0.95)";
+      ctx.fillStyle = palette.panel;
       ctx.fillRect(startX - 6, yText - 14, labelWidth + 12, 20);
 
       /* price */
       ctx.font = "600 14px Inter, system-ui, sans-serif";
-      ctx.fillStyle = "#111827";
+      ctx.fillStyle = palette.ink;
       ctx.fillText(priceText, startX, yText);
 
       /* date */
       ctx.font = "12px Inter, system-ui, sans-serif";
-      ctx.fillStyle = "#6b7280";
+      ctx.fillStyle = palette.muted;
       ctx.fillText(dateText, startX + pw + 6, yText);
 
       /* indicator values at hover point */
@@ -468,13 +471,13 @@ if (timeframe === "1D") {
             const tw = ctx.measureText(textToDraw).width;
             if (curX + tw + 12 < right - 6) {
               ctx.save();
-              ctx.fillStyle = "rgba(255,255,255,0.95)";
+              ctx.fillStyle = palette.panel;
               ctx.shadowColor = "rgba(0,0,0,0.06)";
               ctx.shadowBlur = 4;
               if (ctx.roundRect) ctx.roundRect(curX - 4, yText - 14, tw + 8, 20, 4);
               else ctx.fillRect(curX - 4, yText - 14, tw + 8, 20);
               ctx.fill();
-              ctx.fillStyle = ds.borderColor || "#6366f1";
+              ctx.fillStyle = ds.borderColor || palette.muted;
               ctx.fillText(textToDraw, curX, yText);
               ctx.restore();
               curX += tw + 14;
@@ -563,7 +566,7 @@ if (!Array.isArray(dataPoints) || !dataPoints.length) return;
       ctx.shadowColor = "rgba(0,0,0,0.08)";
       ctx.shadowBlur = 8;
       ctx.shadowOffsetY = 2;
-      ctx.fillStyle = "#ffffff";
+      ctx.fillStyle = palette.panel;
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 6);
       else ctx.rect(boxX, boxY, boxWidth, boxHeight);
@@ -572,7 +575,7 @@ if (!Array.isArray(dataPoints) || !dataPoints.length) return;
 
       // Box Border
       ctx.save();
-      ctx.strokeStyle = "#e5e7eb";
+      ctx.strokeStyle = palette.line;
       ctx.lineWidth = 1;
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 6);
@@ -604,7 +607,7 @@ if (!Array.isArray(dataPoints) || !dataPoints.length) return;
       ctx.fillText(text, iconX + iconSize / 2, iconY + iconSize / 2 + 1);
 
       // Price Text
-      ctx.fillStyle = "#111827";
+      ctx.fillStyle = palette.ink;
       ctx.font = "bold 12px Inter, sans-serif";
       ctx.textAlign = "left";
       ctx.fillText(`₹${tradePrice.toFixed(2)}`, iconX + iconSize + 6, iconY + iconSize / 2 + 1);
@@ -617,7 +620,7 @@ if (!Array.isArray(dataPoints) || !dataPoints.length) return;
       } else {
         timeStr = new Date(tradeTime).toLocaleDateString("en-IN", { day: "2-digit", month: "short", timeZone: "Asia/Kolkata" });
       }
-      ctx.fillStyle = "#6b7280";
+      ctx.fillStyle = palette.muted;
       ctx.font = "500 10px Inter, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(timeStr, boxX + boxWidth / 2, iconY + iconSize + 14);
@@ -707,8 +710,8 @@ export function GraphSkeleton() {
         height: "360px",
         width: "100%",
         position: "relative",
-        backgroundColor: "white",
-        borderBottom: "1px solid #e5e7eb",
+        backgroundColor: "var(--pb-surface, white)",
+        borderBottom: "1px solid var(--pb-edge, #e5e7eb)",
         overflow: "hidden"
       }}
     >
@@ -805,6 +808,8 @@ function OscillatorSubChart({
   minX?: number;
   maxX?: number;
 }) {
+  const { theme } = useTheme();
+  const seriesColor = series.color || (theme === "dark" ? "#83b2db" : "#8b5cf6");
   const isRsi = series.key.toLowerCase().includes("rsi") || series.label.toLowerCase().includes("rsi");
   
   const parsedData = (series.values || [])
@@ -846,7 +851,7 @@ function OscillatorSubChart({
     {
       label: series.label,
       data: parsedData,
-      borderColor: series.color || "#8b5cf6",
+      borderColor: seriesColor,
       borderWidth: 2,
       pointRadius: 0,
       tension: 0.08,
@@ -887,8 +892,8 @@ function OscillatorSubChart({
       style={{
         height: "135px",
         marginTop: "8px",
-        background: "#ffffff",
-        border: "1px solid #e2e8f0",
+        background: "var(--pb-surface, #ffffff)",
+        border: "1px solid var(--pb-line, #e2e8f0)",
         borderRadius: "8px",
         position: "relative",
         padding: "8px 12px",
@@ -908,8 +913,8 @@ function OscillatorSubChart({
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <span style={{ color: series.color || "#8b5cf6", display: "inline-flex", alignItems: "center", gap: "5px" }}>
-            <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: series.color || "#8b5cf6", display: "inline-block" }} />
+          <span style={{ color: seriesColor, display: "inline-flex", alignItems: "center", gap: "5px" }}>
+            <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: seriesColor, display: "inline-block" }} />
             {series.label}: {currentVal != null ? currentVal.toFixed(2) : "—"}
           </span>
           {statusText && (
@@ -928,7 +933,7 @@ function OscillatorSubChart({
           )}
         </div>
         {isRsi && (
-          <span style={{ fontSize: "10px", color: "#94a3b8", fontWeight: 500 }}>
+          <span style={{ fontSize: "10px", color: "var(--pb-muted, #94a3b8)", fontWeight: 500 }}>
             OB: {upperThresh ?? 70} | OS: {lowerThresh ?? 30}
           </span>
         )}
@@ -989,6 +994,7 @@ export function AlgoBacktestChart({
   activeTrade,
   onReplayProgress
 }: Props) {
+  const { theme } = useTheme();
   if (!lineData.length) return null;
 
   const [visibleIndicators, setVisibleIndicators] = useState<Record<string, boolean>>({});
@@ -1073,6 +1079,9 @@ export function AlgoBacktestChart({
   };
 
   const hasOscillators = indicatorSeries.some(s => isOscillator(s.key));
+
+  const indicatorColor = theme === "dark" ? "#83b2db" : "#6366f1";
+  const oscillatorColor = theme === "dark" ? "#83b2db" : "#8b5cf6";
 
   // Merge indicatorSeries with any user-selected threshold values
   const allIndicatorSeries = useMemo(() => {
@@ -1311,12 +1320,9 @@ export function AlgoBacktestChart({
        }
     }
 
-    setLineColor(
-      pct > 0 ? "#00b386" :
-      pct < 0 ? "#f76767" :
-      "#9ca3af"
-    );
-  }, [timeframe, percent, chartData]);
+    const colors = theme === "dark" ? darkMarketColors : { gain: "#00b386", loss: "#f76767", flat: "#9ca3af" };
+    setLineColor(pct > 0 ? colors.gain : pct < 0 ? colors.loss : colors.flat);
+  }, [timeframe, percent, chartData, theme]);
 
   currentIndex = (isReplaying || replayIndex < lineData.length) ? replayIndex : lineData.length - 1;
 
@@ -1347,7 +1353,7 @@ export function AlgoBacktestChart({
       const isHovered = hoveredIndicatorKey === ind.key;
       const isAnyHovered = hoveredIndicatorKey !== null;
 
-      let borderColor = ind.color || '#6366f1';
+      let borderColor = ind.color || indicatorColor;
       let borderWidth = ind.width || 2;
 
       if (isHovered) {
@@ -1378,7 +1384,7 @@ export function AlgoBacktestChart({
       const isHovered = hoveredIndicatorKey === ind.key;
       const isAnyHovered = hoveredIndicatorKey !== null;
 
-      let borderColor = ind.color || '#8b5cf6';
+      let borderColor = ind.color || oscillatorColor;
       let borderWidth = ind.width || 2;
 
       if (isHovered) {
@@ -1455,7 +1461,7 @@ export function AlgoBacktestChart({
           top: "3vh", left: "3vw",
           height: "94vh", width: "94vw",
           zIndex: 999999,
-          backgroundColor: "white",
+          backgroundColor: "var(--pb-surface, white)",
           display: "flex",
           flexDirection: "column",
           padding: "20px",
@@ -1481,8 +1487,8 @@ export function AlgoBacktestChart({
             flexWrap: "wrap",
             gap: "8px",
             padding: "8px 12px",
-            background: "#ffffff",
-            border: "1px solid #e2e8f0",
+            background: "var(--pb-surface, #ffffff)",
+            border: "1px solid var(--pb-line, #e2e8f0)",
             borderRadius: "8px",
             marginBottom: "8px",
             fontSize: "12px",
@@ -1498,13 +1504,13 @@ export function AlgoBacktestChart({
                 alignItems: "center",
                 gap: "6px",
                 fontWeight: 700,
-                color: "#334155",
+                color: "var(--pb-body, #334155)",
                 fontSize: "11px",
                 textTransform: "uppercase",
                 letterSpacing: "0.05em"
               }}
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ color: "#4f46e5" }}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ color: "var(--pb-positive, #4f46e5)" }}>
                 <line x1="18" y1="20" x2="18" y2="10"></line>
                 <line x1="12" y1="20" x2="12" y2="4"></line>
                 <line x1="6" y1="20" x2="6" y2="14"></line>
@@ -1512,8 +1518,8 @@ export function AlgoBacktestChart({
               <span>Indicators</span>
               <span
                 style={{
-                  background: activeCount > 0 ? "#e0e7ff" : "#f1f5f9",
-                  color: activeCount > 0 ? "#4338ca" : "#64748b",
+                  background: activeCount > 0 ? "var(--pb-positive-bg, #e0e7ff)" : "var(--pb-hover, #f1f5f9)",
+                  color: activeCount > 0 ? "var(--pb-positive, #4338ca)" : "var(--pb-muted, #64748b)",
                   padding: "1px 6px",
                   borderRadius: "10px",
                   fontSize: "10px",
@@ -1525,15 +1531,15 @@ export function AlgoBacktestChart({
             </div>
 
             <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-              <div style={{ display: "inline-flex", background: "#f1f5f9", borderRadius: "5px", padding: "2px", border: "1px solid #e2e8f0" }}>
+              <div style={{ display: "inline-flex", background: "var(--pb-hover, #f1f5f9)", borderRadius: "5px", padding: "2px", border: "1px solid var(--pb-line, #e2e8f0)" }}>
               <button
                 type="button"
                 onClick={showAllIndicators}
                 title="Show all indicators"
                 style={{
                   border: "none",
-                  background: activeCount === toolbarIndicators.length ? "#ffffff" : "transparent",
-                  color: activeCount === toolbarIndicators.length ? "#0f172a" : "#64748b",
+                  background: activeCount === toolbarIndicators.length ? "var(--pb-surface, #ffffff)" : "transparent",
+                  color: activeCount === toolbarIndicators.length ? "var(--pb-ink, #0f172a)" : "var(--pb-muted, #64748b)",
                   fontSize: "10px",
                   fontWeight: 600,
                   padding: "2px 8px",
@@ -1551,8 +1557,8 @@ export function AlgoBacktestChart({
                 title="Hide all indicators for clean price view"
                 style={{
                   border: "none",
-                  background: activeCount === 0 ? "#ffffff" : "transparent",
-                  color: activeCount === 0 ? "#0f172a" : "#64748b",
+                  background: activeCount === 0 ? "var(--pb-surface, #ffffff)" : "transparent",
+                  color: activeCount === 0 ? "var(--pb-ink, #0f172a)" : "var(--pb-muted, #64748b)",
                   fontSize: "10px",
                   fontWeight: 600,
                   padding: "2px 8px",
@@ -1581,9 +1587,9 @@ export function AlgoBacktestChart({
                     borderRadius: "5px",
                     fontSize: "10px",
                     fontWeight: 600,
-                    background: showAddThresholdPopover ? "#ede9fe" : "#f8fafc",
-                    border: "1px dashed #8b5cf6",
-                    color: "#7c3aed",
+                    background: showAddThresholdPopover ? "var(--pb-positive-bg, #ede9fe)" : "var(--pb-soft, #f8fafc)",
+                    border: "1px dashed var(--pb-positive, #8b5cf6)",
+                    color: "var(--pb-positive, #7c3aed)",
                     cursor: "pointer",
                     transition: "all 0.15s ease"
                   }}
@@ -1599,8 +1605,8 @@ export function AlgoBacktestChart({
                       top: "calc(100% + 6px)",
                       left: 0,
                       zIndex: 100,
-                      background: "#ffffff",
-                      border: "1px solid #e2e8f0",
+                      background: "var(--pb-surface, #ffffff)",
+                      border: "1px solid var(--pb-line, #e2e8f0)",
                       borderRadius: "8px",
                       boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)",
                       padding: "10px",
@@ -1611,13 +1617,13 @@ export function AlgoBacktestChart({
                     }}
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <span style={{ fontSize: "11px", fontWeight: 700, color: "#334155" }}>
+                      <span style={{ fontSize: "11px", fontWeight: 700, color: "var(--pb-body, #334155)" }}>
                         Select RSI Threshold
                       </span>
                       <button
                         type="button"
                         onClick={() => setShowAddThresholdPopover(false)}
-                        style={{ border: "none", background: "transparent", color: "#94a3b8", cursor: "pointer", fontSize: "14px", padding: 0 }}
+                        style={{ border: "none", background: "transparent", color: "var(--pb-muted, #94a3b8)", cursor: "pointer", fontSize: "14px", padding: 0 }}
                       >
                         ×
                       </button>
@@ -1641,9 +1647,9 @@ export function AlgoBacktestChart({
                             borderRadius: "4px",
                             fontSize: "10px",
                             fontWeight: 600,
-                            border: p.val >= 50 ? "1px solid #fecaca" : "1px solid #a7f3d0",
-                            background: p.val >= 50 ? "#fef2f2" : "#ecfdf5",
-                            color: p.val >= 50 ? "#dc2626" : "#059669",
+                            border: p.val >= 50 ? "1px solid var(--pb-edge, #fecaca)" : "1px solid #a7f3d0",
+                            background: p.val >= 50 ? "var(--pb-negative-bg, #fef2f2)" : "var(--pb-positive-bg, #ecfdf5)",
+                            color: p.val >= 50 ? "var(--pb-negative, #dc2626)" : "var(--pb-positive, #059669)",
                             cursor: "pointer"
                           }}
                         >
@@ -1673,7 +1679,7 @@ export function AlgoBacktestChart({
                           flex: 1,
                           padding: "3px 6px",
                           fontSize: "11px",
-                          border: "1px solid #cbd5e1",
+                          border: "1px solid var(--pb-edge, #cbd5e1)",
                           borderRadius: "4px",
                           outline: "none"
                         }}
@@ -1682,8 +1688,8 @@ export function AlgoBacktestChart({
                         type="submit"
                         style={{
                           padding: "3px 8px",
-                          background: "#7c3aed",
-                          color: "#ffffff",
+                          background: "var(--pb-action, #7c3aed)",
+                          color: "var(--pb-on-action, #ffffff)",
                           border: "none",
                           borderRadius: "4px",
                           fontSize: "10px",
@@ -1711,9 +1717,9 @@ export function AlgoBacktestChart({
                 width: "28px",
                 height: "28px",
                 borderRadius: "6px",
-                background: "#f1f5f9",
-                border: "1px solid #e2e8f0",
-                color: "#475569",
+                background: "var(--pb-hover, #f1f5f9)",
+                border: "1px solid var(--pb-line, #e2e8f0)",
+                color: "var(--pb-body, #475569)",
                 cursor: "pointer",
                 transition: "all 0.15s ease",
                 marginLeft: "auto"
@@ -1736,29 +1742,29 @@ export function AlgoBacktestChart({
           <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
             {/* Replay Controls UI */}
             {marketState !== 'REGULAR' && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#0f172a', padding: '4px 12px', borderRadius: '16px', border: '1px solid #1e293b' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--pb-soft, #0f172a)', padding: '4px 12px', borderRadius: '16px', border: '1px solid var(--pb-line, #1e293b)' }}>
                 <button onClick={() => {
                   if (replayIndex >= lineData.length) setReplayIndex(0);
                   setIsReplaying(!isReplaying);
-                }} style={{ background: 'var(--s-primary)', color: '#fff', border: 'none', borderRadius: '50%', width: '22px', height: '22px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: '10px' }}>
+                }} style={{ background: 'var(--s-primary)', color: 'var(--pb-on-action, #fff)', border: 'none', borderRadius: '50%', width: '22px', height: '22px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: '10px' }}>
                   {isReplaying ? '⏸' : '▶️'}
                 </button>
                 <button onClick={() => {
                   setIsReplaying(false);
                   setReplayIndex(lineData.length);
-                }} style={{ background: 'transparent', color: '#94a3b8', border: 'none', cursor: 'pointer', fontSize: '12px' }}>
+                }} style={{ background: 'transparent', color: 'var(--pb-muted, #94a3b8)', border: 'none', cursor: 'pointer', fontSize: '12px' }}>
                   ⏹
                 </button>
-                <div style={{ width: '1px', height: '14px', background: '#334155', margin: '0 4px' }} />
+                <div style={{ width: '1px', height: '14px', background: 'var(--pb-edge, #334155)', margin: '0 4px' }} />
                 <select value={replaySpeed} onChange={e => setReplaySpeed(Number(e.target.value))} style={{ background: 'transparent', color: '#fff', border: 'none', fontSize: '11px', outline: 'none', cursor: 'pointer' }}>
-                  <option value={1000} style={{ background: '#0f172a', color: '#fff' }}>1x</option>
-                  <option value={500} style={{ background: '#0f172a', color: '#fff' }}>2x</option>
-                  <option value={200} style={{ background: '#0f172a', color: '#fff' }}>5x</option>
-                  <option value={50} style={{ background: '#0f172a', color: '#fff' }}>Fast</option>
-                  <option value={10} style={{ background: '#0f172a', color: '#fff' }}>Max</option>
+                  <option value={1000} style={{ background: 'var(--pb-soft, #0f172a)', color: '#fff' }}>1x</option>
+                  <option value={500} style={{ background: 'var(--pb-soft, #0f172a)', color: '#fff' }}>2x</option>
+                  <option value={200} style={{ background: 'var(--pb-soft, #0f172a)', color: '#fff' }}>5x</option>
+                  <option value={50} style={{ background: 'var(--pb-soft, #0f172a)', color: '#fff' }}>Fast</option>
+                  <option value={10} style={{ background: 'var(--pb-soft, #0f172a)', color: '#fff' }}>Max</option>
                 </select>
-                <div style={{ width: '1px', height: '14px', background: '#334155', margin: '0 4px' }} />
-                <div style={{ fontSize: '11px', color: '#94a3b8', minWidth: '36px', textAlign: 'right' }}>
+                <div style={{ width: '1px', height: '14px', background: 'var(--pb-edge, #334155)', margin: '0 4px' }} />
+                <div style={{ fontSize: '11px', color: 'var(--pb-muted, #94a3b8)', minWidth: '36px', textAlign: 'right' }}>
                   {Math.floor((replayIndex / lineData.length) * 100)}%
                 </div>
               </div>
@@ -1777,9 +1783,9 @@ export function AlgoBacktestChart({
                 fontSize: "11px",
                 fontWeight: 600,
                 cursor: "pointer",
-                background: showIndicatorDropdown ? "#e0e7ff" : "#f8fafc",
-                border: "1px solid #cbd5e1",
-                color: "#1e293b",
+                background: showIndicatorDropdown ? "var(--pb-positive-bg, #e0e7ff)" : "var(--pb-soft, #f8fafc)",
+                border: "1px solid var(--pb-edge, #cbd5e1)",
+                color: "var(--pb-ink, #1e293b)",
                 transition: "all 0.15s ease",
               }}
             >
@@ -1794,8 +1800,8 @@ export function AlgoBacktestChart({
                   right: 0,
                   marginTop: "6px",
                   zIndex: 100,
-                  background: "#ffffff",
-                  border: "1px solid #e2e8f0",
+                  background: "var(--pb-surface, #ffffff)",
+                  border: "1px solid var(--pb-line, #e2e8f0)",
                   borderRadius: "8px",
                   boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)",
                   padding: "8px",
@@ -1819,7 +1825,7 @@ export function AlgoBacktestChart({
                     if (isThreshold && threshNum != null) {
                       color = threshNum >= 50 ? "#ef4444" : "#10b981";
                     } else {
-                      color = "#6366f1";
+                      color = indicatorColor;
                     }
                   }
 
@@ -1837,7 +1843,7 @@ export function AlgoBacktestChart({
                         cursor: "pointer",
                         fontSize: "11px",
                         fontWeight: 500,
-                        color: "#1e293b",
+                        color: "var(--pb-ink, #1e293b)",
                         transition: "background 0.1s",
                       }}
                       onMouseEnter={(e) => { e.currentTarget.style.background = "#f1f5f9"; setHoveredIndicatorKey(ind.key); }}
@@ -1873,7 +1879,7 @@ export function AlgoBacktestChart({
                             height: "14px",
                             borderRadius: "50%",
                             fontSize: "12px",
-                            color: "#94a3b8",
+                            color: "var(--pb-muted, #94a3b8)",
                             cursor: "pointer",
                           }}
                           onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.color = "#ef4444"; }}
@@ -1972,7 +1978,7 @@ export function AlgoBacktestChart({
                       color: "rgba(0, 0, 0, 0.04)"
                     },
                     ticks: {
-                      color: activeOscillators[0]?.color || "#8b5cf6",
+                      color: activeOscillators[0]?.color || oscillatorColor,
                       font: { size: 9, weight: "bold" },
                       stepSize: 25,
                       maxTicksLimit: 5,

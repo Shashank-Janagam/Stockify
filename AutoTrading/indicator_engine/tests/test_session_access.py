@@ -34,3 +34,16 @@ def test_websocket_rejects_before_accept():
         asyncio.run(live.websocket_endpoint(ws))
     ws.close.assert_awaited_once_with(code=1008)
     ws.accept.assert_not_called()
+
+
+def test_missing_rejoin_never_creates_a_session():
+    import json
+    msg = json.dumps(dict(action="subscribe", symbols=["TCS"], sessionId="expired", allocatedCapital=100))
+    ws = SimpleNamespace(client=None, accept=AsyncMock(), send_text=AsyncMock(),
+                         receive_text=AsyncMock(side_effect=[msg, live.WebSocketDisconnect()]))
+    with patch.dict(live.active_sessions, clear=True), patch.object(
+        live, "session_identity", new=AsyncMock(return_value="alice")
+    ):
+        asyncio.run(live.websocket_endpoint(ws))
+        assert not live.active_sessions
+        assert "error" in json.loads(ws.send_text.await_args.args[0])

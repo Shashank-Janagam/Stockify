@@ -56,3 +56,12 @@ def test_no_data_does_not_claim_total_loss(monkeypatch):
     result=asyncio.run(backtest.evaluate_strategy(Request()))
     assert result["success"] is False
     assert "portfolio_summary" not in result
+
+
+def test_portfolio_drawdown_offsets_and_missing_bars():
+    from backtest import portfolio_drawdown
+    a = pd.Series({1: 100, 2: 80, 3: 70})
+    b = pd.Series({2: 120, 4: 110})
+    assert portfolio_drawdown([a, b], 100) == -10
+    assert portfolio_drawdown([a, 200 - a], 100) == 0
+    assert portfolio_drawdown([a], 100) == -30

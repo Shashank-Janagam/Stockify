@@ -1,0 +1,375 @@
+.aegis-shell.ac-page {
+  --bg-main: #fff;
+  --bg-sidebar: #f8f8f8;
+  --bg-card: #fff;
+  --bg-input: #fff;
+  --bg-hover: #ececec;
+  --text-primary: #171717;
+  --text-secondary: #686868;
+  --border-light: #dedede;
+  --bubble: #f1f1f1;
+  --reading: 780px;
+  --status-text: var(--text-secondary);
+  height: 100dvh;
+  font: 15px/1.5 SettingsInter, Inter, system-ui, sans-serif;
+  color-scheme: light;
+  z-index: 999;
+}
+/* Leave the global stock search above the chat without covering header controls. */
+body:has(.ac-page) .aegis-navbar-trigger { height: 3px; }
+.ac-page.dark {
+  --bg-main: #212121;
+  --bg-sidebar: #171717;
+  --bg-card: #292929;
+  --bg-input: #303030;
+  --bg-hover: #383838;
+  --text-primary: #ededed;
+  --text-secondary: #b4b4b4;
+  --border-light: #454545;
+  --bubble: #353535;
+  color-scheme: dark;
+}
+.ac-page :is(.ac-sidebar,.ac-header,.ac-compose,.ac-welcome,.ac-reply-actions) button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  cursor: pointer;
+  padding: 8px;
+  font: inherit;
+  border-radius: 10px;
+}
+.ac-page :is(.ac-sidebar,.ac-header,.ac-compose,.ac-welcome,.ac-reply-actions) button:is(:hover,:focus-visible,[aria-expanded=true],[aria-current=page],[aria-pressed=true]) {
+  background: var(--bg-hover);
+}
+.ac-page button:disabled { opacity: .55; cursor: default; }
+.ac-page :is(.ac-sidebar,.ac-header,.ac-compose,.ac-reply-actions) svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.75;
+  flex: none;
+}
+.ac-sidebar {
+  position: relative;
+  flex: 0 0 264px;
+  background: var(--bg-sidebar);
+  display: flex;
+  flex-direction: column;
+  padding: 0 10px;
+  font-size: 14px;
+}
+.ac-sidebar-resize {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  bottom: 0;
+  width: 7px;
+  z-index: 20;
+  cursor: col-resize;
+  touch-action: none;
+}
+.ac-sidebar-resize:hover, .ac-sidebar-resize:focus-visible {
+  background: var(--border-light);
+}
+.ac-brand, .ac-header, .ac-controls, .ac-reply-actions {
+  display: flex;
+  align-items: center;
+}
+.ac-brand, .ac-header {
+  min-height: 64px;
+  justify-content: space-between;
+  gap: 4px;
+}
+.ac-page .ac-brand button:first-child { font-size: 19px; font-weight: 700; letter-spacing: .02em; }
+.ac-brand img { width: 32px; height: 32px; object-fit: contain; }
+.ac-page.dark :is(.ac-brand,.ac-welcome) img { filter: brightness(1.9); }
+.ac-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 0; }
+.ac-page :is(.ac-sidebar,.ac-menu) .ac-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 13px;
+  min-height: 41px;
+  padding: 8px 13px;
+  width: 100%;
+  text-align: left;
+  border-radius: 10px;
+}
+.ac-page .ac-scroll .ac-row[aria-current] { font-weight: 500; }
+.ac-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ac-count { margin-left: auto; color: var(--text-secondary); }
+.ac-search { background: var(--bg-hover); }
+.ac-search input {
+  min-width: 0;
+  flex: 1;
+  color: inherit;
+  background: transparent;
+  border: none;
+  outline: none;
+  font: inherit;
+}
+.ac-search:focus-within { box-shadow: inset 0 0 0 1px var(--text-secondary); }
+.ac-search input::-webkit-search-cancel-button { display:none; }
+.ac-page .ac-search button { padding: 0; }
+.ac-muted, .ac-recent { font-size: 13px; padding: 8px 13px; color: var(--text-secondary); margin: 0; }
+.ac-recent { margin-top: 23px; }
+.ac-bottom { padding: 8px 0 12px; border-top: 1px solid var(--border-light); }
+.ac-avatar { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--border-light); margin-left: -5px; font-size: 13px; }
+.ac-header { padding: 0 18px; font-size: 14px; z-index: 4; }
+.ac-spacer { flex: 1; }
+.ac-popup { position: relative; min-width: 0; }
+.ac-page .ac-header .ac-model { font-weight: 700; font-size: 19px; max-width: 100%; }
+.ac-model span { font-size: 14px; font-weight: 400; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ac-menu {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  right: 0;
+  background: var(--bg-card);
+  box-shadow: 0 6px 30px #0002;
+  border: 1px solid var(--border-light);
+  width: 220px;
+  padding: 6px;
+  border-radius: 16px;
+  max-height: min(440px, 65dvh);
+  overflow-y: auto;
+  font-size: 14px;
+}
+.ac-menu.ac-models { left: 0; right: auto; width: min(270px, 75vw); }
+.ac-notice {
+  position: absolute;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--text-primary);
+  color: var(--bg-main);
+  padding: 8px 16px;
+  border-radius: 12px;
+  font-size: 13px;
+  z-index: 5;
+}
+.ac-page .aegis-messages {
+  padding: 26px max(24px, calc((100% - var(--reading)) / 2)) 40px;
+  gap: 28px;
+  min-height: 0;
+}
+.ac-page .aegis-messages > * { flex-shrink: 0; }
+.ac-page .aegis-msg-ai { max-width: 100%; }
+.ac-bubble {
+  max-width: 82%;
+  padding: 10px 18px;
+  border-radius: 24px;
+  background: var(--bubble);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+}
+.ac-page .aegis-msg-ai-text { font-size: 16px; line-height: 1.65; overflow-wrap: anywhere; }
+.ac-page .aegis-report-sec-head { margin: 20px 0 10px; padding: 0; flex-wrap: wrap; }
+.ac-page .aegis-report-sec-head::after, .ac-page .aegis-report-row-icon { display: none; }
+.ac-page .aegis-report-sec-head :is(h1,h2,h3,h4) { font-size: 1.18em; line-height: 1.45; }
+.ac-page .aegis-report-editorial-list { border: none; gap: 8px; margin: 10px 0 20px; }
+.ac-page .aegis-report-row { display: list-item; list-style: disc; margin-left: 26px; padding: 0 0 0 3px; border: 0; }
+.ac-page :is(.aegis-report-row-left,.aegis-report-row-meta,.aegis-report-row-title,.aegis-report-row-body) {
+  display: inline;
+  padding: 0;
+  border: none;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+.ac-page .aegis-report-row-title { font-weight: 700; }
+.ac-page .aegis-report-row-left::after { content: " — "; }
+.ac-page .aegis-report-interp { border-color: var(--border-light); }
+.ac-reply-actions { color: var(--text-secondary); margin-left: -7px; font-size: 12px; }
+.ac-page .ac-reply-actions svg { width: 17px; height: 17px; }
+.ac-page .ac-reply-actions [aria-pressed=true] svg { fill: currentColor; }
+.ac-welcome {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 20px;
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+  text-align: center;
+}
+.ac-welcome img { width: 64px; height: 64px; object-fit: contain; }
+.ac-welcome h1 { margin: 0; font-size: clamp(24px, 3vw, 34px); font-weight: 500; letter-spacing: -.035em; }
+.ac-welcome div { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.ac-page .ac-welcome button { border: 1px solid var(--border-light); border-radius: 24px; font-size: 13px; padding: 9px 15px; }
+.ac-compose {
+  width: min(calc(100% - 32px), calc(var(--reading) + 32px));
+  margin: 0 auto;
+  padding-top: 8px;
+  z-index: 3;
+}
+.ac-box {
+  background: var(--bg-input);
+  border-radius: 28px;
+  border: 1px solid var(--border-light);
+  box-shadow: 0 3px 14px #0000000d;
+  padding: 15px 12px 10px;
+}
+.ac-box:focus-within { border-color: var(--text-secondary); }
+.ac-box textarea {
+  width: 100%;
+  display: block;
+  min-height: 32px;
+  max-height: min(210px,30dvh);
+  border: none;
+  outline: none;
+  resize: none;
+  font: 16px/1.5 SettingsInter, Inter, sans-serif;
+  padding: 0 9px;
+  color: inherit;
+  background: transparent;
+}
+.ac-box textarea::placeholder { color: var(--text-secondary); }
+.ac-controls { gap: 4px; font-size: 14px; margin-top: 6px; }
+.ac-chat-row { position: relative; }
+.ac-page .ac-chat-row .ac-row { padding-right: 40px; gap: 5px; }
+.ac-chat-row .ac-title { flex: 1; }
+.ac-page .ac-chat-row .ac-row svg { width: 14px; height: 14px; color: var(--text-secondary); }
+.ac-page .ac-sidebar .ac-options {
+  position: absolute;
+  top: 50%;
+  right: 3px;
+  transform: translateY(-50%);
+  color: var(--text-secondary);
+  padding: 8px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ac-chat-row:not(:hover):not(:focus-within) .ac-options[aria-expanded=false] { opacity: 0; }
+}
+.ac-history-head { display: flex; gap: 6px; margin: 20px 0 6px; }
+.ac-page .ac-history-head button { color: var(--text-secondary); font-size: 13px; padding: 5px 12px; }
+.ac-page .ac-history-head button[aria-pressed=true] { color: var(--text-primary); }
+.ac-project, .ac-chat-menu input, .ac-share-actions input {
+  width: 100%;
+  padding: 9px;
+  margin: 6px 0;
+  color: inherit;
+  background: var(--bg-input);
+  border-radius: 8px;
+  border: 1px solid var(--border-light);
+  font: inherit;
+}
+.ac-locked { text-align: center; color: var(--text-secondary); }
+.ac-page .ac-locked button { text-decoration: underline; }
+.ac-chat-menu {
+  position: fixed;
+  margin: 0;
+  inset: auto;
+  padding: 0;
+  width: min(250px, calc(100vw - 20px));
+  max-height: calc(100dvh - 20px);
+  overflow-y: auto;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-light);
+  border-radius: 17px;
+  box-shadow: 0 10px 40px #0002;
+  font-size: 15px;
+}
+.ac-chat-menu::backdrop { background: transparent; }
+.ac-chat-menu fieldset { padding: 9px; margin: 0; border: none; min-width: 0; }
+.ac-page .ac-sidebar .ac-chat-menu button {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  gap: 12px;
+  padding: 9px 12px;
+  min-height: 40px;
+}
+.ac-chat-menu hr { border: 0; border-top: 1px solid var(--border-light); margin: 6px 9px; }
+.ac-chat-menu kbd, .ac-chat-menu svg + svg { margin-left: auto; color: var(--text-secondary); font: inherit; font-size: 12px; }
+.ac-page .ac-chat-menu .ac-danger, .ac-chat-menu [role=alert] { color: #c63535; }
+.ac-page.dark .ac-chat-menu .ac-danger, .ac-page.dark .ac-chat-menu [role=alert] { color: #ff8989; }
+.ac-chat-menu label, .ac-chat-menu p { display: block; padding: 6px 10px; margin: 0; font-size: 14px; }
+.ac-chat-menu p { color: var(--text-secondary); }
+.ac-delete-dialog {
+  width: min(390px, 92vw);
+  margin: auto;
+  background: var(--bg-card);
+  color: inherit;
+  border: 1px solid var(--border-light);
+  padding: 24px;
+  border-radius: 20px;
+  box-shadow: 0 12px 50px #0002;
+  overflow-wrap: anywhere;
+}
+.ac-delete-dialog::backdrop { background: #0006; }
+.ac-delete-dialog h2 { font-size: 20px; margin: 0; font-weight: 700; }
+.ac-delete-dialog p { font-size: 14px; margin: 12px 0 22px; }
+.ac-delete-dialog [role=alert] { color: #df5050; }
+.ac-delete-dialog div { display: flex; gap: 8px; justify-content: flex-end; }
+.ac-delete-dialog button {
+  padding: 9px 18px;
+  border-radius: 24px;
+  border: 1px solid var(--border-light);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+}
+.ac-delete-dialog button:last-child { background: #bf3333; border-color: transparent; color: white; }
+.ac-page .search-overlay { padding-top: min(10vh, 80px); }
+.ac-page .search-modal { max-height: 82dvh; overflow-y: auto; }
+.ac-page :is(.search-modal,.search-input-wrapper,.category-chip) {
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border-color: var(--border-light);
+}
+.ac-page :is(.search-input-wrapper input,.stock-name-minimal,.stock-name,.search-highlight) { color: var(--text-primary); }
+.ac-page :is(.section-title-minimal,.search-icon-left,.stock-symbol-text) { color: var(--text-secondary); }
+.ac-page :is(.category-chip,.result-item):is(:hover,.active) { background: var(--bg-hover) !important; }
+.ac-page .category-chip.active { border-color: var(--text-secondary); }
+.ac-page .ac-welcome h1 { max-width: 680px; text-wrap: balance; }
+.ac-page .ac-welcome div { max-width: 570px; }
+.ac-page .ac-compose .ac-send, .ac-page .aegis-pref-btn-primary {
+  background: var(--text-primary);
+  color: var(--bg-main);
+}
+.ac-page .ac-compose .ac-send { border-radius: 50%; width: 40px; height: 40px; }
+.ac-page .ac-compose .ac-send:hover, .ac-page .aegis-pref-btn-primary:hover { background: var(--text-primary); opacity: .82; }
+.ac-page .ac-send svg { width: 22px; height: 22px; stroke-width: 2; }
+.ac-disclaimer { font-size: 12px; text-align: center; color: var(--text-secondary); padding: 10px 0 12px; }
+.ac-page .aegis-pref-modal { max-height: 92dvh; }
+.ac-page .aegis-pref-opt.active, .ac-page .aegis-pref-textarea:focus { border-color: var(--text-secondary); background: var(--bg-hover); }
+.ac-page .aegis-status-dot { color: var(--text-secondary); }
+.ac-page .aegis-candle { background: var(--text-secondary); width: 5px; }
+.ac-page .aegis-main > .ac-header { flex-shrink: 0; }
+.ac-workspace { flex: 1; min-height: 0; }
+@media (max-width: 800px) {
+  .ac-sidebar { position: absolute; inset: 0 auto 0 0; width: min(310px, 86vw); z-index: 12; }
+  .ac-backdrop { position: absolute; inset: 0; z-index: 11; border: none; background: #0006; }
+  .ac-header { min-height: 54px; padding: 0 8px; gap: 0; }
+  .ac-header button[title="Share chat"] span { display: none; }
+  .ac-page .ac-header .ac-model { font-size: 16px; gap: 5px; }
+  .ac-model span { font-size: 12px; }
+  .ac-page .aegis-messages { padding: 16px 18px 28px; gap: 22px; }
+  .ac-page .aegis-msg-ai-text, .ac-bubble { font-size: 15px; }
+  .ac-compose { width: calc(100% - 20px); padding-bottom: env(safe-area-inset-bottom); }
+  .ac-box { border-radius: 23px; padding: 12px 9px 8px; }
+  .ac-disclaimer { font-size: 10px; padding: 7px 10px; }
+  .ac-page .aegis-pref-options { grid-template-columns: 1fr; }
+  .ac-page .aegis-pref-footer { flex-wrap: wrap; gap: 6px; padding: 10px; }
+  .ac-page .aegis-pref-footer button { padding: 8px; }
+}
+@media (max-height: 580px) {
+  .ac-welcome img, .ac-welcome div { display: none; }
+  .ac-sidebar { overflow-y: auto; }
+  .ac-scroll { min-height: 150px; }
+  .ac-disclaimer { display: none; }
+  .ac-compose { padding-bottom: 6px; }
+}
+
+.ac-menu.ac-share-menu { width: min(300px, calc(100vw - 74px)); }
+.ac-share-actions { padding-bottom: 5px; border-bottom: 1px solid var(--border-light); margin-bottom: 5px; }
+.ac-share-actions p { color: var(--text-secondary); padding: 7px 10px; font-size: 13px; line-height: 1.5; margin: 0; }
+.ac-share-actions input { min-width: 0; }

@@ -1,6 +1,6 @@
 html,
 body {
-  background-color: #ffffff;
+  background-color: var(--pb-canvas, #ffffff);
 }
 
 .page-content {

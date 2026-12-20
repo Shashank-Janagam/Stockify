@@ -21,20 +21,6 @@ interface Props {
   loading?: boolean;
 }
 
-const MOCK_GUARD: GuardData = {
-  verdict: "ALLOW",
-  reason:
-    "All hard-rule checks passed. Your win-rate gate (decay-weighted 30-day) is healthy at current levels. Daily frequency within limit. You may top-up up to your dynamic cap.",
-  rules: [
-    { name: "Daily Frequency Cap", description: "Max 5 trades/day · Today: 2", status: "PASS", icon: "🔄" },
-    { name: "Max Top-Up Amount", description: "Single txn ≤ ₹50,000", status: "PASS", icon: "💰" },
-    { name: "Win-Rate Gate", description: "30-day decay-weighted ≥ 35%", status: "PASS", icon: "🎯" },
-    { name: "Position Concentration", description: "No single stock > 30% of portfolio", status: "WARN", icon: "⚖️" },
-  ],
-  dynamicCap: 0,
-  usedToday: 2400,
-};
-
 const Layer7_WalletGuard: React.FC<Props> = ({ dynamicCap, winRate, loading }) => {
   const [guard, setGuard] = useState<GuardData | null>(null);
   const [fetching, setFetching] = useState(true);
@@ -43,14 +29,15 @@ const Layer7_WalletGuard: React.FC<Props> = ({ dynamicCap, winRate, loading }) =
     fetch(`${HOST}/api/portfolio/wallet-guard`, { credentials: "include" })
       .then(r => r.ok ? r.json() : null)
       .then(data => {
-        if (data?.verdict) setGuard({ ...data, dynamicCap: data.dynamicCap || dynamicCap });
-        else setGuard({ ...MOCK_GUARD, dynamicCap });
+        if (["ALLOW", "WARN", "SOFT_BLOCK"].includes(data?.verdict) && Array.isArray(data.rules) && Number.isFinite(data.usedToday)) setGuard({ ...data, dynamicCap: data.dynamicCap ?? dynamicCap });
+        else setGuard(null);
       })
-      .catch(() => setGuard({ ...MOCK_GUARD, dynamicCap }))
+      .catch(() => setGuard(null))
       .finally(() => setFetching(false));
   }, [dynamicCap]);
 
-  const data = guard ?? { ...MOCK_GUARD, dynamicCap };
+  if (!guard) return <p role="status">{fetching || loading ? "Checking wallet rules…" : "Wallet checks unavailable. No approval was issued."}</p>;
+  const data = guard;
   const verdictClass = data.verdict === "ALLOW" ? "pc-verdict-allow"
     : data.verdict === "WARN" ? "pc-verdict-warn" : "pc-verdict-block";
   const verdictBg = data.verdict === "ALLOW" ? "var(--pc-green-dim)"
