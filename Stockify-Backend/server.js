@@ -44,6 +44,7 @@ import simSellStock from "./modules/simulation/simSellStock.js";
 import replaySessionRoutes from "./modules/simulation/replaySession.routes.js";
 
 import login from "./Middleware/login.js"
+import passkeyRoutes from "./modules/auth/passkey.routes.js";
 import rateLimit from "express-rate-limit";
 
 // Initialize Telegram Bot
@@ -98,6 +99,7 @@ app.use(cookieParser()); // ⭐ THIS FIXES YOUR ERROR
 app.use(express.json());
 app.set("trust proxy", true);
 app.use("/api/login", login);
+app.use("/api/passkeys", passkeyRoutes);
 app.use("/api/stocks", indiaLiveRoutes);
 app.use("/api/search", searchResults);
 app.use("/api/searchUpdates", searchUpdates);

@@ -1,20 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://paperbullindia.shop/</loc>
+    <loc>https://stockifyindia.app/</loc>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://paperbullindia.shop/dashboard</loc>
+    <loc>https://stockifyindia.app/dashboard</loc>
     <priority>0.8</priority>
   </url>
 
   <url>
-    <loc>https://paperbullindia.shop/user/balance</loc>
+    <loc>https://stockifyindia.app/user/balance</loc>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://paperbullindia.shop/portfolio</loc>
+    <loc>https://stockifyindia.app/portfolio</loc>
     <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://stockifyindia.app/legal</loc>
   </url>
 </urlset>

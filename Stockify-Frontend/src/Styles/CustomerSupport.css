@@ -28,8 +28,8 @@
 }
 
 .support-contact-card {
-  background: #f7f9fa;
-  border: 1px solid #e5e7eb;
+  background: var(--pb-soft, #f7f9fa);
+  border: 1px solid var(--pb-edge, #e5e7eb);
   border-radius: 16px;
   padding: 1.5rem 1.25rem;
   text-align: center;
@@ -51,7 +51,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 1px;
-  color: #888;
+  color: var(--pb-muted, #888);
   margin-bottom: 0.5rem;
 }
 
@@ -73,7 +73,7 @@
 
 .support-contact-note {
   font-size: 0.85rem;
-  color: #666;
+  color: var(--pb-muted, #666);
   line-height: 1.5;
   margin: 0;
 }
@@ -87,7 +87,7 @@
 }
 
 .support-faq-item {
-  background: #f7f9fa;
+  background: var(--pb-soft, #f7f9fa);
   border-left: 4px solid #00b386;
   border-radius: 0 10px 10px 0;
   padding: 1rem 1.25rem;
@@ -96,13 +96,13 @@
 .support-faq-q {
   font-weight: 700;
   font-size: 0.97rem;
-  color: #111;
+  color: var(--pb-ink, #111);
   margin-bottom: 0.4rem;
 }
 
 .support-faq-a {
   font-size: 0.9rem;
-  color: #444;
+  color: var(--pb-body, #444);
   line-height: 1.6;
 }
 
@@ -120,13 +120,13 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  background: linear-gradient(135deg, #e6f9f4, #d1f2e8);
-  border: 1px solid #b2e8d6;
+  background: linear-gradient(135deg, var(--pb-hover, #e6f9f4), var(--pb-edge, #d1f2e8));
+  border: 1px solid var(--pb-edge, #b2e8d6);
   border-radius: 12px;
   padding: 1rem 1.5rem;
   margin: 2rem 0 1.5rem;
   font-size: 0.92rem;
-  color: #1a5c45;
+  color: var(--pb-body, #1a5c45);
 }
 
 .support-response-icon {

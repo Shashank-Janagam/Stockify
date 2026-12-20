@@ -29,10 +29,10 @@
 .search-modal {
   width: 660px;
   max-width: 92vw;
-  background: #ffffff;
+  background: var(--pb-surface, #ffffff);
   border-radius: 12px;
   padding: 0 0 12px 0;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--pb-edge, #e5e7eb);
   box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.2);
   overflow: hidden;
 
@@ -52,23 +52,23 @@
   position: relative;
   display: flex;
   align-items: center;
-  background: #ffffff;
+  background: var(--pb-surface, #ffffff);
   border: none;
-  border-bottom: 1px solid #eef2f6;
+  border-bottom: 1px solid var(--pb-line, #eef2f6);
   border-radius: 0;
   padding: 4px 20px;
 }
 
 .search-input-wrapper:focus-within {
-  background: #ffffff;
-  border-bottom-color: #e2e8f0;
+  background: var(--pb-surface, #ffffff);
+  border-bottom-color: var(--pb-line, #e2e8f0);
   box-shadow: none;
 }
 
 .search-icon-left {
   display: flex;
   align-items: center;
-  color: #6b7280;
+  color: var(--pb-muted, #6b7280);
   margin-right: 12px;
 }
 
@@ -79,24 +79,24 @@
   padding: 14px 0;
   font-size: 15px;
   font-weight: 400;
-  color: #1f2937;
+  color: var(--pb-ink, #1f2937);
   outline: none;
   font-family: inherit;
 }
 
 .search-input-wrapper input::placeholder {
-  color: #7c7e8c;
+  color: var(--pb-muted, #7c7e8c);
   font-weight: 400;
 }
 
 .search-clear-btn {
-  background: #f3f4f6;
+  background: var(--pb-hover, #f3f4f6);
   border: none;
   border-radius: 50%;
   width: 22px;
   height: 22px;
   font-size: 11px;
-  color: #6b7280;
+  color: var(--pb-muted, #6b7280);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -105,8 +105,8 @@
 }
 
 .search-clear-btn:hover {
-  background: #e5e7eb;
-  color: #111827;
+  background: var(--pb-edge, #e5e7eb);
+  color: var(--pb-ink, #111827);
 }
 
 /* Categories */
@@ -126,9 +126,9 @@
 .category-chip {
   padding: 5px 14px;
   border-radius: 999px;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
-  color: #4b5563;
+  border: 1px solid var(--pb-edge, #e5e7eb);
+  background: var(--pb-surface, #ffffff);
+  color: var(--pb-body, #4b5563);
   cursor: pointer;
   font-size: 12.5px;
   font-weight: 500;
@@ -137,14 +137,14 @@
 }
 
 .category-chip:hover {
-  background: #f9fafb;
-  color: #111827;
+  background: var(--pb-soft, #f9fafb);
+  color: var(--pb-ink, #111827);
 }
 
 .category-chip.active {
-  background: #f3f4f6;
+  background: var(--pb-hover, #f3f4f6);
   border-color: #1f2937;
-  color: #111827;
+  color: var(--pb-ink, #111827);
   font-weight: 600;
   box-shadow: none;
 }
@@ -154,13 +154,13 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
+  background: var(--pb-positive-bg, #f0fdf4);
+  border: 1px solid var(--pb-edge, #bbf7d0);
   border-radius: 8px;
   padding: 8px 12px;
   margin-bottom: 12px;
   font-size: 13px;
-  color: #166534;
+  color: var(--pb-positive, #166534);
   animation: fadeIn 0.2s ease-out;
 }
 
@@ -169,7 +169,7 @@
 }
 
 .did-you-mean-query {
-  color: #15803d;
+  color: var(--pb-positive, #15803d);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -192,12 +192,12 @@
 }
 
 .search-section::-webkit-scrollbar-thumb {
-  background: #e2e8f0;
+  background: var(--pb-edge, #e2e8f0);
   border-radius: 4px;
 }
 
 .search-section::-webkit-scrollbar-thumb:hover {
-  background: #cbd5e1;
+  background: var(--pb-edge, #cbd5e1);
 }
 
 .section-title {
@@ -206,7 +206,7 @@
   text-transform: uppercase;
   letter-spacing: 0.5px;
   margin: 10px 0 6px 4px;
-  color: #94a3b8;
+  color: var(--pb-muted, #94a3b8);
 }
 
 .result-list {
@@ -221,7 +221,7 @@
 .section-title-minimal {
   font-size: 13.5px;
   font-weight: 600;
-  color: #7c7e8c;
+  color: var(--pb-muted, #7c7e8c);
   margin: 10px 0 6px 20px;
 }
 
@@ -234,19 +234,19 @@
 
 .result-item-minimal:hover,
 .result-item-minimal.active {
-  background: #f7f8fa !important;
+  background: var(--pb-soft, #f7f8fa) !important;
   border-color: transparent !important;
 }
 
 .result-minimal-icon {
-  color: #7c7e8c;
+  color: var(--pb-muted, #7c7e8c);
   flex-shrink: 0;
 }
 
 .stock-name-minimal {
   font-size: 14px;
   font-weight: 400;
-  color: #1f2937;
+  color: var(--pb-ink, #1f2937);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -266,7 +266,7 @@
 
 .result-item:hover,
 .result-item.active {
-  background: #f7f8fa;
+  background: var(--pb-soft, #f7f8fa);
 }
 
 .stock-icon-wrapper {
@@ -282,7 +282,7 @@
   border-radius: 5px;
   object-fit: contain;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--pb-line, #e2e8f0);
   padding: 3px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
   transition: transform 0.15s ease;
@@ -291,7 +291,7 @@
 .result-item:hover .stock-search-logo,
 .result-item.active .stock-search-logo {
   transform: scale(1.05);
-  border-color: #cbd5e1;
+  border-color: var(--pb-edge, #cbd5e1);
 }
 
 .stock-symbol-avatar {
@@ -301,7 +301,7 @@
   width: 36px;
   height: 36px;
   border-radius: 5px;
-  background: #e6faf4;
+  background: var(--pb-hover, #e6faf4);
   color: #008765;
   font-weight: 700;
   font-size: 13px;
@@ -322,7 +322,7 @@
 .stock-name {
   font-size: 14px;
   font-weight: 600;
-  color: #1e293b;
+  color: var(--pb-ink, #1e293b);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -338,14 +338,14 @@
 .stock-symbol-text {
   font-size: 12px;
   font-weight: 600;
-  color: #64748b;
+  color: var(--pb-muted, #64748b);
 }
 
 .stock-exchange-badge {
   font-size: 10px;
   font-weight: 700;
-  color: #0284c7;
-  background: #e0f2fe;
+  color: var(--pb-blue, #0284c7);
+  background: var(--pb-blue-bg, #e0f2fe);
   padding: 1px 6px;
   border-radius: 4px;
 }
@@ -360,38 +360,38 @@
 }
 
 .tag-etf {
-  background: #fef3c7;
-  color: #b45309;
+  background: var(--pb-amber-bg, #fef3c7);
+  color: var(--pb-amber, #b45309);
 }
 
 .tag-mtf {
-  background: #ecfdf5;
-  color: #047857;
+  background: var(--pb-positive-bg, #ecfdf5);
+  color: var(--pb-positive, #047857);
   border: 1px solid rgba(16, 185, 129, 0.2);
 }
 
 .tag-mutualfunds {
-  background: #ede9fe;
-  color: #6d28d9;
+  background: var(--pb-purple-bg, #ede9fe);
+  color: var(--pb-purple, #6d28d9);
 }
 
 .tag-fo {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: var(--pb-negative-bg, #fee2e2);
+  color: var(--pb-negative, #b91c1c);
 }
 
 .tag-indices {
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--pb-hover, #f1f5f9);
+  color: var(--pb-body, #475569);
 }
 
 .tag-stocks {
-  background: #f1f5f9;
-  color: #64748b;
+  background: var(--pb-hover, #f1f5f9);
+  color: var(--pb-muted, #64748b);
 }
 
 .trend-arrow {
-  color: #94a3b8;
+  color: var(--pb-muted, #94a3b8);
   font-size: 15px;
   transition: transform 0.15s ease, color 0.15s ease;
 }
@@ -405,7 +405,7 @@
 /* Search Text Highlight */
 .search-highlight {
   background: transparent;
-  color: #111827;
+  color: var(--pb-ink, #111827);
   font-weight: 600;
   padding: 0;
 }
@@ -419,13 +419,13 @@
 .empty-title {
   font-size: 15px;
   font-weight: 600;
-  color: #334155;
+  color: var(--pb-body, #334155);
   margin: 0 0 6px 0;
 }
 
 .empty-subtitle {
   font-size: 13px;
-  color: #94a3b8;
+  color: var(--pb-muted, #94a3b8);
   margin: 0;
 }
 
@@ -442,7 +442,7 @@
 .search-spinner {
   width: 16px;
   height: 16px;
-  border: 2px solid #e5e7eb;
+  border: 2px solid var(--pb-edge, #e5e7eb);
   border-top-color: #2b2d3c;
   border-radius: 50%;
   animation: spin 0.6s linear infinite;
@@ -452,7 +452,7 @@
 .search-loading-text {
   font-size: 13px;
   font-weight: 500;
-  color: #7c7e8c;
+  color: var(--pb-muted, #7c7e8c);
 }
 
 @keyframes spin {
@@ -463,12 +463,12 @@
 .search-footer-bar {
   margin-top: 14px;
   padding-top: 10px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid var(--pb-line, #f1f5f9);
   display: flex;
   align-items: center;
   justify-content: space-between;
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--pb-muted, #94a3b8);
 }
 
 .search-keys-hint {
@@ -477,13 +477,13 @@
 }
 
 .search-keys-hint kbd {
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
+  background: var(--pb-hover, #f1f5f9);
+  border: 1px solid var(--pb-line, #e2e8f0);
   border-radius: 4px;
   padding: 1px 4px;
   font-size: 10px;
   font-family: inherit;
-  color: #475569;
+  color: var(--pb-body, #475569);
 }
 
 .search-engine-badge {

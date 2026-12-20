@@ -1,8 +1,8 @@
 .rh-container {
   margin-top: 16px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--pb-line, #e2e8f0);
   border-radius: 8px;
-  background: #fff;
+  background: var(--pb-surface, #fff);
   overflow: hidden;
 }
 
@@ -11,21 +11,21 @@
   align-items: center;
   gap: 8px;
   padding: 8px 14px;
-  background: #f8fafc;
-  border-bottom: 1px solid #e2e8f0;
+  background: var(--pb-soft, #f8fafc);
+  border-bottom: 1px solid var(--pb-line, #e2e8f0);
 }
 
 .rh-title {
   font-size: 0.78rem;
   font-weight: 700;
-  color: #374151;
+  color: var(--pb-body, #374151);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
 
 .rh-symbol {
   font-size: 0.72rem;
-  color: #94a3b8;
+  color: var(--pb-muted, #94a3b8);
   font-weight: 600;
 }
 
@@ -39,13 +39,13 @@
   align-items: center;
   justify-content: space-between;
   padding: 8px 14px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--pb-line, #f1f5f9);
   transition: background 0.12s;
   gap: 12px;
 }
 .rh-card:last-child { border-bottom: none; }
-.rh-card:hover { background: #f8fafc; }
-.rh-card.active { background: #f0f9ff; border-left: 3px solid #0ea5e9; }
+.rh-card:hover { background: var(--pb-soft, #f8fafc); }
+.rh-card.active { background: var(--pb-blue-bg, #f0f9ff); border-left: 3px solid #0ea5e9; }
 
 .rh-card-left {
   display: flex;
@@ -56,7 +56,7 @@
 .rh-date {
   font-size: 0.72rem;
   font-weight: 600;
-  color: #64748b;
+  color: var(--pb-muted, #64748b);
 }
 
 .rh-capital-row {
@@ -67,7 +67,7 @@
 
 .rh-init {
   font-size: 0.78rem;
-  color: #94a3b8;
+  color: var(--pb-muted, #94a3b8);
   font-weight: 500;
 }
 
@@ -95,8 +95,8 @@
   align-items: baseline;
   gap: 4px;
 }
-.rh-pnl.pos { color: #16a34a; }
-.rh-pnl.neg { color: #dc2626; }
+.rh-pnl.pos { color: var(--pb-positive, #16a34a); }
+.rh-pnl.neg { color: var(--pb-negative, #dc2626); }
 .rh-pnl em {
   font-style: normal;
   font-size: 0.68rem;
@@ -106,7 +106,7 @@
 
 .rh-trades {
   font-size: 0.7rem;
-  color: #94a3b8;
+  color: var(--pb-muted, #94a3b8);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -125,8 +125,8 @@
 .rh-load-btn:hover { background: #334155; }
 
 .rh-active-badge {
-  background: #e0f2fe;
-  color: #0284c7;
+  background: var(--pb-blue-bg, #e0f2fe);
+  color: var(--pb-blue, #0284c7);
   font-size: 0.65rem;
   font-weight: 700;
   padding: 2px 6px;

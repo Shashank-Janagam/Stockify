@@ -43,8 +43,8 @@ const CustomerSupport = () => {
             <div className="support-contact-icon">🌐</div>
             <div className="support-contact-label">Website</div>
             <div className="support-contact-value">
-              <a href="https://paperbullindia.shop" target="_blank" rel="noreferrer">
-                paperbullindia.shop
+              <a href="https://stockifyindia.app" target="_blank" rel="noreferrer">
+                stockifyindia.app
               </a>
             </div>
             <p className="support-contact-note">
@@ -94,7 +94,7 @@ const CustomerSupport = () => {
                 <a href="mailto:shashankjanagam04@gmail.com">shashankjanagam04@gmail.com</a> with your
                 registered email address and we will permanently delete your account and data within
                 30 days, as per our{" "}
-                <Link to="/privacy-policy">Privacy Policy</Link>.
+                <Link to="/legal#privacy">Privacy Policy</Link>.
               </div>
             </div>
 
@@ -110,7 +110,7 @@ const CustomerSupport = () => {
               <div className="support-faq-q">Is PaperBull safe? How is my data handled?</div>
               <div className="support-faq-a">
                 Absolutely. All data is encrypted via TLS, and authentication is powered by Firebase.
-                Read our full <Link to="/privacy-policy">Privacy Policy</Link> for complete details.
+                Read our full <Link to="/legal#privacy">Privacy Policy</Link> for complete details.
               </div>
             </div>
 
@@ -128,10 +128,10 @@ const CustomerSupport = () => {
 
         {/* Policy footer nav */}
         <div className="policy-footer-nav">
-          <Link to="/privacy-policy">Privacy Policy</Link>
-          <Link to="/terms">Terms &amp; Conditions</Link>
-          <Link to="/cookie-policy">Cookie Policy</Link>
-          <Link to="/disclaimer">Disclaimer</Link>
+          <Link to="/legal#privacy">Privacy Policy</Link>
+          <Link to="/legal#terms">Terms &amp; Conditions</Link>
+          <Link to="/legal#cookie-policy">Cookie Policy</Link>
+          <Link to="/legal#disclaimer">Disclaimer</Link>
         </div>
 
       </div>

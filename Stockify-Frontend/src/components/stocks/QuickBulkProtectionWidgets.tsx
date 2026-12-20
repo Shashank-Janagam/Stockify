@@ -135,9 +135,9 @@ export function WatchlistProtectionWidget({ onUpdated }: { onUpdated?: () => voi
   return (
     <div
       style={{
-        background: "#ffffff",
+        background: "var(--pb-surface, #ffffff)",
         borderRadius: "18px",
-        border: "1.5px solid #e2e8f0",
+        border: "1.5px solid var(--pb-line, #e2e8f0)",
         padding: "18px 22px",
         boxShadow: "0 4px 16px -2px rgba(0, 0, 0, 0.04)",
         fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
@@ -151,8 +151,8 @@ export function WatchlistProtectionWidget({ onUpdated }: { onUpdated?: () => voi
               width: "36px",
               height: "36px",
               borderRadius: "10px",
-              background: "#fef9c3",
-              color: "#a16207",
+              background: "var(--pb-amber-bg, #fef9c3)",
+              color: "var(--pb-amber, #a16207)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -161,10 +161,10 @@ export function WatchlistProtectionWidget({ onUpdated }: { onUpdated?: () => voi
             <Star size={18} />
           </div>
           <div>
-            <h4 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 800, color: "#0f172a" }}>
+            <h4 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 800, color: "var(--pb-ink, #0f172a)" }}>
               My Watchlist ({watchlistCount || "—"} stocks)
             </h4>
-            <span style={{ fontSize: "0.82rem", color: "#64748b" }}>
+            <span style={{ fontSize: "0.82rem", color: "var(--pb-muted, #64748b)" }}>
               Alert me automatically on all covered stocks
             </span>
           </div>
@@ -200,7 +200,7 @@ export function WatchlistProtectionWidget({ onUpdated }: { onUpdated?: () => voi
                   width: "7px",
                   height: "7px",
                   borderRadius: "50%",
-                  background: "#ffffff",
+                  background: "var(--pb-surface, #ffffff)",
                 }}
               />
               ON
@@ -212,7 +212,7 @@ export function WatchlistProtectionWidget({ onUpdated }: { onUpdated?: () => voi
       </div>
 
       {errorMessage && (
-        <div style={{ marginTop: "10px", fontSize: "0.82rem", color: "#dc2626", fontWeight: 600 }}>
+        <div style={{ marginTop: "10px", fontSize: "0.82rem", color: "var(--pb-negative, #dc2626)", fontWeight: 600 }}>
           {errorMessage}
         </div>
       )}
@@ -222,7 +222,7 @@ export function WatchlistProtectionWidget({ onUpdated }: { onUpdated?: () => voi
         style={{
           marginTop: "14px",
           paddingTop: "12px",
-          borderTop: "1px solid #f1f5f9",
+          borderTop: "1px solid var(--pb-line, #f1f5f9)",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
@@ -232,7 +232,7 @@ export function WatchlistProtectionWidget({ onUpdated }: { onUpdated?: () => voi
       >
         {/* Moves sensitivity */}
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <span style={{ fontSize: "0.82rem", color: "#64748b", fontWeight: 600 }}>
+          <span style={{ fontSize: "0.82rem", color: "var(--pb-muted, #64748b)", fontWeight: 600 }}>
             Notify when a stock moves:
           </span>
           {[3, 5].map((pct) => (
@@ -242,8 +242,8 @@ export function WatchlistProtectionWidget({ onUpdated }: { onUpdated?: () => voi
               onClick={() => setSensitivity(pct)}
               style={{
                 border: "none",
-                background: sensitivity === pct ? "#0f172a" : "#f1f5f9",
-                color: sensitivity === pct ? "#ffffff" : "#475569",
+                background: sensitivity === pct ? "#0f172a" : "var(--pb-hover, #f1f5f9)",
+                color: sensitivity === pct ? "#ffffff" : "var(--pb-body, #475569)",
                 padding: "3px 10px",
                 borderRadius: "8px",
                 fontSize: "0.8rem",
@@ -258,14 +258,14 @@ export function WatchlistProtectionWidget({ onUpdated }: { onUpdated?: () => voi
 
         {/* Via channels */}
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <span style={{ fontSize: "0.82rem", color: "#64748b", fontWeight: 600 }}>Via:</span>
+          <span style={{ fontSize: "0.82rem", color: "var(--pb-muted, #64748b)", fontWeight: 600 }}>Via:</span>
           <button
             type="button"
             onClick={() => setViaPush(!viaPush)}
             style={{
-              border: "1px solid #e2e8f0",
-              background: viaPush ? "#f0fdf4" : "#ffffff",
-              color: viaPush ? "#15803d" : "#64748b",
+              border: "1px solid var(--pb-line, #e2e8f0)",
+              background: viaPush ? "var(--pb-positive-bg, #f0fdf4)" : "var(--pb-surface, #ffffff)",
+              color: viaPush ? "var(--pb-positive, #15803d)" : "var(--pb-muted, #64748b)",
               padding: "3px 8px",
               borderRadius: "6px",
               fontSize: "0.8rem",
@@ -283,9 +283,9 @@ export function WatchlistProtectionWidget({ onUpdated }: { onUpdated?: () => voi
             type="button"
             onClick={() => setViaTelegram(!viaTelegram)}
             style={{
-              border: "1px solid #e2e8f0",
-              background: viaTelegram ? "#f0fdf4" : "#ffffff",
-              color: viaTelegram ? "#15803d" : "#64748b",
+              border: "1px solid var(--pb-line, #e2e8f0)",
+              background: viaTelegram ? "var(--pb-positive-bg, #f0fdf4)" : "var(--pb-surface, #ffffff)",
+              color: viaTelegram ? "var(--pb-positive, #15803d)" : "var(--pb-muted, #64748b)",
               padding: "3px 8px",
               borderRadius: "6px",
               fontSize: "0.8rem",
@@ -434,9 +434,9 @@ export function HoldingsProtectionWidget({ onUpdated }: { onUpdated?: () => void
   return (
     <div
       style={{
-        background: "#ffffff",
+        background: "var(--pb-surface, #ffffff)",
         borderRadius: "18px",
-        border: isProtected ? "1.5px solid #bbf7d0" : "1.5px solid #e2e8f0",
+        border: isProtected ? "1.5px solid var(--pb-edge, #bbf7d0)" : "1.5px solid var(--pb-line, #e2e8f0)",
         padding: "18px 22px",
         boxShadow: "0 4px 16px -2px rgba(0, 0, 0, 0.04)",
         fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, sans-serif",
@@ -450,8 +450,8 @@ export function HoldingsProtectionWidget({ onUpdated }: { onUpdated?: () => void
                 width: "36px",
                 height: "36px",
                 borderRadius: "10px",
-                background: "#dcfce7",
-                color: "#15803d",
+                background: "var(--pb-positive-bg, #dcfce7)",
+                color: "var(--pb-positive, #15803d)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -460,10 +460,10 @@ export function HoldingsProtectionWidget({ onUpdated }: { onUpdated?: () => void
               <Briefcase size={18} />
             </div>
             <div>
-              <h4 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 800, color: "#0f172a" }}>
+              <h4 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 800, color: "var(--pb-ink, #0f172a)" }}>
                 You hold {holdingsCount} {holdingsCount === 1 ? "stock" : "stocks"}
               </h4>
-              <span style={{ fontSize: "0.82rem", color: "#64748b" }}>
+              <span style={{ fontSize: "0.82rem", color: "var(--pb-muted, #64748b)" }}>
                 Protect your open positions with automated safety triggers
               </span>
             </div>
@@ -477,7 +477,7 @@ export function HoldingsProtectionWidget({ onUpdated }: { onUpdated?: () => void
                 alignItems: "center",
                 gap: "8px",
                 fontSize: "0.88rem",
-                color: "#334155",
+                color: "var(--pb-body, #334155)",
                 cursor: "pointer",
                 fontWeight: 600,
               }}
@@ -497,7 +497,7 @@ export function HoldingsProtectionWidget({ onUpdated }: { onUpdated?: () => void
                 alignItems: "center",
                 gap: "8px",
                 fontSize: "0.88rem",
-                color: "#334155",
+                color: "var(--pb-body, #334155)",
                 cursor: "pointer",
                 fontWeight: 600,
               }}
@@ -517,7 +517,7 @@ export function HoldingsProtectionWidget({ onUpdated }: { onUpdated?: () => void
                 alignItems: "center",
                 gap: "8px",
                 fontSize: "0.88rem",
-                color: "#64748b",
+                color: "var(--pb-muted, #64748b)",
                 cursor: "pointer",
               }}
             >
@@ -532,13 +532,13 @@ export function HoldingsProtectionWidget({ onUpdated }: { onUpdated?: () => void
           </div>
 
           {holdingsCount === 0 && !isProtected && (
-            <div style={{ marginTop: "10px", fontSize: "0.8rem", color: "#64748b" }}>
+            <div style={{ marginTop: "10px", fontSize: "0.8rem", color: "var(--pb-muted, #64748b)" }}>
               💡 No open holdings found. Buy delivery stocks first or choose a ready-made basket.
             </div>
           )}
 
           {errorMessage && (
-            <div style={{ marginTop: "10px", fontSize: "0.82rem", color: "#dc2626", fontWeight: 600 }}>
+            <div style={{ marginTop: "10px", fontSize: "0.82rem", color: "var(--pb-negative, #dc2626)", fontWeight: 600 }}>
               {errorMessage}
             </div>
           )}
@@ -558,7 +558,7 @@ export function HoldingsProtectionWidget({ onUpdated }: { onUpdated?: () => void
             fontWeight: 800,
             cursor: !isProtected && holdingsCount === 0 ? "not-allowed" : "pointer",
             background: isProtected ? "#16a34a" : (!isProtected && holdingsCount === 0 ? "#e2e8f0" : "#0f172a"),
-            color: !isProtected && holdingsCount === 0 ? "#94a3b8" : "#ffffff",
+            color: !isProtected && holdingsCount === 0 ? "var(--pb-muted, #94a3b8)" : "#ffffff",
             display: "flex",
             alignItems: "center",
             gap: "8px",

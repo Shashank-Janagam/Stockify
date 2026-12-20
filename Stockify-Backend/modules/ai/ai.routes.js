@@ -1,4 +1,5 @@
 import express from 'express';
+import { registerChatSharing } from './chatSharing.js';
 import requireAuth from '../../Middleware/requireAuth.js';
 
 const router = express.Router();
@@ -87,7 +88,7 @@ router.post('/aegis/chat', requireAuth, async (req, res) => {
     res.end();
 
     // Auto-save the complete conversation to MongoDB on the backend (skip for temporary/ephemeral chats)
-    if (thread_id && req.user?.uid && !temporary) {
+    if (thread_id && req.user?.uid && !temporary && !req.body.clientSavesHistory) {
        try {
           const { getDb } = await import('../../db/mongo.js');
           const db = getDb();
@@ -101,20 +102,18 @@ router.post('/aegis/chat', requireAuth, async (req, res) => {
              time: new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) 
           }];
           
-          // Ensure we don't overwrite the title if it already exists
           const existing = await db.collection('aegis_conversations').findOne({ uid: req.user.uid, id: thread_id });
-          const title = existing?.title || "New chat";
+          if (existing?.locked) return;
 
           await db.collection('aegis_conversations').updateOne(
-              { uid: req.user.uid, id: thread_id },
-              { $set: { 
+              { uid: req.user.uid, id: thread_id, locked: { $ne: true } },
+              { $setOnInsert: { title: "New chat" }, $set: {
                   uid: req.user.uid, 
                   id: thread_id, 
                   messages: finalMessages, 
-                  updatedAt: new Date().toISOString(),
-                  title: title
+                  updatedAt: new Date().toISOString()
               } },
-              { upsert: true }
+              { upsert: !existing }
           );
        } catch (dbErr) {
           console.error("Failed to auto-save to MongoDB", dbErr);
@@ -139,100 +138,84 @@ import { getDb } from '../../db/mongo.js';
    AEGIS CONVERSATIONS  (MongoDB Persistent Store)
 ───────────────────────────────────────────── */
 
-/* GET /api/ai/aegis/conversations */
+import { generateTitle, isPreview, topicTitle } from "./chatTitle.js";
+
+const metadata = { id: 1, title: 1, updatedAt: 1, pinned: 1, archived: 1, locked: 1, project: 1, _id: 0 };
+
+registerChatSharing(router, requireAuth, () => getDb().collection('aegis_conversations'));
+
 router.get('/aegis/conversations', requireAuth, async (req, res) => {
   try {
-    const db = getDb();
-    const convs = await db.collection('aegis_conversations')
+    const chats = await getDb().collection("aegis_conversations")
       .find({ uid: req.user.uid })
-      .project({ id: 1, title: 1, updatedAt: 1, _id: 0 })
-      .sort({ updatedAt: -1 })
-      .limit(50)
-      .toArray();
-    res.json(convs);
+      .project({ ...metadata, titleSource: 1, shareToken: 1, messages: { $slice: 1 } })
+      .sort({ updatedAt: -1 }).toArray();
+    res.json(chats.map(({ messages, titleSource, shareToken, ...chat }) => {
+      const question = messages?.[0]?.content || "";
+      if (!titleSource && isPreview(chat.title, question)) chat.title = topicTitle(question);
+      return { ...chat, shared: !!shareToken };
+    }));
   } catch (err) {
     console.error("Fetch conversations error:", err);
-    res.status(500).json({ error: 'Failed to fetch conversations' });
+    res.status(500).json({ error: "Failed to fetch conversations" });
   }
 });
 
-/* POST /api/ai/aegis/conversations — upsert */
 router.post('/aegis/conversations', requireAuth, async (req, res) => {
   try {
-    const { uid } = req.user;
-    let { id, title, messages, isNew } = req.body;
-    if (!id || !title) return res.status(400).json({ error: 'id and title are required' });
-
-    const db = getDb();
-    
-    // Check if conversation already exists in DB
-    const existing = await db.collection('aegis_conversations').findOne({ uid, id });
-    const isActuallyNew = !existing;
-    
-    let generatedTitle = null;
-    if (isActuallyNew && messages && messages.length > 0) {
-      try {
-        const firstUserMsg = messages.find(m => m.role === 'user' || m.role === 'user')?.content;
-        if (firstUserMsg) {
-          const apiKey = process.env.LLM_API_KEY || process.env.GROK_API_KEY;
-          const baseUrl = process.env.LLM_BASE_URL || process.env.GROK_BASE_URL || "https://api.x.ai/v1";
-          let modelName = process.env.LLM_MODEL || process.env.GROK_MODEL || "openai/gpt-oss-120b";
-          
-          // Auto-fix for Groq: if using Groq, 'openai/gpt-oss-120b' will fail. Use llama3-8b-8192 for fast title generation.
-          if (baseUrl.includes('groq.com')) {
-              modelName = "llama3-8b-8192";
-          }
-          
-          if (apiKey) {
-            const prompt = `Generate a very short, concise 3-5 word title for a financial chat starting with this query:\n\n"${firstUserMsg}"\n\nTitle (no quotes):`;
-            const response = await fetch(`${baseUrl}/chat/completions`, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${apiKey}`
-                },
-                body: JSON.stringify({
-                    model: modelName,
-                    messages: [{ role: "user", content: prompt }],
-                    temperature: 0.3,
-                    max_tokens: 15
-                })
-            });
-            if (response.ok) {
-              const data = await response.json();
-              const result = data.choices[0].message.content.trim().replace(/^["']|["']$/g, '');
-              if (result) {
-                generatedTitle = result;
-                title = generatedTitle;
-              }
-            }
-          }
-        }
-      } catch (e) {
-        console.error("Title generation error:", e);
-      }
-    } else if (existing && existing.title) {
-        // If frontend sends the sliced query due to stale React state, always preserve the existing title in the DB.
-        title = existing.title;
+    const { id, messages } = req.body;
+    if (typeof id !== "string" || !id || !Array.isArray(messages)) return res.sendStatus(400);
+    const chats = getDb().collection("aegis_conversations");
+    const owner = { uid: req.user.uid, id };
+    const question = messages.find(m => m.role === "user")?.content;
+    if (typeof question !== "string") return res.sendStatus(400);
+    const existing = await chats.findOne(owner, { projection: { title: 1, titleSource: 1, locked: 1 } });
+    if (existing?.locked) return res.sendStatus(423);
+    await chats.updateOne({ ...owner, locked: { $ne: true } }, {
+      $set: { messages, updatedAt: new Date().toISOString() },
+      $setOnInsert: { title: topicTitle(question) },
+    }, { upsert: !existing });
+    if (!existing?.titleSource && isPreview(existing?.title, question)) {
+      const title = await generateTitle(question);
+      // A delayed title must never overwrite a manual rename or recreate a deleted chat.
+      const saved = await chats.updateOne({ ...owner, titleSource: { $exists: false }, locked: { $ne: true } },
+        { $set: { title, titleSource: "generated" } });
+      if (saved.modifiedCount) return res.json({ ok: true, generatedTitle: title });
     }
-
-    const entry = { 
-      uid, 
-      id, 
-      title, 
-      messages: messages || [], 
-      updatedAt: new Date().toISOString() 
-    };
-    
-    await db.collection('aegis_conversations').updateOne(
-      { uid, id },
-      { $set: entry },
-      { upsert: true }
-    );
-    res.json({ ok: true, generatedTitle });
+    res.json({ ok: true });
   } catch (err) {
     console.error("Save conversation error:", err);
-    res.status(500).json({ error: 'Failed to save conversation' });
+    res.status(500).json({ error: "Failed to save conversation" });
+  }
+});
+
+router.patch('/aegis/conversations/:id', requireAuth, async (req, res) => {
+  try {
+    const { title, project, pinned, locked, archived } = req.body;
+    const changes = {};
+    if (title !== undefined) {
+      if (typeof title !== "string" || !title.trim() || title.trim().length > 100) return res.sendStatus(400);
+      changes.title = title.trim();
+      changes.titleSource = "manual";
+    }
+    if (project !== undefined) {
+      if (typeof project !== "string" || project.trim().length > 60) return res.sendStatus(400);
+      changes.project = project.trim();
+    }
+    for (const [name, value] of Object.entries({ pinned, locked, archived })) {
+      if (value === undefined) continue;
+      if (typeof value !== "boolean") return res.sendStatus(400);
+      changes[name] = value;
+    }
+    if (!Object.keys(changes).length) return res.sendStatus(400);
+    const filter = { uid: req.user.uid, id: req.params.id };
+    if (changes.title) filter.locked = { $ne: true };
+    const result = await getDb().collection("aegis_conversations").updateOne(filter, { $set: changes });
+    if (!result.matchedCount) return res.status(409).json({ error: "Chat unavailable or locked" });
+    res.json({ ok: true });
+  } catch (err) {
+    console.error("Update conversation error:", err);
+    res.sendStatus(500);
   }
 });
 
@@ -242,7 +225,7 @@ router.get('/aegis/conversations/:id', requireAuth, async (req, res) => {
     const db = getDb();
     const conv = await db.collection('aegis_conversations').findOne(
       { uid: req.user.uid, id: req.params.id }, 
-      { projection: { _id: 0 } }
+      { projection: { ...metadata, messages: 1 } }
     );
     if (!conv) return res.status(404).json({ error: 'Not found' });
     res.json(conv);
@@ -256,7 +239,8 @@ router.get('/aegis/conversations/:id', requireAuth, async (req, res) => {
 router.delete('/aegis/conversations/:id', requireAuth, async (req, res) => {
   try {
     const db = getDb();
-    await db.collection('aegis_conversations').deleteOne({ uid: req.user.uid, id: req.params.id });
+    const result = await db.collection('aegis_conversations').deleteOne({ uid: req.user.uid, id: req.params.id, locked: { $ne: true } });
+    if (!result.deletedCount) return res.status(409).json({ error: "Chat unavailable or locked" });
     res.json({ ok: true });
   } catch (err) {
     console.error("Delete conversation error:", err);

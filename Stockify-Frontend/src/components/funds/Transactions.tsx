@@ -50,7 +50,7 @@ export default function Transactions({ transactions }: Props) {
               </div>
               
               {txn.pnl !== undefined && txn.pnl !== null && (
-                 <div style={{ fontSize: '12px', marginTop: '4px', fontWeight: 500, color: txn.pnl >= 0 ? '#2db783' : '#cf2a2a' }}>
+                 <div style={{ fontSize: '12px', marginTop: '4px', fontWeight: 500, color: txn.pnl >= 0 ? '#2db783' : 'var(--pb-negative, #cf2a2a)' }}>
                    PnL: {txn.pnl >= 0 ? "+" : ""}₹{Math.abs(txn.pnl).toFixed(2)}
                  </div>
               )}

@@ -2,6 +2,26 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      if (location.pathname.startsWith("/aegis/shared/")) {
+        const referrer = document.createElement("meta");
+        referrer.name = "referrer";
+        referrer.content = "no-referrer";
+        document.head.append(referrer);
+        const robots = document.createElement("meta");
+        robots.name = "robots";
+        robots.content = "noindex,nofollow";
+        document.head.append(robots);
+      }
+      try {
+        const theme = localStorage.getItem("paperbull-theme") || localStorage.getItem("aegis-theme");
+        if (theme === "dark" || theme === "light") {
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.style.colorScheme = theme;
+        }
+      } catch { /* Storage is optional. */ }
+    </script>
+    <style>html[data-theme="dark"] { background: #070809; }</style>
     <link rel="icon" type="image/png" href="https://mystockifyassets.blob.core.windows.net/assets/logos/pbbg.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PaperBull</title>

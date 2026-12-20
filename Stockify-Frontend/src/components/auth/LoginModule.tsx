@@ -1,7 +1,9 @@
 import { useEffect, useState, useRef, useCallback, useContext } from "react";
 import "../../Styles/LoginModule.css"
 const google = "https://mystockifyassets.blob.core.windows.net/assets/google.png";
-import { loginWithEmail, loginWithGoogle, loginWithGoogleCredential, getSignInMethods } from "../../auth/login";
+import { loginWithEmail, loginWithGoogle, loginWithGoogleCredential, loginWithCustomToken, getSignInMethods } from "../../auth/login";
+import { startAuthentication, browserSupportsWebAuthn } from "@simplewebauthn/browser";
+import { Fingerprint } from "lucide-react";
 // import { useNavigate } from "react-router-dom";
 import { sendPasswordResetEmail } from "firebase/auth";
 import { auth } from "../../firebase"; // adjust path if needed
@@ -199,6 +201,52 @@ function LoginModal({ onClose }: LoginModalProps) {
     }
   }
 
+  const handlePasskeyLogin = async () => {
+    try {
+      setIsloading(true);
+      setError(null);
+
+      const optionsRes = await fetch(`${HOST}/api/passkeys/login/options`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ email: email.trim() || undefined }),
+      });
+      if (!optionsRes.ok) {
+        const errData = await optionsRes.json().catch(() => ({}));
+        throw new Error(errData.error || "Failed to start passkey login");
+      }
+      const { options, challengeId } = await optionsRes.json();
+
+      const assertion = await startAuthentication({ optionsJSON: options });
+
+      const verifyRes = await fetch(`${HOST}/api/passkeys/login/verify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ challengeId, response: assertion }),
+      });
+      if (!verifyRes.ok) {
+        const errData = await verifyRes.json().catch(() => ({}));
+        throw new Error(errData.error || "Passkey verification failed");
+      }
+      const verifyData = await verifyRes.json();
+
+      const userCred = await loginWithCustomToken(verifyData.customToken);
+      const idToken = await userCred.user.getIdToken();
+      await completeGoogleLogin(idToken);
+    } catch (err: any) {
+      if (err?.name === "NotAllowedError") {
+        setError("Fingerprint / passkey prompt was cancelled.");
+      } else {
+        console.error("Passkey login error:", err);
+        setError(err?.message || "Passkey login failed. Please try again.");
+      }
+    } finally {
+      setIsloading(false);
+    }
+  };
+
   // Initialize Google Identity Services personalized button ("Sign in as <Name>")
   useEffect(() => {
     if (withEmail || !GOOGLE_CLIENT_ID) return;
@@ -305,8 +353,8 @@ function LoginModal({ onClose }: LoginModalProps) {
             <div className="title" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                 Welcome to
               <div style={{ display: "flex", alignItems: "center" }}>
-                <span className="logo-text" style={{ color: "#051b3dff", fontWeight: "bold" }}>PAPER</span>
-                <span className="logo-text" style={{ color: "#0ea659", fontWeight: "bold" }}>BULL</span>
+                <span className="logo-text" style={{ color: "var(--pb-ink, #051b3d)", fontWeight: "bold" }}>PAPER</span>
+                <span className="logo-text" style={{ color: "var(--pb-positive, #0ea659)", fontWeight: "bold" }}>BULL</span>
               </div>
             </div>
           
@@ -329,6 +377,19 @@ function LoginModal({ onClose }: LoginModalProps) {
                   className="google-icon"
                 />
                 Continue with Google
+              </button>
+            )}
+
+            {browserSupportsWebAuthn() && (
+              <button
+                type="button"
+                className="passkey-btn"
+                onClick={handlePasskeyLogin}
+                disabled={isLoading}
+                aria-label="Sign in with Passkey"
+                data-tooltip="Sign in with Passkey"
+              >
+                <Fingerprint size={38} strokeWidth={1.7} />
               </button>
             )}
 
@@ -372,8 +433,8 @@ function LoginModal({ onClose }: LoginModalProps) {
 
           <p className="terms">
             By proceeding, I agree to{" "}
-            <Link to="/terms" onClick={handleClose}>T&C</Link>,{" "}
-            <Link to="/privacy-policy" onClick={handleClose}>Privacy Policy</Link>
+            <Link to="/legal#terms" onClick={handleClose}>T&C</Link>,{" "}
+            <Link to="/legal#privacy" onClick={handleClose}>Privacy Policy</Link>
           </p>
           {error && <div className="error-popup">⚠️ {error}</div>}
         </div>
@@ -459,8 +520,8 @@ function LoginModal({ onClose }: LoginModalProps) {
 
     <p className="terms">
       By proceeding, I agree to{" "}
-      <Link to="/terms" onClick={handleClose}>T&C</Link>,{" "}
-      <Link to="/privacy-policy" onClick={handleClose}>Privacy Policy</Link>
+      <Link to="/legal#terms" onClick={handleClose}>T&C</Link>,{" "}
+      <Link to="/legal#privacy" onClick={handleClose}>Privacy Policy</Link>
     </p>
     {error && <div className="error-popup">⚠️ {error}</div>}
   </div>

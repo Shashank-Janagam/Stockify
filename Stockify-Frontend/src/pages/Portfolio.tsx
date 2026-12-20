@@ -2,7 +2,8 @@
 import { useState, useEffect, useContext, useCallback, useRef } from "react";
 import "../Styles/Portfolio.css";
 import { AuthContext } from "../auth/AuthProvider";
-import { PortfolioThemeProvider, usePortfolioTheme } from "../context/PortfolioThemeContext";
+import { darkMarketColors } from "../components/charts/chartPalette";
+import { useTheme } from "../context/ThemeContext";
 import { Line } from "react-chartjs-2";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -50,6 +51,7 @@ type Holding = {
   pnl: number; pnlPercent: number;
 };
 type AiEval = {
+  windows?: Record<string, { count: number; rate: number | null }>;
   bullScore: number; winRate: number; sharpeRatio: number;
   dynamicCap: number; totalTrades: number; totalClosed: number;
   maxDrawdown?: number; avgHoldTime?: string;
@@ -73,20 +75,23 @@ const LIVE_POLL_MS = 60_000; // 60 s
 const fmt = (n: number) =>
   `₹${n.toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
 
-function fmtTime(iso: string) {
-  try {
-    return new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-  } catch { return "—"; }
+async function portfolioJson(path: string) {
+  const response = await fetch(HOST + "/api/" + path, {
+    credentials: "include", signal: AbortSignal.timeout(20000),
+  });
+  if (!response.ok) throw new Error("Request failed: " + response.status);
+  return response.json();
 }
 
 /* ═══════════════════════════════════════════════════════════════
    PORTFOLIO PAGE — 8-Layer Command Center
 ═══════════════════════════════════════════════════════════════ */
-const PortfolioInner = () => {
+const Portfolio = () => {
   const { user } = useContext(AuthContext);
-  const { theme, toggle } = usePortfolioTheme();
+  const { theme } = useTheme();
 
   /* ── State ── */
+  const [failed, setFailed] = useState<string[]>([]);
   const [summary,   setSummary]   = useState<Summary | null>(null);
   const [liveStats, setLiveStats] = useState<LiveStats | null>(null);
   const [holdings,  setHoldings]  = useState<Holding[]>([]);
@@ -118,41 +123,44 @@ const PortfolioInner = () => {
   const fetchLiveStats = useCallback(async () => {
     if (!user) return;
     try {
-      const r = await fetch(`${HOST}/api/portfolio/live-stats`, { credentials: "include" });
-      if (r.ok) setLiveStats(await r.json());
-    } catch {}
+      const data = await portfolioJson("portfolio/live-stats");
+      if (![data.currentValue, data.unrealisedPnL, data.unrealisedPc, data.realizedPnL, data.dayChange].every(Number.isFinite)) {
+        throw new Error("Invalid portfolio values");
+      }
+      setLiveStats(data);
+      return true;
+    } catch {
+      setLiveStats(null);
+      return false;
+    }
   }, [user]);
 
-  /* ── Cached data fetch (summary + ai-eval + orders + forecasts) ── */
   const fetchCached = useCallback(async (fresh = false) => {
-    if (!user) return;
-    try {
-      const suffix = fresh ? "?fresh=1" : "";
-      const [resSum, resAi, resOrders, resForecasts] = await Promise.allSettled([
-        fetch(`${HOST}/api/portfolio/summary${suffix}`,  { credentials: "include" }),
-        fetch(`${HOST}/api/portfolio/ai-eval${suffix}`,  { credentials: "include" }),
-        fetch(`${HOST}/api/holdings/orders?page=1&limit=50`, { credentials: "include" }),
-        fetch(`${HOST}/api/portfolio/forecasts${suffix}`, { credentials: "include" }),
-      ]);
-
-      if (resSum.status === "fulfilled" && resSum.value.ok) {
-        const d = await resSum.value.json();
-        if (d.summary)   setSummary(d.summary);
-        if (d.holdings)  setHoldings(d.holdings);
-        if (d.chartData) setChartData(d.chartData);
-      }
-      if (resAi.status === "fulfilled" && resAi.value.ok) {
-        setAiEval(await resAi.value.json());
-      }
-      if (resOrders.status === "fulfilled" && resOrders.value.ok) {
-        setOrders(await resOrders.value.json());
-      }
-      if (resForecasts.status === "fulfilled" && resForecasts.value.ok) {
-        setForecasts(await resForecasts.value.json());
-      }
-    } catch (e) {
-      console.error("Portfolio cached fetch:", e);
+    if (!user) return false;
+    const suffix = fresh ? "?fresh=1" : "";
+    const sections = ["Summary", "Performance", "Orders", "Forecasts"];
+    const results = await Promise.allSettled([
+      portfolioJson("portfolio/summary" + suffix).then(d => {
+        if (!d.summary || !Array.isArray(d.holdings) || !Array.isArray(d.chartData)) throw new Error("Invalid summary");
+        setSummary(d.summary);
+        setHoldings(d.holdings);
+        setChartData(d.chartData);
+      }),
+      portfolioJson("portfolio/ai-eval" + suffix).then(setAiEval),
+      portfolioJson("holdings/orders?page=1&limit=50").then(setOrders),
+      portfolioJson("portfolio/forecasts" + suffix).then(setForecasts),
+    ]);
+    const errors = sections.filter((_, i) => results[i].status === "rejected");
+    setFailed(errors);
+    if (errors.includes("Summary")) {
+      setSummary(null);
+      setHoldings([]);
+      setChartData([]);
     }
+    if (errors.includes("Orders")) setOrders([]);
+    if (errors.includes("Performance")) setAiEval(null);
+    if (errors.includes("Forecasts")) setForecasts([]);
+    return !errors.length;
   }, [user]);
 
   /* ── Initial load ── */
@@ -175,13 +183,18 @@ const PortfolioInner = () => {
   const handleRecompute = useCallback(async () => {
     if (recomputing) return;
     setRecomputing(true);
-    setRecomputeMsg("Busting Redis cache…");
+    setRecomputeMsg("Refreshing analytics…");
     try {
-      await fetch(`${HOST}/api/portfolio/invalidate-cache`, {
+      const invalidated = await fetch(`${HOST}/api/portfolio/invalidate-cache`, {
         method: "POST", credentials: "include",
       });
       setRecomputeMsg("Fetching fresh data…");
-      await Promise.all([fetchCached(true), fetchLiveStats()]);
+      if (!invalidated.ok) throw new Error("Cache refresh failed");
+      const results = await Promise.all([fetchCached(true), fetchLiveStats()]);
+      if (!results.every(Boolean)) {
+        setRecomputeMsg("Refresh incomplete");
+        return;
+      }
       const now = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
       setLastRecomputed(now);
       setRecomputeMsg(`Recomputed at ${now}`);
@@ -193,12 +206,11 @@ const PortfolioInner = () => {
     }
   }, [recomputing, fetchCached, fetchLiveStats]);
 
-  /* ── Derive hero numbers — live stats take priority over cached summary ── */
-  const currVal      = liveStats?.currentValue     ?? summary?.currentValue     ?? 0;
-  const unrealisedPL = liveStats?.unrealisedPnL    ?? (currVal - (summary?.currentInvested ?? 0));
-  const unrealisedPc = liveStats?.unrealisedPc     ?? summary?.currentReturnsPercent ?? 0;
-  const realisedPL   = liveStats?.realizedPnL      ?? summary?.realizedPnL      ?? 0;
-  const dayChange    = liveStats?.dayChange        ?? 0;
+  const currVal = liveStats?.currentValue;
+  const unrealisedPL = liveStats?.unrealisedPnL;
+  const unrealisedPc = liveStats?.unrealisedPc;
+  const realisedPL = liveStats?.realizedPnL;
+  const dayChange = liveStats?.dayChange;
   const liveUpdatedAt= liveStats?.updatedAt        ?? null;
 
   /* ── Chart ── */
@@ -216,14 +228,16 @@ const PortfolioInner = () => {
       const dt = new Date(item.date);
       return !isNaN(dt.getTime()) && dt >= cutoff;
     });
-    return f.length > 0 ? f : chartData.slice(-1).filter(i => !isNaN(new Date(i.date).getTime()));
+    return f;
   };
 
   const filteredPD = getFilteredData();
-  const firstVal   = filteredPD[0]?.value ?? 0;
+  const firstVal = chartData[chartData.length - filteredPD.length - 1]?.value ?? 0;
   const lastVal    = filteredPD[filteredPD.length - 1]?.value ?? 0;
   const chartUp    = lastVal >= firstVal;
-  const chartColor = chartUp ? "#10d48e" : "#f04444";
+  const chartColor = theme === "dark"
+    ? (chartUp ? darkMarketColors.gain : darkMarketColors.loss)
+    : (chartUp ? "#10d48e" : "#f04444");
 
   const performanceData = {
     labels: filteredPD.map(d =>
@@ -267,8 +281,8 @@ const PortfolioInner = () => {
 
   /* ── Tab counts ── */
   const tabCounts: Record<Tab, number | undefined> = {
-    overview:  undefined, holdings: holdings.length,
-    positions: undefined, orders:   orders.length,
+    overview: undefined, holdings: summary ? holdings.length : undefined,
+    positions: undefined, orders: failed.includes("Orders") ? undefined : orders.length,
   };
 
   /* ── Layer section renderer ── */
@@ -282,11 +296,13 @@ const PortfolioInner = () => {
           <h2 className="pc-layer-title">{title}</h2>
           <p className="pc-layer-sub">{sub}</p>
         </div>
-        <div style={{ marginLeft: "auto" }}>
-          <span className="pc-live-dot" />
-        </div>
+
       </div>
-      <div className="pc-layer-body">{children}</div>
+      <div className="pc-layer-body">
+        {((["2", "4", "7"].includes(num) && failed.includes("Performance")) ||
+          (["3", "4", "5", "6", "8"].includes(num) && failed.includes("Summary")) ||
+          (num === "6" && failed.includes("Orders"))) ? "Data unavailable" : children}
+      </div>
     </div>
   );
 
@@ -298,7 +314,7 @@ const PortfolioInner = () => {
         <div style={{ textAlign: "center", display: "flex", flexDirection: "column", gap: 16, alignItems: "center" }}>
           <div style={{
             width: 56, height: 56, border: "3px solid rgba(99,102,241,0.3)",
-            borderTopColor: "#6366f1", borderRadius: "50%",
+            borderTopColor: "var(--pb-positive, #6366f1)", borderRadius: "50%",
             animation: "spin 0.8s linear infinite",
           }} />
           <div style={{ fontSize: 16, fontWeight: 600, color: "var(--pc-text-2)" }}>
@@ -321,7 +337,7 @@ const PortfolioInner = () => {
           <div className="pc-hero-title-block">
             <div className="pc-hero-label">AI Portfolio Engine</div>
             <h1 className="pc-hero-name">Portfolio Command Center</h1>
-            <p className="pc-hero-sub">8-layer AI intelligence · Live P&L · Groq-powered insights</p>
+            <p className="pc-hero-sub">Portfolio performance, positions and trade history</p>
           </div>
 
           <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
@@ -352,77 +368,36 @@ const PortfolioInner = () => {
               )}
             </div>
 
-            {/* Theme toggle */}
-            <button
-              className="pc-theme-toggle"
-              onClick={toggle}
-              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-            >
-              {theme === 'dark' ? '☀️' : '🌙'}
-              {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
-            </button>
-
             <Link to="/user/balance" style={{
               padding: "9px 18px", borderRadius: 9,
-              background: "rgba(99,102,241,0.12)", border: "1px solid rgba(99,102,241,0.25)",
+              background: "var(--pb-positive-bg, rgba(99,102,241,0.12))", border: "1px solid var(--pb-line, rgba(99,102,241,0.25))",
               color: "var(--pc-blue-bright)", fontSize: 13, fontWeight: 600,
               textDecoration: "none", transition: "all 0.15s",
             }}>Funds & Wallet</Link>
           </div>
         </div>
 
-        {/* ── Live indicator bar ── */}
-        <div style={{
-          display: "flex", alignItems: "center", gap: 12,
-          marginBottom: 16, padding: "7px 14px", borderRadius: 8,
-          background: "rgba(16,212,142,0.06)", border: "1px solid rgba(16,212,142,0.12)",
-          width: "fit-content",
-        }}>
-          <span className="pc-live-dot" />
-          <span style={{ fontSize: 11, fontWeight: 600, color: "var(--pc-green)" }}>LIVE</span>
-          <span style={{ fontSize: 11, color: "var(--pc-text-2)" }}>
-            Layer 1 hero numbers update every 60 s from market prices
-            {liveUpdatedAt && ` · last updated ${fmtTime(liveUpdatedAt)}`}
-          </span>
-          <span style={{ fontSize: 10, color: "var(--pc-text-3)", marginLeft: 4 }}>
-            · Layers 2–8 cached 1 hr (use Recompute to refresh)
-          </span>
+        <div role="status" style={{ color: "var(--pc-text-2)", fontSize: 13, marginBottom: 16 }}>
+          {!liveStats ? "Portfolio prices unavailable. Retrying every minute."
+            : liveUpdatedAt ? "Oldest quote · " + new Date(liveUpdatedAt).toLocaleString("en-IN") + " · Checked every minute"
+            : "No open positions"}
+          <div>Analytics may be cached for up to one hour.</div>
+          {failed.length > 0 && <div style={{color: "var(--pc-red)"}}>Unavailable · {failed.join(", ")}</div>}
         </div>
 
-        {/* Stat Chips — powered by live-stats */}
         <div className="pc-hero-stats">
-          <div className={`pc-stat-chip ${unrealisedPL >= 0 ? "pc-chip-green" : "pc-chip-red"}`}>
-            <div className="pc-stat-chip-label">Portfolio Value <span className="pc-live-chip-badge">LIVE</span></div>
-            <div className="pc-stat-chip-val">{fmt(currVal)}</div>
-            <div className="pc-stat-chip-sub">
-              <span style={{ color: unrealisedPL >= 0 ? "var(--pc-green)" : "var(--pc-red)", fontWeight: 700 }}>
-                {unrealisedPL >= 0 ? "+" : ""}{unrealisedPc.toFixed(2)}%
-              </span>
-              {" "}unrealised
+          {[
+            { label: "Portfolio Value", value: currVal, sub: unrealisedPc == null ? "—" : unrealisedPc.toFixed(2) + "% unrealised" },
+            { label: "Unrealised P&L", value: unrealisedPL, sub: "vs average buy cost" },
+            { label: "Realised P&L", value: realisedPL ?? summary?.realizedPnL, sub: liveStats ? "Closed trades" : "Cached summary" },
+            { label: "Day change", value: dayChange, sub: "Open shares vs previous close" },
+          ].map(({ label, value, sub }) => (
+            <div key={label} className={"pc-stat-chip " + (value == null || label === "Portfolio Value" ? "pc-chip-blue" : value >= 0 ? "pc-chip-green" : "pc-chip-red")}>
+              <div className="pc-stat-chip-label">{label}</div>
+              <div className="pc-stat-chip-val">{value == null ? "—" : fmt(value)}</div>
+              <div className="pc-stat-chip-sub">{sub}</div>
             </div>
-          </div>
-
-          <div className={`pc-stat-chip ${unrealisedPL >= 0 ? "pc-chip-green" : "pc-chip-red"}`}>
-            <div className="pc-stat-chip-label">Unrealised P&L <span className="pc-live-chip-badge">LIVE</span></div>
-            <div className="pc-stat-chip-val">
-              {unrealisedPL >= 0 ? "+" : ""}{fmt(Math.abs(unrealisedPL))}
-            </div>
-            <div className="pc-stat-chip-sub">vs avg buy cost</div>
-          </div>
-
-          <div className="pc-stat-chip pc-chip-blue">
-            <div className="pc-stat-chip-label">Realised P&L <span className="pc-live-chip-badge">LIVE</span></div>
-            <div className="pc-stat-chip-val">{fmt(realisedPL)}</div>
-            <div className="pc-stat-chip-sub">all-time closed trades</div>
-          </div>
-
-          <div className={`pc-stat-chip ${dayChange >= 0 ? "pc-chip-green" : "pc-chip-red"}`}>
-            <div className="pc-stat-chip-label">Intraday Delta <span className="pc-live-chip-badge">LIVE</span></div>
-            <div className="pc-stat-chip-val">
-              {dayChange >= 0 ? "+" : ""}{fmt(Math.abs(dayChange))}
-            </div>
-            <div className="pc-stat-chip-sub">today's movement</div>
-          </div>
+          ))}
         </div>
 
         {/* Equity Curve */}
@@ -432,7 +407,7 @@ const PortfolioInner = () => {
               <div className="pc-chart-title">Realized Performance Curve</div>
               {filteredPD.length > 0 && (
                 <div style={{ fontSize: 12, color: chartUp ? "var(--pc-green)" : "var(--pc-red)", fontWeight: 600, marginTop: 2 }}>
-                  {chartUp ? "▲" : "▼"} {Math.abs(((lastVal - firstVal) / (firstVal || 1)) * 100).toFixed(2)}% over period
+                  {chartUp ? "▲" : "▼"} {fmt(Math.abs(lastVal - firstVal))} over period
                 </div>
               )}
             </div>
@@ -449,7 +424,7 @@ const PortfolioInner = () => {
             </div>
           ) : (
             <div style={{ height: 220, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--pc-text-2)", fontSize: 13 }}>
-              No chart data yet — make your first trade to see the equity curve
+              {failed.includes("Summary") ? "Chart unavailable" : "No realised trades in this period"}
             </div>
           )}
         </div>
@@ -489,7 +464,7 @@ const PortfolioInner = () => {
             {/* LAYER 2 — Performance Metrics */}
             <LayerCard num="2" title="Performance Metrics"
               sub="Win rate · Sharpe ratio · Max drawdown · Avg hold time">
-              <Layer2_PerformanceMetrics
+              <Layer2_PerformanceMetrics windows={aiEval?.windows}
                 winRate={aiEval?.winRate ?? 0} sharpeRatio={aiEval?.sharpeRatio ?? 0}
                 maxDrawdown={aiEval?.maxDrawdown} avgHoldTime={aiEval?.avgHoldTime}
                 totalClosed={aiEval?.totalClosed ?? 0} loading={loading}
@@ -498,7 +473,7 @@ const PortfolioInner = () => {
 
             {/* LAYER 3 — AI Forecast */}
             <LayerCard num="3" title="AI Forecast — Per Holding"
-              sub="LSTM price target + uncertainty band · Groq BUY / HOLD / EXIT signal">
+              sub="Price targets and uncertainty for open holdings">
               <Layer3_AIForecast holdings={holdings} forecasts={forecasts} loading={loading} />
             </LayerCard>
 
@@ -554,11 +529,5 @@ const PortfolioInner = () => {
     </div>
   );
 };
-
-const Portfolio = () => (
-  <PortfolioThemeProvider>
-    <PortfolioInner />
-  </PortfolioThemeProvider>
-);
 
 export default Portfolio;

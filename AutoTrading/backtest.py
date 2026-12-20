@@ -10,6 +10,14 @@ from datetime import datetime, timedelta
 
 router = APIRouter()
 
+
+def portfolio_drawdown(curves, allocation):
+    """Mark all legs at each timestamp, carrying cash until their first bar."""
+    equity = pd.concat(curves, axis=1).sort_index().ffill().fillna(allocation).sum(axis=1)
+    peak = equity.cummax().clip(lower=allocation * len(curves))
+    return round(float(((equity / peak - 1) * 100).min()), 2)
+
+
 DEFAULT_BUY_STRATEGY = {
     "operator": "AND",
     "conditions": [
@@ -315,6 +323,7 @@ async def evaluate_strategy(request: Request):
         total_final_capital = 0
         total_trades_count = 0
         stock_reports = []
+        curves = []
 
         for idx, ticker in enumerate(tickers):
             tf_map = {"1M": "1m", "5M": "5m", "15M": "15m", "1H": "1h", "1D": "1d", "1W": "1wk"}
@@ -397,6 +406,7 @@ async def evaluate_strategy(request: Request):
 
             trade_log = []
             price_history = []
+            equity_curve = {}
 
             for date, row in df.iterrows():
                 current_price = float(row['close'])
@@ -414,6 +424,7 @@ async def evaluate_strategy(request: Request):
 
                 # Track mark-to-market drawdown
                 bar_equity = capital + (shares_held * current_price)
+                equity_curve[date] = bar_equity
                 if bar_equity > peak_equity:
                     peak_equity = bar_equity
                 if peak_equity > 0:
@@ -539,6 +550,7 @@ async def evaluate_strategy(request: Request):
             stock_pnl = capital - capital_per_ticker
             stock_roi = (stock_pnl / capital_per_ticker) * 100 if capital_per_ticker > 0 else 0
 
+            curves.append(pd.Series(equity_curve))
             stock_reports.append({
                 "ticker": ticker,
                 "summary": {
@@ -555,7 +567,7 @@ async def evaluate_strategy(request: Request):
 
         total_pnl = total_final_capital - total_initial_capital
         roi = (total_pnl / total_initial_capital) * 100 if total_initial_capital > 0 else 0
-        portfolio_max_dd = round(min((sr["summary"]["max_drawdown"] for sr in stock_reports), default=0.0), 2)
+        portfolio_max_dd = portfolio_drawdown(curves, capital_per_ticker)
 
         return {
             "success": True,

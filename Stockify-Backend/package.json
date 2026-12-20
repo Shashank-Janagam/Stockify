@@ -13,6 +13,7 @@
   "license": "ISC",
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
+    "@simplewebauthn/server": "^14.2.1",
     "axios": "^1.13.2",
     "bullmq": "^6.0.0",
     "cookie-parser": "^1.4.7",

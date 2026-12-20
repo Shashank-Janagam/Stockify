@@ -678,10 +678,10 @@ export default function OrderPanel({
                       : "rgba(239, 68, 68, 0.12)",
                 color:
                   orderFeedback.type === "success"
-                    ? "#059669"
+                    ? "var(--pb-positive, #059669)"
                     : orderFeedback.type === "pending"
-                      ? "#d97706"
-                      : "#dc2626",
+                      ? "var(--pb-amber, #d97706)"
+                      : "var(--pb-negative, #dc2626)",
               }}
             >
               {orderFeedback.text}

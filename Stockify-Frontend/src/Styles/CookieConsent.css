@@ -1,4 +1,9 @@
 /* CookieConsent.css */
+.cookie-modal .cookie-policy-link {
+  color: var(--pb-positive, #147648);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 
 /* Overlay to block all operations - Matches modal-overlay in LoginModule.css */
 .cookie-overlay {
@@ -19,7 +24,7 @@
 
 /* The Modal Container - Light Theme to match App */
 .cookie-modal {
-  background: #ffffff;
+  background: var(--pb-surface, #ffffff);
   border-radius: 16px; /* 1rem, consistent with cards */
   padding: 2.5rem;
   max-width: 480px;
@@ -55,7 +60,7 @@
 .cookie-modal h2 {
   font-family: 'Inter', system-ui, sans-serif;
   font-size: 1.5rem;
-  color: #111827; /* Dark text */
+  color: var(--pb-ink, #111827); /* Dark text */
   margin-bottom: 0.75rem;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -66,7 +71,7 @@
   font-family: 'Inter', system-ui, sans-serif;
   font-size: 0.95rem;
   line-height: 1.5;
-  color: #6b7280; /* Muted gray text */
+  color: var(--pb-muted, #6b7280); /* Muted gray text */
   margin-bottom: 2rem;
 }
 

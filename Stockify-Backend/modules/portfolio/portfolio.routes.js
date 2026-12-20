@@ -11,7 +11,22 @@ import { getYahooIndiaHistory } from "../stocks/yahooIndiaHistory.service.js";
 import { getYahooIndiaQuote } from "../stocks/yahooIndiaQuote.service.js";
 import { upstoxFeedService } from "../websocket/upstoxFeed.service.js";
 
+import { resolveQuotes } from "./quotes.js";
+
 const router = express.Router();
+
+async function portfolioQuotes(symbols) {
+  const tick = symbol => upstoxFeedService.getTick(symbol);
+  const snapshot = resolveQuotes(symbols, [], tick);
+  if (snapshot.quotes) return snapshot;
+  try {
+    const results = await yahooFinance.quote(symbols.map(s => /\.(NS|BO)$/i.test(s) ? s : s + ".NS"));
+    return resolveQuotes(symbols, [results].flat(), tick);
+  } catch (error) {
+    console.warn("Portfolio quotes unavailable:", error.message);
+    return {};
+  }
+}
 
 /* ─── Redis helpers ─── */
 const CACHE_TTL = 60 * 60; // 1 hour
@@ -70,23 +85,15 @@ router.get("/live-stats", requireAuth, async (req, res) => {
       posMap[p.symbol].entryValue += Number(p.remaining_quantity) * Number(p.entry_price);
     });
 
-    let quoteMap = {};
-    if (symbols.length > 0) {
-      try {
-        const quotes = await yahooFinance.quote(symbols.map(s => s.endsWith(".NS") ? s : `${s}.NS`));
-        if (Array.isArray(quotes)) quotes.forEach(q => { if (q?.symbol) quoteMap[q.symbol] = q; });
-        else if (quotes?.symbol) quoteMap[quotes.symbol] = quotes;
-      } catch (e) { console.error("Live-stats Yahoo error:", e.message); }
-    }
+    const { quotes, asOf } = await portfolioQuotes(symbols);
+    if (!quotes) return res.status(503).json({ error: "Portfolio quotes unavailable" });
 
     let currentValue = 0, currentInvested = 0, dayChange = 0;
     symbols.forEach(sym => {
       const pos = posMap[sym];
       if (!pos || pos.qty <= 0) return;
       const avg  = pos.entryValue / pos.qty;
-      const q    = quoteMap[sym] || quoteMap[`${sym}.NS`];
-      const ltp  = q?.regularMarketPrice ?? avg;
-      const chg  = q?.regularMarketChange ?? 0;
+      const { price: ltp, change: chg } = quotes.get(sym);
       currentValue    += pos.qty * ltp;
       currentInvested += pos.qty * avg;
       dayChange       += pos.qty * chg;
@@ -108,7 +115,7 @@ router.get("/live-stats", requireAuth, async (req, res) => {
       dayChange:       Number(dayChange.toFixed(2)),
       dayChangePercent:Number(dayChgPc.toFixed(2)),
       realizedPnL:     Number(realizedPnL.toFixed(2)),
-      updatedAt:       new Date().toISOString(),
+      updatedAt:       asOf,
     });
   } catch (err) {
     console.error("Live-stats error:", err);
@@ -440,7 +447,7 @@ router.get("/summary", requireAuth, async (req, res) => {
     const { uid } = req.user;
     if (!uid) return res.status(401).json({ error: "Unauthorized" });
 
-    const cacheKey = `portfolio:summary:${uid}`;
+    const cacheKey = `portfolio:summary:v2:${uid}`;
     // ?fresh=1 → bust cache and recompute
     if (req.query.fresh === '1') {
       await delCache(cacheKey);
@@ -510,14 +517,8 @@ router.get("/summary", requireAuth, async (req, res) => {
 
     const allSymbols = [...new Set([...posRes.rows.map(r => r.symbol), ...Object.keys(tradesMap)])];
 
-    let quoteMap = {};
-    if (allSymbols.length > 0) {
-      try {
-        const quotes = await yahooFinance.quote(allSymbols.map(s => s.endsWith(".NS") ? s : `${s}.NS`));
-        if (Array.isArray(quotes)) quotes.forEach(q => { if (q && q.symbol) quoteMap[q.symbol] = q; });
-        else if (quotes) quoteMap[quotes.symbol] = quotes;
-      } catch (e) { console.error("Yahoo fetch error:", e.message); }
-    }
+    const { quotes, asOf } = await portfolioQuotes(allSymbols);
+    if (!quotes) return res.status(503).json({ error: "Portfolio quotes unavailable" });
 
     // Fetch sectors for all symbols in parallel
     let sectorMap = {};
@@ -539,11 +540,8 @@ router.get("/summary", requireAuth, async (req, res) => {
       const pos = symbolPositions[symbol];
       const qty = pos ? pos.quantity : 0;
       const avg = pos && qty > 0 ? pos.entryValue / qty : 0;
-      const q = quoteMap[symbol] || quoteMap[`${symbol}.NS`];
-      const ltp = q?.regularMarketPrice ?? avg;
-      const dayChange = q?.regularMarketChange || 0;
-      const dayChangePercent = q?.regularMarketChangePercent || 0;
-      const prevClose = q?.regularMarketPreviousClose ?? (ltp - dayChange);
+      const { price: ltp, previous: prevClose, change } = quotes.get(symbol);
+      const dayChangePercent = change / prevClose * 100;
       const tr = tradesMap[symbol] || { boughtQty: 0, boughtValue: 0, soldQty: 0, soldValue: 0 };
       const qtyYesterday = Math.max(0, qty - tr.boughtQty + tr.soldQty);
       const invested = qty * avg, current = qty * ltp, pnl = current - invested;
@@ -582,7 +580,7 @@ router.get("/summary", requireAuth, async (req, res) => {
     chartRes.rows.forEach(r => {
       if (r.created_at) { runningPnL += Number(r.realized_pnl || 0); chartData.push({ date: r.created_at, value: Number(runningPnL.toFixed(2)) }); }
     });
-    if (chartData.length === 0) chartData.push({ date: new Date().toISOString(), value: 0 });
+
 
     const lifetimeInvestedRes = await db.query(
       `SELECT SUM(price * quantity) as total_invested FROM trades WHERE user_id = $1 AND side = 'BUY'`, [userId]
@@ -594,6 +592,7 @@ router.get("/summary", requireAuth, async (req, res) => {
     const totalReturnsPercent = lifetimeInvested > 0 ? ((totalValue - lifetimeInvested) / lifetimeInvested) * 100 : 0;
 
     const payload = {
+      quoteAsOf: asOf,
       summary: {
         currentInvested: Number(investedOpen.toFixed(2)), currentValue: Number(currentOpen.toFixed(2)),
         currentReturnsPercent: Number(currentReturnsPercent.toFixed(2)),
@@ -647,7 +646,7 @@ router.get("/ai-eval", requireAuth, async (req, res) => {
     const { uid } = req.user;
     if (!uid) return res.status(401).json({ error: "Unauthorized" });
 
-    const cacheKey = `portfolio:ai-eval:${uid}`;
+    const cacheKey = `portfolio:ai-eval:v2:${uid}`;
     // ?fresh=1 → bust cache and recompute
     if (req.query.fresh === '1') {
       await delCache(cacheKey);
@@ -662,7 +661,10 @@ router.get("/ai-eval", requireAuth, async (req, res) => {
     if (userRes.rows.length === 0) return res.json({ bullScore: 0, winRate: 0, sharpeRatio: 0, dynamicCap: 10000, totalTrades: 0, totalClosed: 0 });
     const userId = userRes.rows[0].id;
 
-    const tradesRes = await db.query('SELECT * FROM trades WHERE user_id = $1 ORDER BY created_at ASC', [userId]);
+    const tradesRes = await db.query(
+      "SELECT *, EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata' - created_at)) AS age_seconds FROM trades WHERE user_id = $1 ORDER BY created_at ASC",
+      [userId]
+    );
     const trades = tradesRes.rows;
 
     let totalWins = 0, totalClosed = 0;
@@ -683,7 +685,14 @@ router.get("/ai-eval", requireAuth, async (req, res) => {
     const baseCap = 100000;
     const dynamicCap = calculateDynamicCap(baseCap, trades);
 
-    const payload = { bullScore, winRate: Number(winRate.toFixed(2)), sharpeRatio: sharpe, dynamicCap, totalTrades: trades.length, totalClosed };
+    const windows = {};
+    for (const days of [1, 7, 30]) {
+      const closed = trades.filter(t => t.realized_pnl != null && t.age_seconds != null &&
+        Number(t.age_seconds) >= 0 && Number(t.age_seconds) < days * 86400);
+      const wins = closed.filter(t => Number(t.realized_pnl) > 0).length;
+      windows[days + "D"] = { count: closed.length, rate: closed.length ? Number((wins * 100 / closed.length).toFixed(2)) : null };
+    }
+    const payload = { windows, bullScore, winRate: Number(winRate.toFixed(2)), sharpeRatio: sharpe, dynamicCap, totalTrades: trades.length, totalClosed };
     await setCache(cacheKey, payload, CACHE_TTL);
     res.json(payload);
 
@@ -699,9 +708,9 @@ router.get("/ai-eval", requireAuth, async (req, res) => {
  */
 router.post("/invalidate-cache", requireAuth, async (req, res) => {
   const { uid } = req.user;
-  await delCache(`portfolio:summary:${uid}`);
-  await delCache(`portfolio:ai-eval:${uid}`);
-  await delCache(`portfolio:forecasts:${uid}`);
+  await delCache(`portfolio:summary:v2:${uid}`);
+  await delCache(`portfolio:ai-eval:v2:${uid}`);
+  await delCache(`portfolio:forecasts:v2:${uid}`);
   console.log(`[Redis] Cache busted for user ${uid}`);
   res.json({ ok: true });
 });
@@ -715,7 +724,7 @@ router.get("/forecasts", requireAuth, async (req, res) => {
     const { uid } = req.user;
     if (!uid) return res.status(401).json({ error: "Unauthorized" });
 
-    const cacheKey = `portfolio:forecasts:${uid}`;
+    const cacheKey = `portfolio:forecasts:v2:${uid}`;
     // ?fresh=1 → bust cache and recompute
     if (req.query.fresh === '1') {
       await delCache(cacheKey);
@@ -747,61 +756,24 @@ router.get("/forecasts", requireAuth, async (req, res) => {
 
     const uniqueSymbols = [...new Set(positions.map(p => p.symbol))];
 
-    // Fetch current prices from Yahoo to use as fallbacks if needed
-    let quoteMap = {};
-    if (uniqueSymbols.length > 0) {
-      try {
-        const quotes = await yahooFinance.quote(uniqueSymbols.map(s => s.endsWith(".NS") ? s : `${s}.NS`));
-        if (Array.isArray(quotes)) {
-          quotes.forEach(q => { if (q?.symbol) quoteMap[q.symbol] = q; });
-        } else if (quotes?.symbol) {
-          quoteMap[quotes.symbol] = quotes;
-        }
-      } catch (e) {
-        console.error("Forecast quote fetch error:", e.message);
+    const base = process.env.PORTFOLIO_FORECAST_URL;
+    if (!base) return res.status(503).json({ error: "Forecast service not configured" });
+    const forecasts = await Promise.all(uniqueSymbols.map(async symbol => {
+      const clean = symbol.replace(/\.(NS|BO)$/i, "");
+      const response = await fetch(base.replace(/\/$/, "") + "/portfolio-forecast/" + encodeURIComponent(clean), {
+        signal: AbortSignal.timeout(15000)
+      });
+      if (!response.ok) throw new Error("Forecast service unavailable");
+      const item = await response.json();
+      if (item?.symbol?.replace(/\.(NS|BO)$/i, "") !== clean ||
+          !["BUY", "HOLD", "EXIT"].includes(item.signal) ||
+          ![item.target1D, item.target7D, item.uncertainty, item.confidence].every(Number.isFinite) ||
+          item.target1D <= 0 || item.target7D <= 0 || item.uncertainty < 0 ||
+          item.confidence < 0 || item.confidence > 100 || typeof item.narrative !== "string") {
+        throw new Error("Invalid forecast response");
       }
-    }
-
-    // Call server1.py /portfolio-forecast endpoint in parallel — returns ForecastItem directly
-    const forecastPromises = uniqueSymbols.map(async (symbol) => {
-      const cleanSymbol = symbol.replace(".NS", "").replace(".BO", "");
-      const yahooSymbol = symbol.endsWith(".NS") ? symbol : `${symbol}.NS`;
-      const q = quoteMap[symbol] || quoteMap[yahooSymbol];
-      const currentPrice = q?.regularMarketPrice || 0;
-
-      try {
-        // New endpoint returns exact ForecastItem shape — no mapping needed
-        const response = await fetch(`http://127.0.0.1:8000/portfolio-forecast/${cleanSymbol}`, {
-          signal: AbortSignal.timeout(120000) // 120 second timeout (LSTM training takes time)
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          // data is already { symbol, signal, target1D, target7D, uncertainty, narrative, confidence }
-          return data;
-        } else {
-          const errText = await response.text().catch(() => "");
-          console.warn(`LSTM server returned status ${response.status} for ${cleanSymbol}: ${errText}`);
-        }
-      } catch (err) {
-        console.error(`Failed to fetch LSTM forecast for ${cleanSymbol}:`, err.message);
-      }
-
-      // Fallback dummy forecast based on Yahoo quote if LSTM server is down
-      const randomShift = (Math.random() * 0.04 - 0.02);
-      return {
-        symbol: cleanSymbol,
-        signal: "HOLD",
-        target1D: Number((currentPrice * (1 + randomShift)).toFixed(2)),
-        target7D: Number((currentPrice * (1 + randomShift * 2)).toFixed(2)),
-        uncertainty: parseFloat((2.0 + Math.random() * 2).toFixed(1)),
-        narrative: `Technical indicators consolidating. Volatility normal. (Engine Offline — Fallback)`,
-        confidence: 50
-      };
-    });
-
-    const forecasts = await Promise.all(forecastPromises);
-
+      return item;
+    }));
     await setCache(cacheKey, forecasts, CACHE_TTL);
     res.json(forecasts);
 

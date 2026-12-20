@@ -263,7 +263,7 @@ const PositionsPage: React.FC = () => {
                                   <span className={`hp-product-badge ${p.productType === "Intraday" ? "hp-intra" : "hp-delivery"}`}>{p.productType}</span>
                                   <span className={`hp-type-badge ${p.positionType === "LONG" ? "hp-long" : "hp-short"}`}>{p.positionType}</span>
                                   {p.stoplossEnabled && p.stopLoss && (
-                                      <span style={{ backgroundColor: '#fef2f2', color: '#ef4444', padding: '1px 6px', borderRadius: '4px', border: '1px solid #fecaca', fontSize: '10px', fontWeight: 700 }}>SL: {p.stopLossQty} @ {fmt(p.stopLoss)}</span>
+                                      <span style={{ backgroundColor: 'var(--pb-negative-bg, #fef2f2)', color: 'var(--pb-negative, #ef4444)', padding: '1px 6px', borderRadius: '4px', border: '1px solid var(--pb-edge, #fecaca)', fontSize: '10px', fontWeight: 700 }}>SL: {p.stopLossQty} @ {fmt(p.stopLoss)}</span>
                                   )}
                               </div>
                             </div>
@@ -276,7 +276,7 @@ const PositionsPage: React.FC = () => {
                             <span className="hp-primary">
                                 {p.totalQty} shares
                                 {p.lotCount > 1 && (
-                                    <span style={{ marginLeft: '6px', fontSize: '10px', backgroundColor: '#f3f4f6', padding: '2px 4px', borderRadius: '4px', color: '#4b5563', fontWeight: '600' }}>
+                                    <span style={{ marginLeft: '6px', fontSize: '10px', backgroundColor: 'var(--pb-hover, #f3f4f6)', padding: '2px 4px', borderRadius: '4px', color: 'var(--pb-body, #4b5563)', fontWeight: '600' }}>
                                         {p.lotCount} lots
                                     </span>
                                 )}
@@ -337,9 +337,9 @@ const PositionsPage: React.FC = () => {
             <tr key={`sh-${label}`} className="hp-section-header-row">
                 <td colSpan={6}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <span style={{ fontWeight: 700, fontSize: 15, color: "#111827" }}>{label}</span>
-                        <span style={{ fontSize: 13, color: "#6b7280", fontWeight: 500 }}>{rows.length} position{rows.length !== 1 ? "s" : ""}</span>
-                        <span style={{ marginLeft: "auto", fontSize: 15, fontWeight: 700, color: pnlPos ? "#059669" : "#dc2626" }}>
+                        <span style={{ fontWeight: 700, fontSize: 15, color: "var(--pb-ink, #111827)" }}>{label}</span>
+                        <span style={{ fontSize: 13, color: "var(--pb-muted, #6b7280)", fontWeight: 500 }}>{rows.length} position{rows.length !== 1 ? "s" : ""}</span>
+                        <span style={{ marginLeft: "auto", fontSize: 15, fontWeight: 700, color: pnlPos ? "var(--pb-positive, #059669)" : "var(--pb-negative, #dc2626)" }}>
                             {pnlPos ? "+" : ""}{fmt(sectionPnl)}
                         </span>
                     </div>

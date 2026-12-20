@@ -1,260 +1,245 @@
-import { useState, useEffect, useContext } from "react";
-import { AuthContext } from "../auth/AuthProvider";
+import { useContext, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import "../Styles/Navbar.css";
+import { updateProfile } from "firebase/auth";
+import { browserSupportsWebAuthn, startRegistration } from "@simplewebauthn/browser";
+import { ChevronDown, Fingerprint, LogOut, Pencil, Trash2, X } from "lucide-react";
+import { AuthContext } from "../auth/AuthProvider";
+import scene from "../Styles/settings/mumbai.svg";
+import laptop from "../Styles/settings/laptop.svg";
+import mail from "../Styles/settings/mail.svg";
+import whatsapp from "../Styles/settings/wa.svg";
+import telegram from "../Styles/settings/tg.svg";
+import "../Styles/settings/settings.css";
 
-const Settings = () => {
+interface Profile {
+  mobile: string | null;
+  telegram_chat_id: string | null;
+  notify_email: boolean;
+  notify_whatsapp: boolean;
+  notify_telegram: boolean;
+}
+
+interface Passkey {
+  id: string;
+  label: string;
+  created_at: string;
+  last_used_at: string | null;
+}
+
+const dialogs = {
+  name: ["Edit profile", "Save changes"],
+  mobile: ["Change mobile number", "Save number"],
+  remove: ["Remove passkey?", "Remove"],
+  unlink: ["Unlink Telegram?", "Unlink"],
+  link: ["Link Telegram", "Check connection"],
+  logout: ["Log out?", "Log out"],
+};
+type Action = keyof typeof dialogs;
+const channels = [
+  ["notify_email", "Email", mail],
+  ["notify_whatsapp", "WhatsApp", whatsapp],
+  ["notify_telegram", "Telegram", telegram],
+] as const;
+
+async function request(path: string, method = "GET", body?: unknown) {
+  const res = await fetch((import.meta.env.VITE_HOST_ADDRESS || "") + "/api/" + path, {
+    credentials: "include", method,
+    ...(body !== undefined && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Request failed. Please try again.");
+  return data;
+}
+
+export default function Settings() {
   const { user, logout } = useContext(AuthContext);
   const navigate = useNavigate();
-
-  const [mobile, setMobile] = useState<string | null>(null);
-  const [telegramLinked, setTelegramLinked] = useState<boolean>(false);
-  const [notifyEmail, setNotifyEmail] = useState<boolean>(true);
-  const [notifyWhatsapp, setNotifyWhatsapp] = useState<boolean>(true);
-  const [notifyTelegram, setNotifyTelegram] = useState<boolean>(true);
-  
-  const [tempMobile, setTempMobile] = useState("");
-  const [isEditingMobile, setIsEditingMobile] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-
-  const HOST = import.meta.env.VITE_HOST_ADDRESS || "";
+  const [profile, setProfile] = useState<Profile>();
+  const [keys, setKeys] = useState<Passkey[]>([]);
+  const [selected, setSelected] = useState("");
+  const [label, setLabel] = useState("");
+  const [action, setAction] = useState<Action>();
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [retry, setRetry] = useState(0);
+  const modal = useRef<HTMLDialogElement>(null);
+  const key = keys.find(k => k.id === selected) || keys[0];
+  const supported = browserSupportsWebAuthn();
 
   useEffect(() => {
-    if (user) {
-      fetch(`${HOST}/api/user/profile`, { credentials: "include" })
-        .then((res) => {
-          if (!res.ok) throw new Error("Failed to fetch profile");
-          return res.json();
-        })
-        .then((data) => {
-          setMobile(data.mobile);
-          setTelegramLinked(!!data.telegram_chat_id);
-          if (data.notify_email !== undefined) setNotifyEmail(data.notify_email);
-          if (data.notify_whatsapp !== undefined) setNotifyWhatsapp(data.notify_whatsapp);
-          if (data.notify_telegram !== undefined) setNotifyTelegram(data.notify_telegram);
-          setTempMobile(data.mobile || "");
-          setIsLoading(false);
-        })
-        .catch((err) => {
-          console.error("Error fetching settings:", err);
-          setIsLoading(false);
-        });
-    }
-  }, [user, HOST]);
+    if (!user) return;
+    let active = true;
+    Promise.allSettled([request("user/profile"), request("passkeys")]).then(([account, devices]) => {
+      if (!active) return;
+      if (account.status === "fulfilled") setProfile(account.value);
+      if (devices.status === "fulfilled") setKeys(devices.value.passkeys);
+      setLoadError(account.status === "rejected" ? "Could not load settings." :
+        devices.status === "rejected" ? "Could not load passkeys." : "");
+    });
+    return () => { active = false; };
+  }, [user, retry]);
 
-  const handleSaveMobile = async () => {
-    const trimmed = tempMobile.trim();
-    if (trimmed && !/^\+?[0-9]{10,15}$/.test(trimmed)) {
-      alert("Please enter a valid mobile number (e.g. +919876543210)");
-      return;
-    }
+  useEffect(() => {
+    if (action) modal.current?.showModal();
+    else modal.current?.close();
+  }, [action]);
 
-    try {
-      const response = await fetch(`${HOST}/api/user/mobile`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mobile: trimmed || null }),
-        credentials: "include"
-      });
-      if (!response.ok) throw new Error("Failed to save mobile number");
-      const data = await response.json();
-      setMobile(data.mobile);
-      setIsEditingMobile(false);
-    } catch (err) {
-      console.error("Error saving mobile number:", err);
-      alert("Failed to save mobile number");
-    }
-  };
+  if (!user) return <p>Please log in to view settings.</p>;
+  const name = user.displayName || "Trader";
+  const photo = user.photoURL || user.providerData.find(p => p.providerId === "google.com")?.photoURL;
+  const [local, domain] = (user.email || "").split("@");
+  const mobile = profile?.mobile || "";
+  const linked = !!profile?.telegram_chat_id;
+  const bot = import.meta.env.VITE_TELEGRAM_BOT_USERNAME || "PaperBull_bot";
 
-  const handleToggleNotification = async (type: string, value: boolean) => {
-    try {
-      const response = await fetch(`${HOST}/api/user/notifications`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type, value }),
-        credentials: "include"
-      });
-      if (!response.ok) throw new Error("Failed to update preferences");
-      
-      if (type === 'notify_email') setNotifyEmail(value);
-      if (type === 'notify_whatsapp') setNotifyWhatsapp(value);
-      if (type === 'notify_telegram') setNotifyTelegram(value);
-    } catch (err) {
-      console.error("Error updating notification preference:", err);
-      alert("Failed to update notification settings");
-    }
-  };
-
-  if (!user) {
-    return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', backgroundColor: '#f9f9f9', color: '#333' }}>
-        <h2>Please log in to view settings.</h2>
-      </div>
-    );
+  function open(next: Action) {
+    setError("");
+    setValue(next === "name" ? name : next === "mobile" ? mobile : "");
+    setAction(next);
   }
 
-  return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#f9f9f9', color: '#333', padding: '40px 20px' }}>
-      <div style={{ maxWidth: '600px', margin: '0 auto', backgroundColor: '#fff', borderRadius: '12px', padding: '30px', boxShadow: '0 4px 20px rgba(0,0,0,0.08)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', marginBottom: '30px', borderBottom: '1px solid #eee', paddingBottom: '20px' }}>
-          <button onClick={() => navigate(-1)} style={{ background: 'none', border: 'none', color: '#666', fontSize: '24px', cursor: 'pointer', marginRight: '20px' }}>←</button>
-          <h1 style={{ margin: 0, fontSize: '24px', fontWeight: 'bold' }}>Account Settings</h1>
-        </div>
+  async function run(task: string, work: () => Promise<void>) {
+    if (busy) return;
+    setBusy(task);
+    setError("");
+    try {
+      await work();
+      setAction(undefined);
+    } catch (e) {
+      setError(e instanceof Error && e.name === "NotAllowedError" ? "Passkey setup was cancelled or timed out." :
+        e instanceof Error ? e.message : "Please try again.");
+    } finally {
+      setBusy("");
+    }
+  }
 
-        {/* PROFILE OVERVIEW */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '20px', marginBottom: '40px', padding: '20px', backgroundColor: '#f5f5f5', borderRadius: '8px' }}>
-          {(() => {
-            const googleProvider = user.providerData?.find(p => p.providerId === "google.com");
-            const photoUrl = user.photoURL || googleProvider?.photoURL;
-            if (photoUrl) {
-              return <img src={photoUrl} alt="profile" style={{ width: '60px', height: '60px', borderRadius: '50%', objectFit: 'cover' }} referrerPolicy="no-referrer" />;
-            }
-            return (
-              <div style={{ width: '60px', height: '60px', borderRadius: '50%', backgroundColor: '#0ea659', color: '#fff', display: 'flex', justifyContent: 'center', alignItems: 'center', fontSize: '24px', fontWeight: 'bold' }}>
-                {(user.displayName?.[0] ?? "U").toUpperCase()}
-              </div>
-            );
-          })()}
-          <div>
-            <h2 style={{ margin: '0 0 5px 0', fontSize: '20px', color: '#333' }}>{user.displayName ?? "User"}</h2>
-            <p style={{ margin: 0, fontSize: '14px', color: '#666' }}>{user.email ?? ""}</p>
-          </div>
-        </div>
+  const confirm = () => run("dialog", async () => {
+    if (action === "logout") {
+      await logout();
+      navigate("/", { replace: true });
+    } else if (action === "name") {
+      if (!value.trim()) throw new Error("Enter a display name.");
+      await updateProfile(user, { displayName: value.trim() });
+    } else if (action === "remove") {
+      await request("passkeys/" + encodeURIComponent(key.id), "DELETE");
+      setKeys(keys.filter(k => k.id !== key.id));
+    } else if (profile && action === "mobile") {
+      const number = value.trim();
+      if (number && !/^\+?\d{10,15}$/.test(number)) throw new Error("Enter 10 to 15 digits with an optional + prefix.");
+      const result = await request("user/mobile", "POST", { mobile: number || null });
+      setProfile({ ...profile, mobile: result.mobile });
+    } else if (profile && action === "unlink") {
+      await request("user/telegram", "DELETE");
+      setProfile({ ...profile, telegram_chat_id: null, notify_telegram: false });
+    } else if (action === "link") {
+      const data = await request("user/profile");
+      if (!data.telegram_chat_id) throw new Error("Connection pending. Start the bot in Telegram and check again.");
+      setProfile(data);
+    }
+  });
 
-        {isLoading ? (
-          <div style={{ textAlign: 'center', color: '#666' }}>Loading settings...</div>
-        ) : (
-          <>
-            {/* MOBILE SECTION */}
-            <div style={{ marginBottom: '40px' }}>
-              <h3 style={{ fontSize: '18px', marginBottom: '10px', color: '#333' }}>Mobile Number</h3>
-              <p style={{ fontSize: '14px', color: '#666', marginBottom: '15px' }}>Add your mobile number to receive WhatsApp trade alerts.</p>
-              
-              <div style={{ backgroundColor: '#f5f5f5', padding: '20px', borderRadius: '8px' }}>
-                {isEditingMobile ? (
-                  <div style={{ display: 'flex', gap: '10px' }}>
-                    <input
-                      type="tel"
-                      value={tempMobile}
-                      onChange={(e) => setTempMobile(e.target.value)}
-                      placeholder="+919876543210"
-                      style={{ flex: 1, padding: '10px', borderRadius: '6px', border: '1px solid #ccc', backgroundColor: '#fff', color: '#333' }}
-                      autoFocus
-                    />
-                    <button onClick={handleSaveMobile} style={{ padding: '10px 20px', backgroundColor: '#0ea659', color: '#fff', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' }}>Save</button>
-                    <button onClick={() => { setIsEditingMobile(false); setTempMobile(mobile || ""); }} style={{ padding: '10px 20px', backgroundColor: '#ddd', color: '#333', border: 'none', borderRadius: '6px', cursor: 'pointer' }}>Cancel</button>
-                  </div>
-                ) : (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '16px', fontWeight: '500', color: '#333' }}>
-                      {mobile ? mobile : <span style={{ color: '#999', fontStyle: 'italic' }}>Not Added</span>}
-                    </span>
-                    <button onClick={() => setIsEditingMobile(true)} style={{ padding: '8px 16px', backgroundColor: '#e0e0e0', color: '#333', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '14px' }}>
-                      {mobile ? "Change" : "Add"}
-                    </button>
-                  </div>
-                )}
-              </div>
-            </div>
+  const register = () => run("register", async () => {
+    const optionsJSON = await request("passkeys/register/options", "POST", {});
+    const response = await startRegistration({ optionsJSON });
+    const result = await request("passkeys/register/verify", "POST", { response, label: label.trim() || "This Device" });
+    setKeys([{ ...result.passkey, created_at: new Date().toISOString(), last_used_at: null }, ...keys]);
+    setSelected(result.passkey.id);
+    setLabel("");
+  });
 
-            {/* TELEGRAM SECTION */}
-            <div style={{ marginBottom: '40px' }}>
-              <h3 style={{ fontSize: '18px', marginBottom: '10px', color: '#333' }}>Telegram Integration</h3>
-              <p style={{ fontSize: '14px', color: '#666', marginBottom: '15px' }}>Link your Telegram account to receive instant notifications via the PaperBull Bot.</p>
-              
-              <div style={{ backgroundColor: '#f5f5f5', padding: '20px', borderRadius: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: '16px' }}>Status</span>
-                {telegramLinked ? (
-                  <div style={{ backgroundColor: '#e2f5ec', color: '#0ea659', padding: '8px 16px', borderRadius: '6px', fontSize: '14px', fontWeight: 'bold' }}>
-                    ✅ Linked Successfully
-                  </div>
-                ) : (
-                  <a 
-                    href={`https://t.me/${import.meta.env.VITE_TELEGRAM_BOT_USERNAME || 'PaperBull_bot'}?start=${user.uid}`} 
-                    target="_blank" 
-                    rel="noreferrer"
-                    style={{ backgroundColor: '#229ED9', color: '#fff', textDecoration: 'none', padding: '10px 20px', borderRadius: '6px', fontSize: '14px', fontWeight: 'bold' }}
-                  >
-                    Link Telegram
-                  </a>
-                )}
-              </div>
-            </div>
-
-            {/* NOTIFICATION PREFERENCES */}
-            <div>
-              <h3 style={{ fontSize: '18px', marginBottom: '10px', color: '#333' }}>Notification Preferences</h3>
-              <p style={{ fontSize: '14px', color: '#666', marginBottom: '15px' }}>Choose how you want to receive trade execution alerts.</p>
-              
-              <div style={{ backgroundColor: '#f5f5f5', padding: '20px', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div>
-                    <div style={{ fontSize: '16px', fontWeight: '500', color: '#333' }}>Email Alerts</div>
-                    <div style={{ fontSize: '13px', color: '#666', marginTop: '4px' }}>Sent to your registered email address</div>
-                  </div>
-                  <label className="switch" style={{ position: 'relative', display: 'inline-block', width: '40px', height: '24px' }}>
-                    <input type="checkbox" checked={notifyEmail} onChange={(e) => handleToggleNotification('notify_email', e.target.checked)} style={{ opacity: 0, width: 0, height: 0 }} />
-                    <span className="slider round" style={{ position: 'absolute', cursor: 'pointer', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: notifyEmail ? '#0ea659' : '#ccc', transition: '.4s', borderRadius: '34px' }}>
-                      <span style={{ position: 'absolute', content: '""', height: '18px', width: '18px', left: notifyEmail ? '19px' : '3px', bottom: '3px', backgroundColor: 'white', transition: '.4s', borderRadius: '50%', boxShadow: '0 2px 4px rgba(0,0,0,0.2)' }}></span>
-                    </span>
-                  </label>
-                </div>
-
-                <div style={{ borderBottom: '1px solid #eee' }}></div>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div>
-                    <div style={{ fontSize: '16px', fontWeight: '500', color: '#333' }}>WhatsApp Alerts</div>
-                    <div style={{ fontSize: '13px', color: '#666', marginTop: '4px' }}>Requires a valid mobile number above</div>
-                  </div>
-                  <label className="switch" style={{ position: 'relative', display: 'inline-block', width: '40px', height: '24px' }}>
-                    <input type="checkbox" checked={notifyWhatsapp} onChange={(e) => handleToggleNotification('notify_whatsapp', e.target.checked)} style={{ opacity: 0, width: 0, height: 0 }} />
-                    <span className="slider round" style={{ position: 'absolute', cursor: 'pointer', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: notifyWhatsapp ? '#0ea659' : '#ccc', transition: '.4s', borderRadius: '34px' }}>
-                      <span style={{ position: 'absolute', content: '""', height: '18px', width: '18px', left: notifyWhatsapp ? '19px' : '3px', bottom: '3px', backgroundColor: 'white', transition: '.4s', borderRadius: '50%', boxShadow: '0 2px 4px rgba(0,0,0,0.2)' }}></span>
-                    </span>
-                  </label>
-                </div>
-
-                <div style={{ borderBottom: '1px solid #eee' }}></div>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div>
-                    <div style={{ fontSize: '16px', fontWeight: '500', color: '#333' }}>Telegram Alerts</div>
-                    <div style={{ fontSize: '13px', color: '#666', marginTop: '4px' }}>Requires linked account above</div>
-                  </div>
-                  <label className="switch" style={{ position: 'relative', display: 'inline-block', width: '40px', height: '24px' }}>
-                    <input type="checkbox" checked={notifyTelegram} onChange={(e) => handleToggleNotification('notify_telegram', e.target.checked)} style={{ opacity: 0, width: 0, height: 0 }} />
-                    <span className="slider round" style={{ position: 'absolute', cursor: 'pointer', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: notifyTelegram ? '#0ea659' : '#ccc', transition: '.4s', borderRadius: '34px' }}>
-                      <span style={{ position: 'absolute', content: '""', height: '18px', width: '18px', left: notifyTelegram ? '19px' : '3px', bottom: '3px', backgroundColor: 'white', transition: '.4s', borderRadius: '50%', boxShadow: '0 2px 4px rgba(0,0,0,0.2)' }}></span>
-                    </span>
-                  </label>
-                </div>
-
-              </div>
-            </div>
-
-            {/* LOGOUT SECTION */}
-            <div style={{ marginTop: '40px', paddingTop: '30px', borderTop: '1px solid #eee', textAlign: 'center' }}>
-              <button 
-                onClick={async () => {
-                  try {
-                    await logout();
-                    navigate("/", { replace: true });
-                  } catch (err) {
-                    console.error("Logout failed", err);
-                  }
-                }}
-                style={{ padding: '12px 24px', backgroundColor: '#fff', color: '#d93025', border: '1px solid #d93025', borderRadius: '6px', fontSize: '16px', fontWeight: 'bold', cursor: 'pointer', width: '100%', maxWidth: '200px' }}
-              >
-                Log Out
-              </button>
-            </div>
-          </>
-        )}
+  return <div id="account-settings">
+    <main>
+      <div className="title-row">
+        <h1>Account settings</h1>
+        <button className="text-btn logout" disabled={!!busy} onClick={() => open("logout")}><LogOut className="icon"/>Log out</button>
       </div>
-    </div>
-  );
-};
-
-export default Settings;
+      <section className="identity" aria-label="Profile">
+        <img className="scene" src={scene} alt=""/>
+        {photo ? <img className="avatar" src={photo} alt="" referrerPolicy="no-referrer"/> :
+          <span className="avatar">{name[0].toUpperCase()}</span>}
+        <div className="identity-text">
+          <h2 title={name}>{name}</h2>
+          <button className="text-btn" disabled={!!busy} onClick={() => open("name")}><Pencil className="icon"/>Edit profile</button>
+        </div>
+      </section>
+      {loadError && <p role="alert">{loadError} <button className="inline-link" disabled={!!busy} onClick={() => {setLoadError(""); setRetry(retry+1);}}>Retry</button></p>}
+      {!action && error && <p role="alert">{error}</p>}
+      {!profile && !loadError && <p className="empty" role="status">Loading settings…</p>}
+      {profile && <div className="columns">
+        <section className="trade">
+          <h2>Trade alerts</h2>
+          <p className="sub">Choose where to get notified when an order is executed.</p>
+          <div className="list">
+            {channels.map(([type, title, icon]) => {
+              const missing = type === "notify_whatsapp" && !mobile ? "mobile" : type === "notify_telegram" && !linked ? "link" : null;
+              const checked = !missing && !!profile[type];
+              return <div className="row" key={type}>
+                <img className="channel" src={icon} alt=""/>
+                <div className="details"><h3>{title}</h3>
+                  {type === "notify_email" && <p>{domain ? local.slice(0, Math.min(5, Math.max(1, local.length-2))) + "••••@" + domain : "No email address"}</p>}
+                  {type === "notify_whatsapp" && <p><span>{mobile ? (mobile.startsWith("+91") || mobile.length === 10 ? "+91 " : "") + "••••• •" + mobile.slice(-4) : "No number"}</span>
+                    <button className="inline-link" disabled={!!busy} onClick={() => open("mobile")}>{mobile ? "Change" : "Add number"}</button></p>}
+                  {type === "notify_telegram" && <p>PaperBull Bot<span className="dot">·</span>
+                    <button id="link-state" className="inline-link" disabled={!!busy} onClick={() => open(linked ? "unlink" : "link")}>{linked ? "Linked" : "Link"}</button></p>}
+                </div>
+                <button role="switch" aria-label={title + " trade alerts"} aria-checked={checked} aria-busy={busy === type} disabled={!!busy}
+                  onClick={() => missing ? open(missing) : run(type, async () => {
+                    await request("user/notifications", "POST", { type, value: !checked });
+                    setProfile({ ...profile, [type]: !checked });
+                  })}/>
+              </div>;
+            })}
+          </div>
+        </section>
+        <section className="security">
+          <h2>Passkeys</h2>
+          <p className="sub">Sign in with your fingerprint, Face ID or Windows Hello.</p>
+          <div className="list">
+            {key ? <div className="row">
+              <img className="laptop" src={laptop} alt=""/>
+              <div className="details">
+                {keys.length === 1 ? <h3>{key.label}</h3> : <div className="device-choice">
+                  <select aria-label="Select passkey" value={key.id} disabled={!!busy} onChange={e => setSelected(e.target.value)}>
+                    {keys.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
+                  </select><ChevronDown className="icon"/>
+                </div>}
+                <p>{key.last_used_at ? "Last used " : "Added "}{new Date(key.last_used_at || key.created_at).toLocaleDateString("en-IN", {day:"numeric", month:"short", year:"numeric"})}</p>
+              </div>
+              <button className="icon-btn remove" aria-label={"Remove " + key.label} disabled={!!busy} onClick={() => open("remove")}><Trash2 className="icon"/></button>
+            </div> : <p className="empty">{loadError || "No passkeys yet"}</p>}
+          </div>
+          {supported ? <form id="add-passkey" onSubmit={e => {e.preventDefault(); register();}}>
+            <label htmlFor="device-name">Device name</label>
+            <div className="add-line">
+              <input id="device-name" maxLength={38} autoComplete="off" placeholder="e.g. My laptop" value={label} disabled={!!busy} onChange={e => setLabel(e.target.value)}/>
+              <button className="primary" disabled={!!busy}><Fingerprint className="icon"/>{busy === "register" ? "Adding…" : "Add passkey"}</button>
+            </div>
+          </form> : <p className="empty">Passkeys require a supported browser and a secure connection.</p>}
+        </section>
+      </div>}
+    </main>
+    <dialog ref={modal} aria-labelledby="dialog-title" onCancel={e => {if (busy) e.preventDefault(); else setAction(undefined);}}>
+      {action && <form onSubmit={e => {e.preventDefault(); confirm();}}>
+        <div className="dialog-title"><h2 id="dialog-title">{dialogs[action][0]}</h2>
+          <button type="button" className="icon-btn" aria-label="Close" disabled={!!busy} onClick={() => setAction(undefined)}><X className="icon"/></button>
+        </div>
+        {action === "logout" && <p>Log out of PaperBull on this device?</p>}
+        {action === "remove" && <p>You will no longer be able to sign in with {key.label}.</p>}
+        {action === "unlink" && <p>This disconnects PaperBull Bot and turns off Telegram alerts.</p>}
+        {action === "link" && <p>Open <a href={`https://t.me/${bot}?start=${encodeURIComponent(user.uid)}`} target="_blank" rel="noreferrer">PaperBull Bot</a>, tap Start, then return here to check the connection.</p>}
+        {action === "mobile" && <p>Include your country code, for example +919876543210. Leave blank to remove your number.</p>}
+        {(action === "name" || action === "mobile") && <>
+          <label htmlFor="edit-value">{action === "name" ? "Display name" : "Mobile number"}</label>
+          <input id="edit-value" autoFocus type={action === "name" ? "text" : "tel"} required={action === "name"} maxLength={action === "name" ? 36 : 16} disabled={!!busy} value={value} onChange={e => setValue(e.target.value)}/>
+        </>}
+        {error && <p role="alert">{error}</p>}
+        <div className="actions">
+          <button type="button" className="secondary" disabled={!!busy} onClick={() => setAction(undefined)}>Cancel</button>
+          <button className={["remove","unlink","logout"].includes(action) ? "primary danger" : "primary"} disabled={!!busy}>{busy ? "Working…" : dialogs[action][1]}</button>
+        </div>
+      </form>}
+    </dialog>
+  </div>;
+}

@@ -256,16 +256,16 @@
   padding: 7px 15px;
   font-size: 13px;
   font-weight: 600;
-  color: #047857;
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
+  color: var(--pb-positive, #047857);
+  background: var(--pb-positive-bg, #f0fdf4);
+  border: 1px solid var(--pb-edge, #bbf7d0);
   border-radius: var(--stock-radius-pill);
   cursor: pointer;
   transition: var(--stock-transition);
 }
 
 .stock-watch-btn:hover {
-  background: #dcfce7;
+  background: var(--pb-positive-bg, #dcfce7);
   border-color: #86efac;
   transform: translateY(-1px);
   box-shadow: 0 2px 8px rgba(5, 150, 105, 0.15);
@@ -329,7 +329,7 @@
 .price {
   font-size: 28px;
   font-weight: 700;
-  color: #44475b;
+  color: var(--pb-body, #44475b);
   font-family: var(--stock-font);
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -356,7 +356,7 @@
 .price-timeframe {
   font-size: 14px;
   font-weight: 500;
-  color: #7c7e8c;
+  color: var(--pb-muted, #7c7e8c);
   font-family: var(--stock-font);
 }
 
@@ -473,7 +473,7 @@
 }
 
 .chart-type-toggle button.active {
-  background: #ffffff;
+  background: var(--pb-surface, #ffffff);
   color: var(--stock-green);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
 }
@@ -556,7 +556,7 @@
   border-radius: var(--stock-radius);
   overflow: hidden;
   border: 1px solid var(--stock-border);
-  background: #ffffff;
+  background: var(--pb-surface, #ffffff);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
 }
 
@@ -574,7 +574,7 @@
 .chart-placeholder {
   width: 100%;
   height: 100%;
-  background: #f9fafb;
+  background: var(--pb-soft, #f9fafb);
   border-radius: 8px;
 }
 
@@ -672,7 +672,7 @@
   padding: 16px;
   background: rgba(0, 0, 0, 0.015);
   border-radius: var(--stock-radius-sm);
-  border: 1px solid rgba(0, 0, 0, 0.05);
+  border: 1px solid var(--pb-line, rgba(0, 0, 0, 0.05));
 }
 
 .range-labels {
@@ -741,14 +741,14 @@
   gap: 4px;
   padding: 14px;
   background: rgba(0, 0, 0, 0.015);
-  border: 1px solid rgba(0, 0, 0, 0.05);
+  border: 1px solid var(--pb-line, rgba(0, 0, 0, 0.05));
   border-radius: var(--stock-radius-sm);
   transition: var(--stock-transition);
 }
 
 .kv:hover {
   background: rgba(0, 0, 0, 0.03);
-  border-color: rgba(0, 0, 0, 0.1);
+  border-color: var(--pb-line, rgba(0, 0, 0, 0.1));
   transform: translateY(-2px);
 }
 
@@ -883,7 +883,7 @@
 }
 
 .similar-stock-card {
-  background: #ffffff;
+  background: var(--pb-surface, #ffffff);
   border: 1px solid var(--stock-border);
   border-radius: 8px;
   padding: 12px 16px;
@@ -1115,7 +1115,7 @@
 
 .stock-right .company-news-mini-card:hover {
   background: rgba(0, 0, 0, 0.04) !important;
-  border-color: rgba(0, 0, 0, 0.1) !important;
+  border-color: var(--pb-line, rgba(0, 0, 0, 0.1)) !important;
 }
 
 .stock-right .mini-headline {

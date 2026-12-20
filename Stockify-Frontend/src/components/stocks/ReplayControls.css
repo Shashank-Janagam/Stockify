@@ -31,8 +31,8 @@
    Main bar container
 ──────────────────────────────────────────── */
 .replay-controls-bar {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--pb-surface, #ffffff);
+  border: 1px solid var(--pb-line, #e2e8f0);
   border-radius: 8px;
   padding: 6px 12px;
   margin-bottom: 0;
@@ -70,17 +70,17 @@
 .rc-label {
   font-size: 0.75rem;
   font-weight: 600;
-  color: #64748b;
+  color: var(--pb-muted, #64748b);
   white-space: nowrap;
 }
 
 .rc-date-select {
   padding: 4px 8px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--pb-edge, #cbd5e1);
   border-radius: 5px;
   font-size: 0.8rem;
-  color: #0f172a;
-  background: #f8fafc;
+  color: var(--pb-ink, #0f172a);
+  background: var(--pb-soft, #f8fafc);
   outline: none;
   cursor: pointer;
   transition: border-color 0.15s;
@@ -108,8 +108,8 @@
 .rc-exit-btn {
   margin-left: auto;
   background: transparent;
-  border: 1px solid #e2e8f0;
-  color: #94a3b8;
+  border: 1px solid var(--pb-line, #e2e8f0);
+  color: var(--pb-muted, #94a3b8);
   border-radius: 5px;
   width: 26px;
   height: 26px;
@@ -122,8 +122,8 @@
   flex-shrink: 0;
 }
 .rc-exit-btn:hover {
-  background: #fef2f2;
-  color: #ef4444;
+  background: var(--pb-negative-bg, #fef2f2);
+  color: var(--pb-negative, #ef4444);
   border-color: #fca5a5;
 }
 
@@ -161,11 +161,11 @@
   font-family: 'SF Mono', 'Fira Code', 'Courier New', monospace;
   font-size: 0.82rem;
   font-weight: 700;
-  color: #0f172a;
-  background: #f1f5f9;
+  color: var(--pb-ink, #0f172a);
+  background: var(--pb-hover, #f1f5f9);
   padding: 3px 8px;
   border-radius: 4px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--pb-line, #e2e8f0);
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
@@ -185,7 +185,7 @@
   flex-shrink: 0;
   font-size: 0.68rem;
   font-weight: 600;
-  color: #94a3b8;
+  color: var(--pb-muted, #94a3b8);
   white-space: nowrap;
 }
 
@@ -202,7 +202,7 @@
   position: absolute;
   left: 0; right: 0;
   height: 4px;
-  background: #e2e8f0;
+  background: var(--pb-edge, #e2e8f0);
   border-radius: 2px;
 }
 
@@ -259,8 +259,8 @@
 .rc-speed-group {
   display: flex;
   flex-shrink: 0;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
+  background: var(--pb-hover, #f1f5f9);
+  border: 1px solid var(--pb-line, #e2e8f0);
   border-radius: 5px;
   overflow: hidden;
 }
@@ -268,15 +268,15 @@
 .rc-speed-btn {
   background: transparent;
   border: none;
-  border-right: 1px solid #e2e8f0;
+  border-right: 1px solid var(--pb-line, #e2e8f0);
   padding: 3px 8px;
   font-size: 0.72rem;
   font-weight: 700;
-  color: #64748b;
+  color: var(--pb-muted, #64748b);
   cursor: pointer;
   transition: all 0.12s;
   white-space: nowrap;
 }
 .rc-speed-btn:last-child { border-right: none; }
-.rc-speed-btn:hover { background: #e2e8f0; color: #0f172a; }
+.rc-speed-btn:hover { background: var(--pb-edge, #e2e8f0); color: var(--pb-ink, #0f172a); }
 .rc-speed-btn.active { background: #0f172a; color: #fff; }

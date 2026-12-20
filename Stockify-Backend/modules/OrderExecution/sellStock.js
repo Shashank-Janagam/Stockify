@@ -8,57 +8,9 @@ import {
   findExistingOrderByIdempotency,
   buildIdempotentOrderResponse,
 } from "./idempotency.js";
-import { upstoxFeedService } from "../websocket/upstoxFeed.service.js";
-import { getYahooIndiaQuote } from "../stocks/yahooIndiaQuote.service.js";
+import { getCurrentPrice } from "./marketQuote.js";
 
 const router = express.Router();
-
-const STALE_TICK_MS = 60_000;
-
-function isFreshTick(tick) {
-  if (!tick || !tick.timestamp) return false;
-  const ts = new Date(tick.timestamp).getTime();
-  return !isNaN(ts) && (Date.now() - ts) < STALE_TICK_MS;
-}
-
-async function getCurrentPrice(symbol) {
-  const finalSymbol = symbol.endsWith(".NS") ? symbol : `${symbol}.NS`;
-  const cleanSymbol = symbol.replace(/\.(NS|BO)$/i, "").toUpperCase();
-
-  // 1. Check in-memory live feed first (exact same source streamed to frontend chart/UI)
-  const memTick = upstoxFeedService.getTick(cleanSymbol);
-  if (memTick && Number(memTick.ltp || memTick.price) > 0) {
-    return {
-      symbol: finalSymbol,
-      pricePerShare: Number(memTick.ltp || memTick.price),
-      name: memTick.name || cleanSymbol,
-    };
-  }
-
-  // 2. Check live ticks from Redis cache only if fresh (< 60s old)
-  try {
-    const rawTick = await redis.hget("ticks:latest", cleanSymbol);
-    if (rawTick) {
-      const tick = JSON.parse(rawTick);
-      const ltp = Number(tick?.ltp || tick?.price);
-      if (ltp > 0 && isFreshTick(tick)) {
-        return {
-          symbol: finalSymbol,
-          pricePerShare: ltp,
-          name: tick.name || cleanSymbol,
-        };
-      }
-    }
-  } catch (_) {}
-
-  // 3. Fallback to Yahoo Finance (with symbol alias support)
-  const quote = await getYahooIndiaQuote(finalSymbol);
-  return {
-    symbol: finalSymbol,
-    pricePerShare: quote?.regularMarketPrice ?? null,
-    name: quote?.shortName || quote?.longName || finalSymbol,
-  };
-}
 
 // 📌 HOLDING DETAILS 
 router.get("/holding/:symbol", requireAuth, async (req, res) => {
@@ -226,7 +178,7 @@ router.post("/sell", requireAuth, async (req, res) => {
       return res.status(400).json({ error: "Not enough shares" });
     }
 
-    const { pricePerShare } = await getCurrentPrice(symbol);
+    const { pricePerShare, quoteTime } = await getCurrentPrice(symbol);
     if (!pricePerShare) {
       await client.query("ROLLBACK");
       return res.status(400).json({ error: "Price unavailable" });
@@ -270,6 +222,7 @@ router.post("/sell", requireAuth, async (req, res) => {
         productType: finalProductType,
         category: category || "REGULAR",
         executionPrice: pricePerShare,
+        quoteTime,
         pnl: estimatedPnl,
       });
     } catch (kafkaErr) {

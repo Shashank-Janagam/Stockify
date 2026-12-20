@@ -101,7 +101,7 @@ class UpstoxFeedService {
         close: tickData.close ?? tickData.price ?? null,
         change: tickData.change ?? 0,
         percent: tickData.percent ?? 0,
-        timestamp: tickData.timestamp || new Date().toISOString(),
+        timestamp: tickData.timestamp ?? null,
       };
       this.latestTicks.set(clean, formatted);
       this.latestTicks.set(`${clean}.NS`, formatted);
@@ -201,7 +201,7 @@ class UpstoxFeedService {
         percent:      parsed.ltp && parsed.prev_close && parsed.prev_close !== 0
                         ? Number((((parsed.ltp - parsed.prev_close) / parsed.prev_close) * 100).toFixed(2))
                         : 0,
-        timestamp:    parsed.timestamp || new Date().toISOString(),
+        timestamp:    parsed.timestamp ?? null,
       };
 
       this.latestTicks.set(cleanSymbol, tickData);
@@ -537,7 +537,7 @@ class UpstoxFeedService {
           close:        quote.regularMarketPrice ?? null,
           change:       quote.regularMarketChange ?? 0,
           percent:      quote.regularMarketChangePercent ?? 0,
-          timestamp:    new Date().toISOString(),
+          timestamp:    quote.regularMarketTime ?? null,
         };
         this.latestTicks.set(cleanSymbol, tickData);
         this.latestTicks.set(`${cleanSymbol}.NS`, tickData);

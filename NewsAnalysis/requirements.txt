@@ -3,6 +3,7 @@ uvicorn
 motor
 pymongo
 requests
+beautifulsoup4
 python-dotenv
 groq
 pydantic

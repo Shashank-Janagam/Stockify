@@ -9,6 +9,8 @@
  *  - Formatted X-axis and right Y-axis
  *  - 1-click Line / Candle toggle matching reference UI
  */
+import { useTheme } from "../../context/ThemeContext";
+import { chartPalette } from "./chartPalette";
 import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -79,6 +81,7 @@ export default function BacktestChart({
   defaultChartType = "line",
   pnl,
 }: Props) {
+  const { theme } = useTheme();
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 420 });
@@ -260,6 +263,7 @@ export default function BacktestChart({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    const palette = chartPalette();
     const dpr = window.devicePixelRatio || 1;
     canvas.width = dimensions.width * dpr;
     canvas.height = dimensions.height * dpr;
@@ -312,11 +316,11 @@ export default function BacktestChart({
     const xAt = (i: number) => ((i - startIdx) / view.zoom) * chartWidth;
 
     // ── Draw background ──────────────────────────────────────────────────────
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = palette.surface;
     ctx.fillRect(0, 0, width, height);
 
     // ── Ultra-subtle grid lines ──────────────────────────────────────────────
-    ctx.strokeStyle = "#f8fafc";
+    ctx.strokeStyle = theme === "dark" ? palette.line : "#f8fafc";
     ctx.lineWidth = 1;
     const gridLines = 5;
     for (let i = 0; i <= gridLines; i++) {
@@ -336,12 +340,12 @@ export default function BacktestChart({
       const x1 = xAt(Math.max(region.buyIdx, startIdx));
       const x2 = xAt(Math.min(region.sellIdx, endIdx));
       if (x2 <= x1) continue;
-      ctx.fillStyle = "rgba(226, 232, 240, 0.45)"; // Soft gray hold zone matching screenshot
+      ctx.fillStyle = theme === "dark" ? "rgba(148,163,184,.12)" : "rgba(226, 232, 240, 0.45)"; // Soft gray hold zone matching screenshot
       ctx.fillRect(x1, 0, x2 - x1, priceHeight);
     }
 
     // ── Y-axis labels (Right aligned: 3.4k, 3.0k, 2.7k...) ───────────────────
-    ctx.fillStyle = "#64748b";
+    ctx.fillStyle = palette.muted;
     ctx.font = "10px Inter, system-ui, sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
@@ -352,7 +356,7 @@ export default function BacktestChart({
     }
 
     // ── X-axis labels (Feb '23, Mar '23, Apr '23...) ─────────────────────────
-    ctx.fillStyle = "#64748b";
+    ctx.fillStyle = palette.muted;
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
     const labelStep = Math.max(1, Math.ceil(view.zoom / 7));
@@ -500,11 +504,11 @@ export default function BacktestChart({
 
     // ── Oscillator Sub-Panel (RSI with 70, 50, 30 Guidelines) ────────────────
     if (hasOscillators && oscPanelH > 0) {
-      ctx.strokeStyle = "#e2e8f0";
+      ctx.strokeStyle = palette.line;
       ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(0, oscPanelY); ctx.lineTo(chartWidth, oscPanelY); ctx.stroke();
 
-      ctx.fillStyle = "#ffffff";
+      ctx.fillStyle = palette.surface;
       ctx.fillRect(0, oscPanelY, chartWidth, oscPanelH);
 
       let oscMin = 0, oscMax = 100;
@@ -532,7 +536,7 @@ export default function BacktestChart({
         for (const e of s.data) { if (e.value != null) dateMap[String(e.date).substring(0, 19)] = e.value; }
 
         ctx.beginPath();
-        ctx.strokeStyle = "#1e293b"; // Charcoal line matching screenshot
+        ctx.strokeStyle = palette.ink; // Charcoal line matching screenshot
         ctx.lineWidth = 1.6;
         let started = false;
         for (let i = 0; i < visible.length; i++) {
@@ -547,7 +551,7 @@ export default function BacktestChart({
 
         // Shaded soft channel
         ctx.globalAlpha = 0.06;
-        ctx.fillStyle = "#1e293b";
+        ctx.fillStyle = palette.ink;
         ctx.fillRect(0, oscToY(70), chartWidth, oscToY(30) - oscToY(70));
         ctx.globalAlpha = 1;
       }
@@ -556,7 +560,7 @@ export default function BacktestChart({
     // ── Crosshair HUD ────────────────────────────────────────────────────────
     const ch = view.crosshair;
     if (ch && ch.x >= 0 && ch.x <= chartWidth) {
-      ctx.strokeStyle = "rgba(0, 0, 0, 0.2)";
+      ctx.strokeStyle = theme === "dark" ? palette.muted : "rgba(0, 0, 0, 0.2)";
       ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(ch.x, 0); ctx.lineTo(ch.x, hasOscillators ? oscPanelY + oscPanelH : priceHeight); ctx.stroke();
 
@@ -598,7 +602,7 @@ export default function BacktestChart({
       }
     }
 
-  }, [candles, trades, indicatorSeries, dimensions, tradesByCandleIdx, tradeRegions, chartType, visibleIndicators, activePriceIndicators, activeOscillators, hasOscillators, renderTick]);
+  }, [theme, candles, trades, indicatorSeries, dimensions, tradesByCandleIdx, tradeRegions, chartType, visibleIndicators, activePriceIndicators, activeOscillators, hasOscillators, renderTick]);
 
   // ── Native Wheel Zoom with Cursor Anchoring ───────────────────────────────
   useEffect(() => {
@@ -726,21 +730,21 @@ export default function BacktestChart({
       {/* ── Mode Toggle & Zoom Toolbar ── */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6, gap: 6, flexWrap: "wrap" }}>
         {/* Left: Trade Coverage Info */}
-        <div style={{ fontSize: 11, color: "#64748b", display: "flex", alignItems: "center", gap: 6 }}>
+        <div style={{ fontSize: 11, color: "var(--pb-muted, #64748b)", display: "flex", alignItems: "center", gap: 6 }}>
           <span>Showing <strong>{candles.length}</strong> candles · <strong>{trades.length}</strong> trade pins</span>
         </div>
 
         {/* Right: Zoom controls and Line/Candle Toggle */}
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
           {/* Zoom controls */}
-          <div style={{ display: "flex", background: "#f8fafc", borderRadius: 6, padding: 2, border: "1px solid #e2e8f0", gap: 2 }}>
+          <div style={{ display: "flex", background: "var(--pb-soft, #f8fafc)", borderRadius: 6, padding: 2, border: "1px solid var(--pb-line, #e2e8f0)", gap: 2 }}>
             <button
               type="button"
               title="Zoom In (or use mouse scroll wheel)"
               style={{
                 border: "none",
                 background: "transparent",
-                color: "#0f172a",
+                color: "var(--pb-ink, #0f172a)",
                 fontWeight: 800,
                 fontSize: 13,
                 padding: "2px 8px",
@@ -757,7 +761,7 @@ export default function BacktestChart({
               style={{
                 border: "none",
                 background: "transparent",
-                color: "#0f172a",
+                color: "var(--pb-ink, #0f172a)",
                 fontWeight: 800,
                 fontSize: 13,
                 padding: "2px 8px",
@@ -772,9 +776,9 @@ export default function BacktestChart({
               type="button"
               title="Zoom directly to frame all executed trades"
               style={{
-                border: "1px solid #cbd5e1",
-                background: "#ffffff",
-                color: "#2563eb",
+                border: "1px solid var(--pb-edge, #cbd5e1)",
+                background: "var(--pb-surface, #ffffff)",
+                color: "var(--pb-blue, #2563eb)",
                 fontWeight: 700,
                 fontSize: 10,
                 padding: "2px 8px",
@@ -790,9 +794,9 @@ export default function BacktestChart({
               type="button"
               title="Fit all candles & timeline"
               style={{
-                border: "1px solid #e2e8f0",
-                background: "#ffffff",
-                color: "#0f172a",
+                border: "1px solid var(--pb-line, #e2e8f0)",
+                background: "var(--pb-surface, #ffffff)",
+                color: "var(--pb-ink, #0f172a)",
                 fontWeight: 600,
                 fontSize: 10,
                 padding: "2px 8px",
@@ -807,13 +811,13 @@ export default function BacktestChart({
           </div>
 
           {/* Line vs Candle toggle */}
-          <div style={{ display: "flex", background: "#f1f5f9", borderRadius: 6, padding: 2, border: "1px solid #e2e8f0" }}>
+          <div style={{ display: "flex", background: "var(--pb-hover, #f1f5f9)", borderRadius: 6, padding: 2, border: "1px solid var(--pb-line, #e2e8f0)" }}>
             <button
               type="button"
               style={{
-                border: chartType === "line" ? "1px solid #cbd5e1" : "none",
-                background: chartType === "line" ? "#ffffff" : "transparent",
-                color: chartType === "line" ? "#0f172a" : "#64748b",
+                border: chartType === "line" ? "1px solid var(--pb-edge, #cbd5e1)" : "none",
+                background: chartType === "line" ? "var(--pb-surface, #ffffff)" : "transparent",
+                color: chartType === "line" ? "var(--pb-ink, #0f172a)" : "var(--pb-muted, #64748b)",
                 fontWeight: chartType === "line" ? 600 : 500,
                 fontSize: 11,
                 padding: "3px 10px",
@@ -831,9 +835,9 @@ export default function BacktestChart({
             <button
               type="button"
               style={{
-                border: chartType === "candle" ? "1px solid #cbd5e1" : "none",
-                background: chartType === "candle" ? "#ffffff" : "transparent",
-                color: chartType === "candle" ? "#0f172a" : "#64748b",
+                border: chartType === "candle" ? "1px solid var(--pb-edge, #cbd5e1)" : "none",
+                background: chartType === "candle" ? "var(--pb-surface, #ffffff)" : "transparent",
+                color: chartType === "candle" ? "var(--pb-ink, #0f172a)" : "var(--pb-muted, #64748b)",
                 fontWeight: chartType === "candle" ? 600 : 500,
                 fontSize: 11,
                 padding: "3px 10px",
@@ -862,7 +866,7 @@ export default function BacktestChart({
           minHeight: 380,
           borderRadius: 8,
           overflow: "hidden",
-          background: "#ffffff",
+          background: "var(--pb-surface, #ffffff)",
         }}
       >
         <canvas

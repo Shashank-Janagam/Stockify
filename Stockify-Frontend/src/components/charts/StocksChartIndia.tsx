@@ -34,8 +34,9 @@ ChartJS.register(
 );
 
 import { Chart } from "react-chartjs-2";
+import { chartPalette, darkMarketColors } from "./chartPalette";
 import "chartjs-adapter-date-fns";
-import { useEffect, useState } from "react";
+import { useTheme } from "../../context/ThemeContext";
 
 type Trade = {
   side: "BUY" | "SELL";
@@ -113,6 +114,7 @@ const growwPlugin = {
     const ctx = chart.ctx;
     const meta = chart.getDatasetMeta(0);
     if (!meta?.data?.length) return;
+    const palette = chartPalette();
 
     ctx.save();
 
@@ -465,17 +467,17 @@ if (timeframe === "1D") {
       if (startX > maxX) startX = maxX;
 
       /* optional background pill */
-      ctx.fillStyle = "rgba(255,255,255,0.95)";
+      ctx.fillStyle = palette.panel;
       ctx.fillRect(startX - 6, yText - 14, labelWidth + 12, 20);
 
       /* price */
       ctx.font = "600 14px Inter, system-ui, sans-serif";
-      ctx.fillStyle = "#111827";
+      ctx.fillStyle = palette.ink;
       ctx.fillText(priceText, startX, yText);
 
       /* date */
       ctx.font = "12px Inter, system-ui, sans-serif";
-      ctx.fillStyle = "#6b7280";
+      ctx.fillStyle = palette.muted;
       ctx.fillText(dateText, startX + pw + 6, yText);
     }
     /* =====================
@@ -555,7 +557,7 @@ if (!Array.isArray(dataPoints) || !dataPoints.length) return;
       ctx.shadowColor = "rgba(0,0,0,0.12)";
       ctx.shadowBlur = 10;
       ctx.shadowOffsetY = 2;
-      ctx.fillStyle = "#ffffff";
+      ctx.fillStyle = palette.panel;
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 7);
       else ctx.rect(boxX, boxY, boxWidth, boxHeight);
@@ -564,7 +566,7 @@ if (!Array.isArray(dataPoints) || !dataPoints.length) return;
 
       // Box Border
       ctx.save();
-      ctx.strokeStyle = "#e2e8f0";
+      ctx.strokeStyle = palette.line;
       ctx.lineWidth = 1;
       ctx.beginPath();
       if (ctx.roundRect) ctx.roundRect(boxX, boxY, boxWidth, boxHeight, 7);
@@ -596,14 +598,14 @@ if (!Array.isArray(dataPoints) || !dataPoints.length) return;
       // Quantity text
       const qtyText = `${trade.quantity || 1} qty`;
       ctx.font = "600 9px Inter, sans-serif";
-      ctx.fillStyle = "#64748b";
+      ctx.fillStyle = palette.muted;
       ctx.textAlign = "right";
       ctx.textBaseline = "middle";
       ctx.fillText(qtyText, boxX + boxWidth - padding, topRowY + bHeight / 2 + 0.5);
 
       // Price Text
       ctx.font = "bold 11px Inter, sans-serif";
-      ctx.fillStyle = "#0f172a";
+      ctx.fillStyle = palette.ink;
       ctx.textAlign = "left";
       ctx.textBaseline = "top";
       ctx.fillText(`₹${tradePrice.toFixed(2)}`, boxX + padding, topRowY + bHeight + 4);
@@ -730,8 +732,8 @@ export function GraphSkeleton() {
         height: "360px",
         width: "100%",
         position: "relative",
-        backgroundColor: "white",
-        borderBottom: "1px solid #e5e7eb",
+        backgroundColor: "var(--pb-surface, white)",
+        borderBottom: "1px solid var(--pb-edge, #e5e7eb)",
         overflow: "hidden"
       }}
     >
@@ -804,6 +806,7 @@ export function StockChartIndia({
   trades,
   pendingSL
 }: Props) {
+  const { theme } = useTheme();
   if (!lineData.length) return null;
 
   function getNseMarketWindowIST(anchorTs: number) {
@@ -888,16 +891,9 @@ export function StockChartIndia({
   const maxPriceFinal = Math.max(...allVisiblePrices);
   const pad = (maxPriceFinal - minPriceFinal) * 0.15 || minPriceFinal * 0.01 || 2;
   const isMarketOpen = marketState === "REGULAR" || marketState === "SIMULATION";
-  const [lineColor, setLineColor] = useState("");
-  useEffect(() => {
-    const pct = Number(percent) || 0;
-
-    setLineColor(
-      pct > 0 ? "#00b386" :
-      pct < 0 ? "#f76767" :
-      "#9ca3af"
-    );
-  }, [timeframe, percent]);
+  const pct = Number(percent) || 0;
+  const colors = theme === "dark" ? darkMarketColors : { gain: "#00b386", loss: "#f76767", flat: "#9ca3af" };
+  const lineColor = pct > 0 ? colors.gain : pct < 0 ? colors.loss : colors.flat;
 
   const chartData = lineData.filter(d => !isNaN(d.x) && !isNaN(d.y));
   currentIndex = chartData.length - 1;

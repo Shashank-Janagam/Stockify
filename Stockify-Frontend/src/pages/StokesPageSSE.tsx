@@ -1047,7 +1047,7 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
               </button>
               {chartType === "candle" && timeframe === "1D" && (
                 <>
-                  <div style={{width: 1, backgroundColor: '#e2e8f0', margin: '0 4px', height: '16px'}}></div>
+                  <div style={{width: 1, backgroundColor: 'var(--pb-edge, #e2e8f0)', margin: '0 4px', height: '16px'}}></div>
                   <button
                     className={candleInterval === "1m" ? "active" : ""}
                     onClick={() => setCandleInterval("1m")}

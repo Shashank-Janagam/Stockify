@@ -246,7 +246,7 @@ const HoldingsPage: React.FC = () => {
                             <span className="hp-primary">
                               {h.quantity} shares
                               {!!h.allocatedQty && (
-                                <span style={{ marginLeft: '6px', fontSize: '10px', backgroundColor: 'rgba(239,68,68,0.1)', color: '#ef4444', padding: '2px 4px', borderRadius: '4px', border: '1px solid rgba(239,68,68,0.2)' }}>
+                                <span style={{ marginLeft: '6px', fontSize: '10px', backgroundColor: 'rgba(239,68,68,0.1)', color: 'var(--pb-negative, #ef4444)', padding: '2px 4px', borderRadius: '4px', border: '1px solid rgba(239,68,68,0.2)' }}>
                                   {h.allocatedQty} allocated {h.stopLoss ? `@ ${fmt(h.stopLoss)}` : ''}
                                 </span>
                               )}

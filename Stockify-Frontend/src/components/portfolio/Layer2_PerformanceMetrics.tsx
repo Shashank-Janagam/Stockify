@@ -2,6 +2,7 @@ import React, { useState } from "react";
 
 interface Props {
   winRate: number;
+  windows?: Record<string, { count: number; rate: number | null }>;
   sharpeRatio: number;
   maxDrawdown?: number;
   avgHoldTime?: string;
@@ -12,23 +13,11 @@ interface Props {
 const WIN_WINDOWS = ["1D", "7D", "30D", "ALL"] as const;
 type WinWindow = typeof WIN_WINDOWS[number];
 
-// Simulated per-window win rates derived from the overall
-function deriveWindowRates(base: number): Record<WinWindow, number> {
-  const jitter = (delta: number) => Math.min(100, Math.max(0, Math.round(base + delta)));
-  return {
-    "1D":  jitter(Math.random() > 0.5 ? 4 : -4),
-    "7D":  jitter(Math.random() > 0.5 ? 2 : -2),
-    "30D": jitter(Math.random() > 0.5 ? 1 : -1),
-    "ALL": base,
-  };
-}
-
 const Layer2_PerformanceMetrics: React.FC<Props> = ({
-  winRate, sharpeRatio, maxDrawdown = 0, avgHoldTime = "—", totalClosed, loading,
+  winRate, windows, sharpeRatio, maxDrawdown, avgHoldTime = "—", totalClosed, loading,
 }) => {
   const [winWindow, setWinWindow] = useState<WinWindow>("ALL");
-  const windowRates = React.useMemo(() => deriveWindowRates(winRate), [winRate]);
-  const displayWinRate = windowRates[winWindow];
+  const selected = winWindow === "ALL" ? { rate: winRate, count: totalClosed } : windows?.[winWindow];
 
   const sharpeNorm = Math.min(Math.max(sharpeRatio / 3, 0), 1); // 0–1 for bar
   const sharpeColor = sharpeRatio >= 1 ? "var(--pc-green)" : sharpeRatio >= 0 ? "var(--pc-amber)" : "var(--pc-red)";
@@ -54,7 +43,7 @@ const Layer2_PerformanceMetrics: React.FC<Props> = ({
       <div className="pc-metric-card">
         <div className="pc-metric-icon" style={{ background: "var(--pc-green-dim)" }}>🎯</div>
         <div className="pc-metric-label">Win Rate</div>
-        <div className="pc-metric-val pc-green-text">{displayWinRate}%</div>
+        <div className="pc-metric-val pc-green-text">{selected?.count ? selected.rate + "%" : "—"}</div>
         <div className="pc-winrate-pills">
           {WIN_WINDOWS.map(w => (
             <button
@@ -64,7 +53,7 @@ const Layer2_PerformanceMetrics: React.FC<Props> = ({
             >{w}</button>
           ))}
         </div>
-        <div className="pc-metric-sub">{totalClosed} closed trades analysed</div>
+        <div className="pc-metric-sub">{selected?.count ?? 0} closed trades analysed</div>
       </div>
 
       {/* Sharpe Ratio */}
@@ -72,9 +61,9 @@ const Layer2_PerformanceMetrics: React.FC<Props> = ({
         <div className="pc-metric-icon" style={{ background: "var(--pc-blue-dim)" }}>📐</div>
         <div className="pc-metric-label">Sharpe Ratio</div>
         <div className="pc-metric-val" style={{ color: sharpeColor }}>
-          {sharpeRatio != null ? sharpeRatio.toFixed(2) : "—"}
+          {totalClosed > 1 && sharpeRatio != null ? sharpeRatio.toFixed(2) : "—"}
         </div>
-        <div className="pc-sharpe-bar-wrap">
+        <div className="pc-sharpe-bar-wrap" hidden={totalClosed < 2}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span className="pc-metric-sub">Annualised risk-adj. return</span>
             <span style={{ fontSize: 10, color: "var(--pc-text-2)", fontWeight: 600 }}>
@@ -95,14 +84,6 @@ const Layer2_PerformanceMetrics: React.FC<Props> = ({
           {maxDrawdown != null ? `-${Math.abs(maxDrawdown).toFixed(2)}%` : "—"}
         </div>
         <div className="pc-metric-sub">Peak-to-trough portfolio loss</div>
-        <div style={{
-          marginTop: 4, padding: "6px 10px", borderRadius: 7,
-          background: Math.abs(maxDrawdown) < 10 ? "var(--pc-green-dim)" : Math.abs(maxDrawdown) < 20 ? "var(--pc-amber-dim)" : "var(--pc-red-dim)",
-          color: Math.abs(maxDrawdown) < 10 ? "var(--pc-green)" : Math.abs(maxDrawdown) < 20 ? "var(--pc-amber)" : "var(--pc-red)",
-          fontSize: 11, fontWeight: 700,
-        }}>
-          {Math.abs(maxDrawdown) < 10 ? "✓ Controlled risk" : Math.abs(maxDrawdown) < 20 ? "⚠ Moderate risk" : "⛔ High drawdown"}
-        </div>
       </div>
 
       {/* Avg Hold Time */}

@@ -18,10 +18,11 @@ from fastapi.concurrency import run_in_threadpool
 import yfinance as yf
 
 from database import db, announcements_collection, digest_collection, company_profiles_collection, sector_mappings_collection
-from bse_fetcher import fetch_overall_market_announcements
-from llm_enrichment import enrich_announcements_batch
+from bse_fetcher import fetch_overall_market_announcements, fetch_company_filings, IST
+from llm_enrichment import enrich_announcements_batch, analyze_text_keywords
 
 app = FastAPI(title="Stockify News Analysis API")
+feed_status = "checking"
 
 app.add_middleware(
     CORSMiddleware,
@@ -153,6 +154,7 @@ async def get_all_news(
         query_filter["category"] = category
     if sentiment and sentiment != "all":
         query_filter["sentiment"] = sentiment
+        query_filter["source"] = {"$ne": "Screener"}
     if search:
         query_filter["$or"] = [
             {"company_name": {"$regex": search, "$options": "i"}},
@@ -161,33 +163,16 @@ async def get_all_news(
 
     total = await announcements_collection.count_documents(query_filter)
     
-    # Fallback to fetching live announcements if database is completely empty
-    if total == 0 and (not category or category == "all") and (not sentiment or sentiment == "all") and not search:
-        market_announcements = await run_in_threadpool(fetch_overall_market_announcements)
-        await resolve_announcement_symbols(market_announcements)
-        market_announcements = [ann for ann in market_announcements if str(ann.get("symbol", "")).upper().endswith(".NS")]
-        data = [format_announcement(ann) for ann in market_announcements[:limit]]
-        return {
-            "data": data,
-            "pagination": {
-                "page": page,
-                "limit": limit,
-                "total": len(market_announcements),
-                "totalPages": 1,
-                "hasMore": False
-            }
-        }
-        
     cursor = announcements_collection.find(query_filter).sort("announced_at", -1)
     skip = (page - 1) * limit
     docs = await cursor.skip(skip).limit(limit).to_list(length=limit)
     
-    await resolve_announcement_symbols(docs)
     data = [format_announcement(doc) for doc in docs]
     totalPages = (total + limit - 1) // limit if total > 0 else 1
     hasMore = page < totalPages
     
     return {
+        "feed_status": feed_status,
         "data": data,
         "pagination": {
             "page": page,
@@ -648,7 +633,26 @@ async def get_daily_digest():
     }
     return fallback_digest
 
+async def import_fallback(symbols):
+    rows = await run_in_threadpool(fetch_company_filings, symbols)
+    cutoff = (datetime.now(IST) - timedelta(days=7)).replace(tzinfo=None).isoformat()
+    recent = [row for row in rows if row["announced_at"] >= cutoff]
+    for row in recent:
+        row["category"] = analyze_text_keywords(row["headline"]) or "other"
+        # A filing may already exist under the exchange's own news ID.
+        await announcements_collection.update_one(
+            {"$or": [{"bse_id": row["bse_id"]}, {
+                "symbol": row["symbol"], "announced_at": row["announced_at"],
+                "headline": row["headline"],
+            }]},
+            {"$setOnInsert": row}, upsert=True,
+        )
+    return bool(recent)
+
+
 async def fetch_news_periodically():
+    global feed_status
+    offset = 0
     while True:
         try:
             if not NSE_STOCKS:
@@ -656,6 +660,12 @@ async def fetch_news_periodically():
                 
             print("Running scheduled 10-min news fetch for overall market...")
             market_announcements = await run_in_threadpool(fetch_overall_market_announcements)
+            if not market_announcements:
+                # Rotate a small batch per poll to limit requests to the secondary source.
+                symbols = sorted(NSE_STOCKS)
+                batch = (symbols + symbols)[offset:offset + min(6, len(symbols))]
+                offset = (offset + len(batch)) % max(1, len(symbols))
+                feed_status = "fallback" if await import_fallback(batch) else "offline"
             
             if market_announcements:
                 # Check which of these are actually new
@@ -683,7 +693,9 @@ async def fetch_news_periodically():
                         print("Scheduled fetch: No new overall market announcements matched NSE list")
                 else:
                     print("Scheduled fetch: No new overall market announcements")
+                feed_status = "primary"
         except Exception as e:
+            feed_status = "offline"
             print(f"Error in background fetch task: {e}")
         
         await asyncio.sleep(600) # 10 minutes

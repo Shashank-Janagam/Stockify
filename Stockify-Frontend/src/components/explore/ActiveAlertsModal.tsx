@@ -235,7 +235,7 @@ export default function ActiveAlertsModal({
                 padding: "8px 12px",
                 borderRadius: "6px",
                 background: "rgba(5, 150, 105, 0.1)",
-                color: "#059669",
+                color: "var(--pb-positive, #059669)",
                 fontSize: "12px",
                 fontWeight: 600,
                 display: "flex",

@@ -68,7 +68,7 @@ export const RecursiveBuilder = ({ dslString, onChange, color }: { dslString: st
     rootNode = JSON.parse(dslString);
     if (!rootNode || !rootNode.operator) throw new Error();
   } catch (e) {
-    return <div style={{ color: '#ef4444' }}>Invalid JSON in DSL editor. Please fix the JSON first.</div>;
+    return <div style={{ color: 'var(--pb-negative, #ef4444)' }}>Invalid JSON in DSL editor. Please fix the JSON first.</div>;
   }
 
   const handleChange = (path: number[], updater: (n: any) => any) => {
@@ -126,7 +126,7 @@ export const RecursiveBuilder = ({ dslString, onChange, color }: { dslString: st
               onChange={value => handleChange(path, n => ({...n,value}))} />
           )}
           
-          <button className="pb-btn" style={{ padding: '2px 8px', marginLeft: 'auto', background: '#fef2f2', color: '#ef4444' }} onClick={() => handleDelete(path)}>X</button>
+          <button className="pb-btn" style={{ padding: '2px 8px', marginLeft: 'auto', background: 'var(--pb-negative-bg, #fef2f2)', color: 'var(--pb-negative, #ef4444)' }} onClick={() => handleDelete(path)}>X</button>
         </div>
       );
     }

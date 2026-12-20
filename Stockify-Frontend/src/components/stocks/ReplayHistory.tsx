@@ -65,7 +65,7 @@ export default function ReplayHistory({ symbol, activeSessionId }: ReplayHistory
                 <div className="rh-capital-row">
                   <span className="rh-init">₹{fmt(s.initialCapital)}</span>
                   <span className="rh-arrow">→</span>
-                  <span className="rh-final" style={{ color: positive ? '#16a34a' : '#dc2626' }}>
+                  <span className="rh-final" style={{ color: positive ? 'var(--pb-positive, #16a34a)' : 'var(--pb-negative, #dc2626)' }}>
                     ₹{fmt(s.currentCash)}
                   </span>
                 </div>

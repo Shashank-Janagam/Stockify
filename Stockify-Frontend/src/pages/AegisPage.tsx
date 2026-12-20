@@ -1,3 +1,4 @@
+import { useTheme } from "../context/ThemeContext";
 import { memo, useLayoutEffect, useState, useRef, useEffect, useContext, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { AuthContext } from "../auth/AuthProvider";
@@ -21,6 +22,12 @@ import { AgentDashboardCard } from "../components/agents/AgentDashboardCard";
 import { AgentActivityCard } from "../components/agents/AgentActivityCard";
 import { AgentWorkspaceView } from "../components/agents/AgentWorkspaceView";
 import aegisLogo from "../assets/logos/aegis.png";
+import SearchOverlay from "../components/layout/SearchOverlay";
+import AegisShareActions from "./AegisShareActions";
+import AegisHistory, { type ConvMeta, type ChatChanges } from "./AegisHistory";
+import { Trash2 } from "lucide-react";
+import { ArrowUp, AudioLines, Check, ChevronDown, Copy, Ellipsis, FileText, LayoutGrid, Mic, Moon, PanelLeft, Plus, Search, Share, SlidersHorizontal, Square, SquarePen, Sun, ThumbsDown, ThumbsUp, Volume2, X } from "lucide-react";
+import "../Styles/AegisChat.css";
 
 const HOST = import.meta.env.VITE_HOST_ADDRESS || "";
 
@@ -49,7 +56,6 @@ interface QuoteData {
   symbol?: string;
 }
 
-interface ConvMeta { id: string; title: string; updatedAt: string; }
 
 
 
@@ -2025,41 +2031,87 @@ export function StockChartCard({ symbol, initialQuote }: { symbol: string; initi
 }
 
 
-const HERO_PROMPTS = [
-  "What would you like |to explore today?",
-  "Which stock |should we analyze next?",
-  "Let's backtest |a new trading strategy.",
-  "Want to learn about |technical indicators?",
-  "How can I help you |understand the market?",
-  "Ready to review |your portfolio risk?",
-  "Let's dive into |some financial data.",
-  "Curious about |candlestick patterns?"
+const greetings = [
+  "What would you like to explore today?",
+  "Which stock should we analyze next?",
+  "Let’s backtest a new trading strategy.",
+  "Want to learn about technical indicators?",
+  "How can I help you understand the market?",
+  "Ready to review your portfolio risk?",
+  "Let’s dive into some financial data.",
+  "Curious about candlestick patterns?",
 ];
 
-function TypewriterQuote({ activeConvId }: { activeConvId: string | null }) {
-  const [fullText, setFullText] = useState("");
+const modelGroups = [
+  { provider: "Google Gemini", models: [
+    { id: "gemini-4-hydrogen", name: "Gemini 4 hydrogen", tag: "Flagship" },
+    { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash", tag: "Fast" },
+    { id: "gemini-3.6-flash", name: "Gemini 3.6 Flash", tag: "Fast" },
+    { id: "gemini-3-flash", name: "Gemini 3 Flash", tag: "Fast" },
+    { id: "gemini-3.5-flash-lite", name: "Gemini 3.5 Flash Lite", tag: "Recommended" },
+    { id: "gemini-3.1-flash-lite", name: "Gemini 3.1 Flash Lite", tag: "Lite" },
+    { id: "gemini-2.5-flash-lite", name: "Gemini 2.5 Flash Lite", tag: "Lite" },
+    { id: "gemma-3-27b-it", name: "Gemma 3 27B", tag: "Free / Open" },
+  ] },
+  { provider: "Groq", models: [
+    { id: "openai/gpt-oss-120b", name: "gpt-oss-120b", tag: "120B" },
+    { id: "openai/gpt-oss-20b", name: "gpt-oss-20b", tag: "20B" },
+    { id: "qwen/qwen3.8-27b", name: "qwen3.8-27b", tag: "27B" },
+  ] },
+];
 
-  useEffect(() => {
-    const quote = HERO_PROMPTS[Math.floor(Math.random() * HERO_PROMPTS.length)];
-    setFullText(quote);
-  }, [activeConvId]);
+type Dictation = {
+  onresult: (event: { results: { transcript: string }[][] }) => void;
+  onend: () => void;
+  onerror: (event: { error: string }) => void;
+  start(): void;
+  stop(): void;
+  abort(): void;
+};
+type SpeechWindow = Window & {
+  SpeechRecognition?: new () => Dictation;
+  webkitSpeechRecognition?: new () => Dictation;
+};
 
-  // Find split point: pipe marks where accent color starts
-  const pipeIdx = fullText.indexOf("|");
-  const plainText = fullText.replace("|", "");
-  const part1End = pipeIdx >= 0 ? pipeIdx : plainText.length;
-  
-  const text1 = plainText.slice(0, part1End);
-  const text2 = plainText.slice(part1End);
-
+function ReplyActions({ text }: { text: string }) {
+  const [vote, setVote] = useState("");
+  const [copied, setCopied] = useState("");
+  const [reading, setReading] = useState(false);
+  const voice = useRef<SpeechSynthesisUtterance | null>(null);
+  useEffect(() => () => {
+    if (voice.current) window.speechSynthesis.cancel();
+  }, []);
+  const speak = () => {
+    window.speechSynthesis.cancel();
+    if (reading) {
+      setReading(false);
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(text.replace(/[*#`]/g, ""));
+    voice.current = utterance;
+    utterance.onend = utterance.onerror = () => {
+      if (voice.current === utterance) {
+        setReading(false);
+        voice.current = null;
+      }
+    };
+    setReading(true);
+    window.speechSynthesis.speak(utterance);
+  };
   return (
-    <h1 className="aegis-hero-heading">
-      <span className="aegis-hero-heading-white">{text1}</span><span className="aegis-hero-heading-gold">{text2}</span>
-    </h1>
+    <div className="ac-reply-actions">
+      <button title="Copy" onClick={async () => {
+        try { await navigator.clipboard.writeText(text); setCopied("Copied"); }
+        catch { setCopied("Copy unavailable"); }
+        setTimeout(() => setCopied(""), 2200);
+      }}>{copied === "Copied" ? <Check /> : <Copy />}</button>
+      <button title="Helpful" aria-pressed={vote === "up"} onClick={() => setVote(vote === "up" ? "" : "up")}><ThumbsUp /></button>
+      <button title="Not helpful" aria-pressed={vote === "down"} onClick={() => setVote(vote === "down" ? "" : "down")}><ThumbsDown /></button>
+      {"speechSynthesis" in window && <button title={reading ? "Stop reading" : "Read aloud"} onClick={speak}>{reading ? <Square /> : <Volume2 />}</button>}
+      <span role="status">{copied}</span>
+    </div>
   );
 }
-
-
 
 /* ═══════════════════════════════════════════
    MAIN AEGIS PAGE
@@ -2076,20 +2128,127 @@ export default function AegisPage() {
   const urlChatId = searchParams.get('chat');
 
   const [activeConvId, setActiveConvId] = useState<string | null>(() => {
-    return urlChatId || localStorage.getItem('aegis-active-conv') || crypto.randomUUID();
+    return urlChatId || localStorage.getItem('aegis-active-conv');
   });
+  const [greeting, setGreeting] = useState(() => Math.floor(Math.random() * greetings.length));
+  const [stockPicker, setStockPicker] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<ConvMeta | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const deleteDialog = useRef<HTMLDialogElement>(null);
+  const pendingSaves = useRef(new Map<string, Promise<void>>());
+  const loadedSnapshot = useRef<Message[] | null>(null);
   const [serverConvs, setServerConvs] = useState<ConvMeta[]>([]);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const [isDark, setIsDark] = useState<boolean>(() => localStorage.getItem('aegis-theme') !== 'light');
+  const activeChat = serverConvs.find(c => c.id === activeConvId);
+  const locked = !!activeChat?.locked;
+  const navigate = useNavigate();
+  const [mobile, setMobile] = useState(() => matchMedia("(max-width: 800px)").matches);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(() => !matchMedia("(max-width: 800px)").matches);
+  const [sidebarWidth, setSidebarWidth] = useState(() => Math.min(480, Math.max(220, Number(localStorage.getItem("aegis-sidebar-width")) || 264)));
+  const resizeSidebar = (event: React.PointerEvent<HTMLDivElement>) => {
+    const handle = event.currentTarget;
+    handle.setPointerCapture(event.pointerId);
+    const move = (e: PointerEvent) => setSidebarWidth(Math.min(480, Math.max(220, e.clientX)));
+    const stop = (e: PointerEvent) => {
+      handle.releasePointerCapture(e.pointerId);
+      localStorage.setItem("aegis-sidebar-width", String(Math.min(480, Math.max(220, e.clientX))));
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", stop);
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", stop);
+  };
+  const [query, setQuery] = useState("");
+  const [searching, setSearching] = useState(false);
+  const [menu, setMenu] = useState<"more" | "model" | "share" | null>(null);
+  const [notice, setNotice] = useState("");
+  const [listening, setListening] = useState(false);
+  const recognition = useRef<Dictation | null>(null);
+  const speechWindow = window as SpeechWindow;
+  const Recognition = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
+  const composer = useRef<HTMLTextAreaElement>(null);
+  const file = useRef<HTMLInputElement>(null);
+  const loadId = useRef(0);
+  const closeDrawer = () => { if (mobile) setIsSidebarOpen(false); };
+  const stopDictation = () => {
+    recognition.current?.abort();
+    recognition.current = null;
+    setListening(false);
+  };
+  const dictate = () => {
+    if (!Recognition) return;
+    if (recognition.current) {
+      recognition.current.stop();
+      return;
+    }
+    const mic = new Recognition();
+    mic.onresult = event => {
+      if (recognition.current !== mic) return;
+      const transcript = event.results[0][0].transcript;
+      setInput(prev => [prev, transcript].filter(Boolean).join(" "));
+      composer.current?.focus();
+    };
+    mic.onerror = event => {
+      if (event.error !== "aborted") setNotice("Dictation unavailable. Check your microphone and browser permissions.");
+    };
+    mic.onend = () => {
+      if (recognition.current === mic) {
+        recognition.current = null;
+        setListening(false);
+      }
+    };
+    try {
+      recognition.current = mic;
+      mic.start();
+      setListening(true);
+    } catch { stopDictation(); setNotice("Could not start dictation."); }
+  };
+  useLayoutEffect(() => {
+    const el = composer.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = el.scrollHeight + "px";
+  }, [input, isSidebarOpen]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(""), 3500);
+    return () => clearTimeout(timer);
+  }, [notice]);
+  useEffect(() => {
+    const screen = matchMedia("(max-width: 800px)");
+    const resize = () => {
+      setMobile(screen.matches);
+      setIsSidebarOpen(!screen.matches);
+    };
+    const outside = (e: PointerEvent) => {
+      if (!(e.target as Element).closest(".ac-popup")) setMenu(null);
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || document.querySelector(".ac-page dialog[open]")) return;
+      setMenu(null);
+      setSearching(false);
+      setQuery("");
+      setShowPreferencesModal(false);
+      if (screen.matches) setIsSidebarOpen(false);
+    };
+    screen.addEventListener("change", resize);
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      screen.removeEventListener("change", resize);
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+      recognition.current?.abort();
+    };
+  }, []);
+  const { theme, toggle } = useTheme();
+  const isDark = theme === "dark";
   const [isLoadingConv, setIsLoadingConv] = useState(false);
   const [isLoadingSidebar, setIsLoadingSidebar] = useState(true);
   const [agentMode] = useState<"fast" | "deep">("deep");
   const [selectedModel, setSelectedModel] = useState<string>(() => {
     return localStorage.getItem("aegis-selected-model") || "gemini-3.5-flash-lite";
   });
-  const [isModelDropdownOpen, setIsModelDropdownOpen] = useState(false);
-  const modelDropdownRef = useRef<HTMLDivElement>(null);
-
   /* ── Sidebar Autonomous Agents State ── */
   const [showAgentsPanel, setShowAgentsPanel] = useState(false);
   const [sidebarAgents, setSidebarAgents] = useState<any[]>([]);
@@ -2160,26 +2319,12 @@ export default function AegisPage() {
     if (user) fetchSidebarAgents();
   }, [user, fetchSidebarAgents]);
 
-  /* Close model dropdown on click outside */
-  useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
-      if (modelDropdownRef.current && !modelDropdownRef.current.contains(e.target as Node)) {
-        setIsModelDropdownOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
-  const titleRequestedRef = useRef<Set<string>>(new Set());
-
-  /* Sync states to localStorage */
   useEffect(() => {
-    localStorage.setItem('aegis-theme', isDark ? 'dark' : 'light');
-  }, [isDark]);
+    if (deleteTarget) deleteDialog.current?.showModal();
+    else deleteDialog.current?.close();
+  }, [deleteTarget]);
 
   useEffect(() => {
     if (activeConvId) {
@@ -2209,11 +2354,6 @@ export default function AegisPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const greet = () => {
-    const h = new Date().getHours();
-    return h < 12 ? "Morning" : h < 17 ? "Afternoon" : "Evening";
-  };
-
   const firstName = user?.displayName?.split(" ")[0] ?? "there";
   const initials = (user?.displayName?.[0] ?? user?.email?.[0] ?? "S").toUpperCase();
 
@@ -2237,36 +2377,41 @@ export default function AegisPage() {
   useEffect(() => {
     if (!user) return;
     setIsLoadingSidebar(true);
-    fetch(`${HOST}/api/ai/aegis/conversations`, { credentials: "include" })
+    const controller = new AbortController();
+    fetch(`${HOST}/api/ai/aegis/conversations`, { credentials: "include", signal: controller.signal })
       .then(r => r.ok ? r.json() : [])
-      .then(data => {
-        setServerConvs(data);
+      .then((data: ConvMeta[]) => {
+        if (controller.signal.aborted) return;
+        setServerConvs(prev => [...prev.filter(c => !data.some(item => item.id === c.id)), ...data]);
         setIsLoadingSidebar(false);
       })
       .catch(() => {
-        setIsLoadingSidebar(false);
+        if (!controller.signal.aborted) setIsLoadingSidebar(false);
       });
+    return () => controller.abort();
   }, [user]);
 
   /* Save conversation to backend whenever messages change */
   useEffect(() => {
-    if (!user || messages.length === 0 || !activeConvId) return;
+    if (!user || messages.length === 0 || !activeConvId || loadedSnapshot.current === messages) return;
+    // Save the initial prompt and final answer, not one write per streamed token.
+    const last = messages[messages.length - 1];
+    if (last.isStreaming && (last.content || last.statuses?.length)) return;
     const existingTitle = serverConvs.find(c => c.id === activeConvId)?.title;
-    const title = existingTitle || messages.find(m => m.role === "user")?.content?.slice(0, 50) || "New chat";
+    const title = existingTitle || "New chat";
 
-    // Only send isNew=true once per conversation to prevent redundant backend LLM requests during streaming
-    const isNew = !existingTitle && !titleRequestedRef.current.has(activeConvId);
-    if (isNew) {
-      titleRequestedRef.current.add(activeConvId);
-    }
-
-    fetch(`${HOST}/api/ai/aegis/conversations`, {
+    const queue = pendingSaves.current;
+    const previous = queue.get(activeConvId) || Promise.resolve();
+    const save = previous.then(() => fetch(`${HOST}/api/ai/aegis/conversations`, {
       method: "POST",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: activeConvId, title, messages, isNew }),
-    })
-      .then(res => res.json())
+      body: JSON.stringify({ id: activeConvId, title, messages }),
+    }))
+      .then(res => {
+        if (!res.ok) throw new Error("Save failed");
+        return res.json();
+      })
       .then(data => {
         if (data.generatedTitle && data.generatedTitle !== existingTitle) {
           setServerConvs(prev => {
@@ -2279,7 +2424,11 @@ export default function AegisPage() {
           });
         }
       })
-      .catch(() => { });
+      .catch(() => setNotice("Could not save the conversation."))
+      .finally(() => {
+        if (queue.get(activeConvId) === save) queue.delete(activeConvId);
+      });
+    queue.set(activeConvId, save);
   }, [messages, activeConvId]);
 
   /* Load a single conversation */
@@ -2287,6 +2436,7 @@ export default function AegisPage() {
     setSelectedAgent(null);
     if (streaming) return;
     if (id === activeConvId && messages.length > 0) return;
+    const requestId = ++loadId.current;
     
     // Immediate UI feedback
     setActiveConvId(id);
@@ -2294,31 +2444,46 @@ export default function AegisPage() {
     setIsLoadingConv(true);
 
     try {
-      const res = await fetch(`${HOST}/api/ai/aegis/conversations/${id}`, { credentials: "include" });
+      await pendingSaves.current.get(id);
+      const res = await fetch(`${HOST}/api/ai/aegis/conversations/${encodeURIComponent(id)}`, { credentials: "include" });
+      if (res.status === 404 && requestId === loadId.current) {
+        setActiveConvId(null);
+        return;
+      }
       if (!res.ok) return;
       const conv = await res.json();
+      if (conv.locked && requestId === loadId.current) {
+        setServerConvs(prev => prev.some(c => c.id === id) ? prev.map(c => c.id === id ? {...c, locked: true} : c)
+          : [{id, title: conv.title, updatedAt: conv.updatedAt, locked: true}, ...prev]);
+      }
       
       // Force isStreaming to false for loaded messages so they aren't stuck "thinking"
       const loadedMessages = (conv.messages || []).map((m: any) => ({ 
         ...m, 
         isStreaming: false 
       }));
-      setMessages(loadedMessages);
+      if (requestId === loadId.current) {
+        loadedSnapshot.current = loadedMessages;
+        setMessages(loadedMessages);
+      }
     } catch { 
       /* silent */ 
     } finally {
-      setIsLoadingConv(false);
+      if (requestId === loadId.current) setIsLoadingConv(false);
     }
   };
 
   /* New chat */
   const newChat = () => {
     setSelectedAgent(null);
-    if (messages.length === 0) return; // Already in a new/empty chat
+    if (!activeConvId && messages.length === 0 && !isLoadingConv) return;
+    ++loadId.current;
+    setIsLoadingConv(false);
     
     if (abortRef.current) abortRef.current.abort();
     setMessages([]);
-    setActiveConvId(crypto.randomUUID());
+    setActiveConvId(null);
+    setGreeting(prev => (prev + 1) % greetings.length);
     setInput("");
     setStreaming(false);
   };
@@ -2336,7 +2501,7 @@ export default function AegisPage() {
   /* Send message */
   const handleSend = useCallback(async (forcedText?: string) => {
     const text = (forcedText || input).trim();
-    if (!text || streaming) return;
+    if (!text || streaming || locked || isLoadingConv) return;
 
     const convId = activeConvId || crypto.randomUUID();
     if (!activeConvId) {
@@ -2348,7 +2513,7 @@ export default function AegisPage() {
       if (prev.some(c => c.id === convId)) return prev;
       return [{ 
         id: convId, 
-        title: text.length > 30 ? text.slice(0, 30) + "..." : text, 
+        title: "New chat",
         updatedAt: new Date().toISOString() 
       }, ...prev];
     });
@@ -2380,7 +2545,8 @@ export default function AegisPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ 
           messages: history, 
-          thread_id: activeConvId,
+          thread_id: convId,
+          clientSavesHistory: true,
           uid: user?.uid, // Pass UID for portfolio/trading tools
           displayName: user?.displayName, // Pass display name for personalization
           preferences,
@@ -2464,103 +2630,163 @@ export default function AegisPage() {
       setStreaming(false);
       fetchSidebarAgents();
     }
-  }, [input, streaming, messages, activeConvId, selectedModel, agentMode, selectedAgent, fetchSidebarAgents]);
+  }, [input, streaming, messages, activeConvId, selectedModel, agentMode, selectedAgent, fetchSidebarAgents, preferences, user, locked, isLoadingConv]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); }
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && !listening) { e.preventDefault(); handleSend(); }
   };
 
-  const quickActions = [
-    { icon: <I.ChartLine />, label: "Analyze a stock" },
-    { icon: <I.ListBullet />, label: "Build a watchlist" },
-    { icon: <I.Shield />, label: "Check portfolio risk" },
-    { icon: <I.Activity />, label: "Market summary" },
-    { icon: <I.Backtest />, label: "Backtest a strategy" },
-  ];
-
-  /* const allConvs = [
-    ...serverConvs.map(c => ({ id: c.id, label: c.title, server: true })),
-    ...Object.entries(CONVERSATIONS_STATIC).flatMap(([, items]) => items.map(i => ({ id: i, label: i, server: false }))),
-  ]; */
+  const quickActions = ["Analyze a stock", "Build a watchlist", "Check portfolio risk", "Market summary", "Backtest a strategy"];
 
   /* Quick action triggered from child components */
   const latestSend = useRef(handleSend);
   useLayoutEffect(() => { latestSend.current = handleSend; }, [handleSend]);
   const onQuickAction = useCallback((text: string) => {
+    if (matchMedia("(max-width: 800px)").matches) setIsSidebarOpen(false);
     setSelectedAgent(null);
     latestSend.current(text);
   }, []);
 
   const showHero = messages.length === 0 && !isLoadingConv;
 
+  const chatTitle = activeChat?.title || "AEGIS chat";
+  const createShareLink = async (id: string) => {
+    await pendingSaves.current.get(id);
+    const res = await fetch(`${HOST}/api/ai/aegis/conversations/${encodeURIComponent(id)}/share`, {
+      method: "POST", credentials: "include",
+    });
+    if (!res.ok) throw new Error("Could not create public link");
+    const { token } = await res.json();
+    if (!token) throw new Error("Missing share token");
+    setServerConvs(prev => prev.map(chat => chat.id === id ? { ...chat, shared: true } : chat));
+    return new URL("/aegis/shared/" + encodeURIComponent(token), location.origin).href;
+  };
+  const stopSharing = async (id: string) => {
+    const res = await fetch(`${HOST}/api/ai/aegis/conversations/${encodeURIComponent(id)}/share`, {
+      method: "DELETE", credentials: "include",
+    });
+    if (!res.ok) throw new Error("Could not stop sharing");
+    setServerConvs(prev => prev.map(chat => chat.id === id ? { ...chat, shared: false } : chat));
+  };
+  const updateChat = async (id: string, changes: ChatChanges) => {
+    await pendingSaves.current.get(id);
+    const res = await fetch(`${HOST}/api/ai/aegis/conversations/${encodeURIComponent(id)}`, {
+      method: "PATCH", credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(changes),
+    });
+    if (!res.ok) throw new Error("Update failed");
+    setServerConvs(prev => prev.map(c => c.id === id ? {...c, ...changes} : c));
+  };
+  const openPreferences = () => {
+    closeDrawer();
+    setMenu(null);
+    setDraftPreferences(preferences);
+    setShowPreferencesModal(true);
+  };
+  const startChat = () => {
+    closeDrawer();
+    if (!showHero) stopDictation();
+    setMenu(null);
+    setQuery("");
+    setSearching(false);
+    newChat();
+    composer.current?.focus();
+  };
+  const askDelete = (chat: ConvMeta) => {
+    setMenu(null);
+    setDeleteError("");
+    setDeleteTarget(chat);
+  };
+  const deleteChat = async () => {
+    if (!deleteTarget || deleting) return;
+    const { id } = deleteTarget;
+    setDeleting(true);
+    setDeleteError("");
+    try {
+      // An upsert that finishes after DELETE would recreate the chat.
+      await pendingSaves.current.get(id);
+      const res = await fetch(`${HOST}/api/ai/aegis/conversations/${encodeURIComponent(id)}`, {
+        method: "DELETE", credentials: "include",
+      });
+      if (!res.ok) throw new Error("Delete failed");
+      setServerConvs(prev => prev.filter(c => c.id !== id));
+      if (activeConvId === id) {
+        stopDictation();
+        newChat();
+      }
+      setDeleteTarget(null);
+    } catch {
+      setDeleteError("Could not delete this chat. Please try again.");
+    } finally {
+      setDeleting(false);
+    }
+  };
+  const transcript = (items: Message[] = messages) => items.map(msg =>
+    (msg.role === "user" ? "You" : "AEGIS") + "\n" + msg.content
+  ).join("\n\n");
+  const copyChat = async () => {
+    setMenu(null);
+    try { await navigator.clipboard.writeText(transcript()); setNotice("Chat copied"); }
+    catch { setNotice("Clipboard unavailable"); }
+  };
+  const downloadChat = () => {
+    setMenu(null);
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([transcript()], { type: "text/plain" }));
+    link.download = "aegis-chat.txt";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  };
+  const drawerVisible = mobile && isSidebarOpen;
+
   return (
-    <div className={`aegis-shell${isDark ? ' dark' : ' light'}`}>
-      {/* ── LEFT SIDEBAR ── */}
-      <aside className={`aegis-sidebar ${isSidebarOpen ? "" : "collapsed"}`}>
-        <div className="aegis-brand">
-          <div className="aegis-brand-row">
-            <div className="aegis-brand-logo" onClick={() => setIsSidebarOpen(!isSidebarOpen)} style={{ cursor: 'pointer' }}>
-              <img src={aegisLogo} alt="AEGIS" className="aegis-brand-img" />
-              <span className="aegis-brand-name">AEGIS</span>
-            </div>
-          </div>
+    <div className={`aegis-shell ac-page ${isDark ? "dark" : "light"}`}>
+      <dialog ref={deleteDialog} className="ac-delete-dialog" aria-labelledby="ac-delete-heading"
+        onCancel={e => { if (deleting) e.preventDefault(); else setDeleteTarget(null); }}>
+        <h2 id="ac-delete-heading">Delete chat?</h2>
+        <p>“{deleteTarget?.title}” will be permanently deleted from your history.</p>
+        {deleteError && <p role="alert">{deleteError}</p>}
+        <div>
+          <button disabled={deleting} onClick={() => setDeleteTarget(null)}>Cancel</button>
+          <button disabled={deleting} onClick={deleteChat}>{deleting ? "Deleting…" : "Delete"}</button>
         </div>
-        <div className="aegis-brand-tagline">Intelligent Insights. Smarter Trades.</div>
-
-        <button className="aegis-new-chat-btn" onClick={newChat}>
-          <I.Plus /> <span className="aegis-new-chat-btn-text">New Chat</span>
-        </button>
-
-        <button 
-          className="aegis-theme-btn" 
-          onClick={() => setIsDark(d => !d)}
-          title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-        >
-          {isDark ? <I.Sun /> : <I.Moon />} 
-          <span className="aegis-theme-btn-text">{isDark ? 'Light Mode' : 'Dark Mode'}</span>
-        </button>
-
-        <button
-          className="aegis-theme-btn"
-          onClick={() => {
-            setShowAgentsPanel(p => !p);
-            fetchSidebarAgents();
-          }}
-          title="Show & select autonomous agents"
-          style={{ marginTop: "6px", justifyContent: "space-between" }}
-        >
-          <span style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
-            <I.Trading />
-            <span className="aegis-theme-btn-text">Show Agents</span>
-          </span>
-          {sidebarAgents.length > 0 && (
-            <span style={{ fontSize: "10px", fontWeight: 700, padding: "1px 6px", borderRadius: "999px", background: "rgba(16, 185, 129, 0.16)", color: "#10b981" }}>
-              {sidebarAgents.length}
-            </span>
-          )}
-        </button>
-
-        <button
-          className="aegis-theme-btn"
-          onClick={() => {
-            setDraftPreferences(preferences);
-            setShowPreferencesModal(true);
-          }}
-          title="Customize how Aegis works and responds"
-          style={{ marginTop: "6px", justifyContent: "space-between" }}
-        >
-          <span style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
-              <circle cx="12" cy="12" r="3"/>
-            </svg>
-            <span className="aegis-theme-btn-text">Preferences</span>
-          </span>
-          <span style={{ fontSize: "10px", fontWeight: 700, padding: "1px 6px", borderRadius: "999px", background: "rgba(99, 102, 241, 0.14)", color: "#6366f1", textTransform: "capitalize" }}>
-            {preferences.executionMode === "autonomous" ? "Auto" : preferences.responseStyle}
-          </span>
-        </button>
-
+      </dialog>
+      {stockPicker && <SearchOverlay isOpen onClose={() => {
+        setStockPicker(false);
+        composer.current?.focus();
+      }} onSelectStock={({ symbol }) => {
+        setInput(prev => prev.trim() ? prev.trimEnd() + " " + symbol + " " : "Analyze " + symbol + " ");
+      }} />}
+      {drawerVisible && <button aria-label="Close sidebar" className="ac-backdrop" onClick={closeDrawer} />}
+      {isSidebarOpen && <aside className="ac-sidebar" aria-label="Chat history" style={mobile ? undefined : {width: sidebarWidth, flexBasis: sidebarWidth}}>
+        {!mobile && <div className="ac-sidebar-resize" role="separator" aria-label="Resize sidebar" aria-orientation="vertical"
+          tabIndex={0} onPointerDown={resizeSidebar}
+          onKeyDown={e => {
+            if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+            e.preventDefault();
+            setSidebarWidth(current => {
+              const next = Math.min(480, Math.max(220, current + (e.key === "ArrowRight" ? 20 : -20)));
+              localStorage.setItem("aegis-sidebar-width", String(next));
+              return next;
+            });
+          }} />}
+        <div className="ac-brand">
+          <button onClick={() => navigate("/")} title="Back to home">
+            <img src={aegisLogo} alt="" />AEGIS
+          </button>
+          <button title="Collapse sidebar" onClick={() => setIsSidebarOpen(false)}>{mobile ? <X /> : <PanelLeft />}</button>
+        </div>
+        <div className="ac-scroll">
+          <button className="ac-row" onClick={startChat}><SquarePen />New chat</button>
+          {searching ? <div className="ac-row ac-search">
+            <Search />
+            <input type="search" autoFocus aria-label="Search chats" placeholder="Search chats" value={query} onChange={e => setQuery(e.target.value)} />
+            <button title="Close search" onClick={() => { setSearching(false); setQuery(""); }}><X /></button>
+          </div> : <button className="ac-row" onClick={() => setSearching(true)}><Search />Search chats</button>}
+          <button className="ac-row" aria-expanded={showAgentsPanel} onClick={() => { setShowAgentsPanel(p => !p); fetchSidebarAgents(); }}>
+            <LayoutGrid />Agents<span className="ac-count">{sidebarAgents.length}</span>
+          </button>
         {showAgentsPanel && isSidebarOpen && (
           <div style={{ margin: "6px 10px 4px", padding: "8px", borderRadius: "10px", border: "1px solid var(--border-light, rgba(148,163,184,0.22))", background: "rgba(15, 23, 42, 0.04)", display: "flex", flexDirection: "column", gap: "6px" }}>
             <div style={{ display: "flex", gap: "6px" }}>
@@ -2574,7 +2800,7 @@ export default function AegisPage() {
               <button
                 type="button"
                 onClick={() => onQuickAction("create an autonomous agent")}
-                style={{ flex: 1, padding: "5px 6px", borderRadius: "6px", border: "none", background: "#0f172a", color: "#fff", fontSize: "11px", fontWeight: 600, cursor: "pointer" }}
+                style={{ flex: 1, padding: "5px 6px", borderRadius: "6px", border: "none", background: "var(--text-primary)", color: "var(--bg-main)", fontSize: "11px", fontWeight: 600, cursor: "pointer" }}
               >
                 + Create
               </button>
@@ -2593,7 +2819,7 @@ export default function AegisPage() {
                     <button
                       key={ag.id}
                       type="button"
-                      onClick={() => setSelectedAgent(isSel ? null : ag)}
+                      onClick={() => {closeDrawer(); setSelectedAgent(isSel ? null : ag);}}
                       title="Click to select & modify with chat prompts"
                       style={{
                         display: "flex",
@@ -2601,8 +2827,8 @@ export default function AegisPage() {
                         justifyContent: "space-between",
                         padding: "6px 8px",
                         borderRadius: "7px",
-                        border: isSel ? "1px solid #10b981" : "1px solid transparent",
-                        background: isSel ? "rgba(16, 185, 129, 0.14)" : "transparent",
+                        border: isSel ? "1px solid var(--border-light)" : "1px solid transparent",
+                        background: isSel ? "var(--bg-hover)" : "transparent",
                         color: "inherit",
                         fontSize: "12px",
                         cursor: "pointer",
@@ -2625,43 +2851,79 @@ export default function AegisPage() {
             )}
           </div>
         )}
-
-
-
-
-        <div className="aegis-conv-section">
-          {isLoadingSidebar ? (
-            <>
-              <div className="aegis-conv-group-label">Saved Conversations</div>
-              <div className="aegis-conv-list">
-                {[1, 2, 3].map(i => (
-                  <div key={i} className="aegis-conv-item" style={{ height: '36px', background: 'var(--s-bg-light)', borderRadius: '6px', marginBottom: '8px', opacity: 0.5, animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite' }}></div>
-                ))}
-              </div>
-            </>
-          ) : serverConvs.length > 0 && (
-            <>
-              <div className="aegis-conv-group-label">Saved Conversations</div>
-              <div className="aegis-conv-list">
-                {serverConvs.map(c => (
-                  <div key={c.id} className={`aegis-conv-item${activeConvId === c.id ? " active" : ""}`}
-                    onClick={() => loadConversation(c.id)}>
-                    <div className="aegis-conv-item-content">
-                      <div className="aegis-conv-item-title">
-                        <span className="aegis-conv-title-text">{c.title}</span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
+          {isLoadingSidebar ? <p className="ac-muted">Loading chats…</p> :
+            <AegisHistory chats={serverConvs} activeId={selectedAgent ? null : activeConvId}
+              query={query} streaming={streaming} createShareLink={createShareLink} stopSharing={stopSharing} open={chat => {
+                closeDrawer();
+                stopDictation();
+                loadConversation(chat.id);
+              }} remove={askDelete} update={updateChat} getText={async id => {
+                if (id === activeConvId) return transcript();
+                await pendingSaves.current.get(id);
+                const res = await fetch(`${HOST}/api/ai/aegis/conversations/${encodeURIComponent(id)}`, {credentials: "include"});
+                if (!res.ok) throw new Error("Cannot load chat");
+                return transcript((await res.json()).messages);
+              }} />}
         </div>
-
-      </aside>
-
-      {/* ── MAIN CHAT ── */}
-      <main className="aegis-main">
+        <div className="ac-bottom">
+          <button className="ac-row" onClick={openPreferences}><SlidersHorizontal />Preferences</button>
+          <button className="ac-row" onClick={toggle}>
+            {isDark ? <Sun /> : <Moon />}{isDark ? "Light mode" : "Dark mode"}
+          </button>
+          <button className="ac-row" title="Account settings" onClick={() => navigate("/settings")}>
+            {user?.photoURL ? <img className="ac-avatar" src={user.photoURL} alt="" referrerPolicy="no-referrer"/> :
+              <span className="ac-avatar">{initials}</span>}
+            <span className="ac-title">{firstName}</span>
+          </button>
+        </div>
+      </aside>}
+      <main className="aegis-main" inert={drawerVisible}>
+        <header className="ac-header">
+          {!isSidebarOpen && <button title="Open sidebar" onClick={() => setIsSidebarOpen(true)}><PanelLeft /></button>}
+          <div className="ac-popup">
+            <button className="ac-model" title="Switch AI model" aria-expanded={menu === "model"} disabled={streaming}
+              onClick={() => setMenu(menu === "model" ? null : "model")}>
+              AEGIS <span>{modelGroups.flatMap(g => g.models).find(m => m.id === selectedModel)?.name || selectedModel}</span><ChevronDown />
+            </button>
+            {menu === "model" && <div className="ac-menu ac-models">
+              {modelGroups.map(group => <div key={group.provider}>
+                <div className="ac-muted">{group.provider}</div>
+                {group.models.map(model => <button key={model.id} className="ac-row" onClick={() => {
+                  setSelectedModel(model.id);
+                  localStorage.setItem("aegis-selected-model", model.id);
+                  setMenu(null);
+                }}>{model.name}{selectedModel === model.id && <Check className="ac-count" />}</button>)}
+              </div>)}
+            </div>}
+          </div>
+          <div className="ac-spacer" />
+          {activeChat && messages.length > 0 && !selectedAgent && <div className="ac-popup">
+            <button disabled={streaming} title="Share chat" aria-expanded={menu === "share"} onClick={() => setMenu(menu === "share" ? null : "share")}>
+              <Share /><span>Share</span>
+            </button>
+            {menu === "share" && <div className="ac-menu ac-share-menu">
+              <AegisShareActions key={activeChat.id} chat={activeChat} createShareLink={createShareLink} stopSharing={stopSharing} />
+              <button className="ac-row" onClick={copyChat}><Copy />Copy conversation</button>
+              <button className="ac-row" onClick={downloadChat}><FileText />Save as text</button>
+            </div>}
+          </div>}
+          <div className="ac-popup">
+            <button title="More options" aria-expanded={menu === "more"} onClick={() => setMenu(menu === "more" ? null : "more")}><Ellipsis /></button>
+            {menu === "more" && <div className="ac-menu">
+              <button className="ac-row" onClick={startChat}><SquarePen />New chat</button>
+              {activeConvId && messages.length > 0 && !selectedAgent && !locked &&
+                <button className="ac-row" disabled={streaming} onClick={() => askDelete({id: activeConvId, title: chatTitle, updatedAt: ""})}>
+                  <Trash2 />Delete chat
+                </button>}
+              <button className="ac-row" onClick={openPreferences}><SlidersHorizontal />Preferences</button>
+              <button className="ac-row" onClick={() => { toggle(); setMenu(null); }}>
+                {isDark ? <Sun /> : <Moon />}{isDark ? "Light mode" : "Dark mode"}
+              </button>
+              <button className="ac-row" onClick={() => navigate("/")}>Back to home</button>
+            </div>}
+          </div>
+        </header>
+        {notice && <div className="ac-notice" role="status">{notice}</div>}
         {showPreferencesModal && (
           <div className="aegis-pref-overlay" onClick={() => setShowPreferencesModal(false)}>
             <div className="aegis-pref-modal" onClick={(e) => e.stopPropagation()}>
@@ -2772,46 +3034,26 @@ export default function AegisPage() {
             </div>
           </div>
         )}
-        {/* Cinematic background */}
-        <div className="aegis-bg-canvas" aria-hidden="true">
-          {/* Glowing planet orb — top-left (hidden in light mode via CSS) */}
-          <div className="aegis-orb" />
-          
-          {/* Elegant zoomed-out flowing lines for both themes */}
-          <svg className="aegis-elegant-waves" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
-            <g fill="none" strokeLinecap="round">
-              <path d="M -200 1100 Q 500 200 900 550 T 1900 -200" stroke="var(--elegant-wave-1, #e0ece4)" strokeWidth="6" className="aegis-wave-path" />
-              <path d="M -150 1200 Q 600 300 1000 650 T 2000 -100" stroke="var(--elegant-wave-2, #ebf2ee)" strokeWidth="10" className="aegis-wave-path" />
-            </g>
-          </svg>
-        </div>
         {selectedAgent ? (
-          <AgentWorkspaceView
-            agentId={selectedAgent.id}
-            onBackToChat={() => setSelectedAgent(null)}
-            onAgentsChanged={fetchSidebarAgents}
-          />
+          <div className="ac-workspace">
+            <AgentWorkspaceView
+              agentId={selectedAgent.id}
+              onBackToChat={() => setSelectedAgent(null)}
+              onAgentsChanged={fetchSidebarAgents}
+            />
+          </div>
         ) : (
         <>
-        {showHero && (
-          <div className="aegis-hero-container">
-            <div className="aegis-hero">
-              <div className="aegis-hero-logo-wrap">
-                <img src={aegisLogo} alt="AEGIS AI" className="aegis-hero-logo" />
-              </div>
-              <div className="aegis-hero-eyebrow">Good {greet()}, {firstName}</div>
-              <TypewriterQuote activeConvId={activeConvId} />
-              <p className="aegis-hero-sub">Get real-time insights, research, analysis and more — all in one place.</p>
-            </div>
-            <div className="aegis-quick-actions">
-              {quickActions.map(({ icon, label }) => (
-                <button key={label} className="aegis-chip" onClick={() => setInput(label)}>
-                  {icon}{label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
+        {showHero && <div className="ac-welcome">
+          <img src={aegisLogo} alt="AEGIS" />
+          <h1>{greetings[greeting]}</h1>
+          <div>{quickActions.map(label =>
+            <button key={label} onClick={() => {
+              if (label === "Analyze a stock") setStockPicker(true);
+              else { setInput(label); composer.current?.focus(); }
+            }}>{label}</button>
+          )}</div>
+        </div>}
 
         {/* Loading Indicator (Skeleton) */}
         {isLoadingConv && (
@@ -2842,24 +3084,12 @@ export default function AegisPage() {
             {messages.map(msg =>
               msg.role === "user" ? (
                 <div key={msg.id} className="aegis-msg-user">
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-                    <div className="aegis-msg-user-bubble">{msg.content}</div>
-                    <div className="aegis-msg-user-time">{msg.time}</div>
-                  </div>
-                  <div className="aegis-msg-user-avatar">
-                    {user?.photoURL ? (
-                      <img src={user.photoURL} alt={firstName} style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
-                    ) : (
-                      initials
-                    )}
-                  </div>
+                  <div className="ac-bubble" title={msg.time}>{msg.content}</div>
                 </div>
               ) : (
                 <div key={msg.id} className="aegis-msg-ai">
-                  <div className="aegis-msg-ai-avatar">
-                    <img src={aegisLogo} alt="Aegis" className="aegis-ai-avatar-img" />
-                  </div>
                   <div className="aegis-msg-ai-body">
+                    {!msg.isStreaming && !msg.content && !msg.symbol && <span className="ac-muted">Response stopped</span>}
                     {msg.isStreaming && msg.statuses && msg.statuses.length > 0 && !msg.content && (
                       (() => {
                         const activeStatus = msg.statuses[msg.statuses.length - 1];
@@ -2894,7 +3124,7 @@ export default function AegisPage() {
                         onAction={onQuickAction}
                       />
                     ) : (
-                      !msg.statuses?.length && (
+                      msg.isStreaming && !msg.statuses?.length && (
                         <div className="aegis-thinking-candles">
                           <div className="aegis-candle up" />
                           <div className="aegis-candle down" />
@@ -2909,16 +3139,7 @@ export default function AegisPage() {
                       <StockChartCard symbol={msg.symbol} />
                     )}
 
-                    {!msg.isStreaming && msg.content && (
-                      <div className="aegis-msg-ai-actions" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <button className="aegis-msg-ai-action-btn" title="Copy"
-                          onClick={() => navigator.clipboard.writeText(msg.content)}>
-                          <I.Copy />
-                        </button>
-                        <button className="aegis-msg-ai-action-btn" title="Helpful"><I.ThumbUp /></button>
-                        <button className="aegis-msg-ai-action-btn" title="Not helpful"><I.ThumbDown /></button>
-                      </div>
-                    )}
+                    {!msg.isStreaming && msg.content && <ReplyActions text={msg.content} />}
                   </div>
                 </div>
               )
@@ -2927,280 +3148,53 @@ export default function AegisPage() {
           </div>
         )}
 
-        {/* Input Bar */}
-        <div className="aegis-input-bar">
-          <div className="aegis-input-inner">
-            <button className="aegis-input-attach-btn"><I.Paperclip /></button>
-            <textarea
-              id="aegis-chat-input"
-              className="aegis-input-field"
-              rows={1}
-              placeholder="Ask AEGIS a follow-up question…"
-              value={input}
-              onChange={e => setInput(e.target.value)}
-              onKeyDown={handleKeyDown}
-              disabled={streaming}
-            />
-
-            {/* ── Custom Styled Model Selector Dropdown ── */}
-            <div className="aegis-custom-select-container" ref={modelDropdownRef}>
-              <button
-                type="button"
-                className={`aegis-custom-select-trigger ${isModelDropdownOpen ? "open" : ""}`}
-                onClick={() => !streaming && setIsModelDropdownOpen(prev => !prev)}
-                title="Switch AI Model"
-              >
-                <span className="aegis-model-dot" />
-                <span className="aegis-model-label">
-                  {selectedModel.replace("gemini-", "Gemini ").replace("meta-llama/", "").replace("openai/", "").replace("qwen/", "")}
-                </span>
-                <span className={`aegis-select-arrow ${isModelDropdownOpen ? "open" : ""}`}>
-                  <I.ChevDown />
-                </span>
+        <div className="ac-compose">
+          {locked && activeConvId ? <div className="ac-locked">
+            Chat locked
+            <button onClick={() => updateChat(activeConvId, {locked: false}).catch(() => setNotice("Could not unlock this chat."))}>Unlock</button>
+          </div> : <div className="ac-box">
+            <textarea ref={composer} id="aegis-chat-input" rows={1} aria-label="Message AEGIS"
+              placeholder={listening ? "Listening…" : "Ask AEGIS anything"}
+              value={input} onChange={e => setInput(e.target.value)} onKeyDown={handleKeyDown}
+              disabled={streaming || isLoadingConv} />
+            <div className="ac-controls">
+              <input ref={file} type="file" accept=".txt,.csv,.md" hidden onChange={async e => {
+                const selected = e.target.files?.[0];
+                e.target.value = "";
+                if (!selected) return;
+                if (!/\.(txt|csv|md)$/i.test(selected.name) || selected.size > 32000) {
+                  setNotice("Choose a TXT, CSV or Markdown file under 32 KB.");
+                  return;
+                }
+                try {
+                  const content = await selected.text();
+                  setInput(prev => [prev, content].filter(Boolean).join("\n"));
+                  composer.current?.focus();
+                } catch { setNotice("Cannot read file"); }
+              }} />
+              <button title="Insert text from TXT, CSV or Markdown" disabled={streaming} onClick={() => file.current?.click()}><Plus /></button>
+              <button onClick={() => setStockPicker(true)} disabled={streaming || isLoadingConv} title="Add a stock to your message">
+                <Search />Add stock
               </button>
-
-              {isModelDropdownOpen && (
-                <div className="aegis-custom-dropdown-menu">
-                  <div className="aegis-dropdown-group-header">
-                    <span className="aegis-group-tag gemini">Google Gemini</span>
-                  </div>
-                  {[
-                    { id: "gemini-4-hydrogen", name: "Gemini 4 hydrogen", tag: "Flagship" },
-                    { id: "gemini-3.8-flash", name: "Gemini 3.8 Flash", tag: "Fast" },
-                    { id: "gemini-3.6-flash", name: "Gemini 3.6 Flash", tag: "Fast" },
-                    { id: "gemini-3-flash", name: "Gemini 3 Flash", tag: "Fast" },
-                    { id: "gemini-3.5-flash-lite", name: "Gemini 3.5 Flash Lite", tag: "Recommended" },
-                    { id: "gemini-3.1-flash-lite", name: "Gemini 3.1 Flash Lite", tag: "Lite" },
-                    { id: "gemini-2.5-flash-lite", name: "Gemini 2.5 Flash Lite", tag: "Lite" },
-                    { id: "gemma-3-27b-it", name: "Gemma 3 27B", tag: "Free / Open" },
-                  ].map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      className={`aegis-dropdown-item ${selectedModel === m.id ? "active" : ""}`}
-                      onClick={() => {
-                        setSelectedModel(m.id);
-                        localStorage.setItem("aegis-selected-model", m.id);
-                        setIsModelDropdownOpen(false);
-                      }}
-                    >
-                      <div className="aegis-item-info">
-                        <span className="aegis-item-name">{m.name}</span>
-                        <span className="aegis-item-tag">{m.tag}</span>
-                      </div>
-                      {selectedModel === m.id && <span className="aegis-item-check"><I.CheckCircle2 size={13} color="#10b981" /></span>}
-                    </button>
-                  ))}
-
-                  <div className="aegis-dropdown-group-header groq">
-                    <span className="aegis-group-tag groq">Groq</span>
-                  </div>
-                  {[
-                    { id: "openai/gpt-oss-120b", name: "gpt-oss-120b", tag: "120B" },
-                    { id: "openai/gpt-oss-20b", name: "gpt-oss-20b", tag: "20B" },
-                    { id: "qwen/qwen3.8-27b", name: "qwen3.8-27b", tag: "27B" },
-                  ].map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      className={`aegis-dropdown-item ${selectedModel === m.id ? "active" : ""}`}
-                      onClick={() => {
-                        setSelectedModel(m.id);
-                        localStorage.setItem("aegis-selected-model", m.id);
-                        setIsModelDropdownOpen(false);
-                      }}
-                    >
-                      <div className="aegis-item-info">
-                        <span className="aegis-item-name">{m.name}</span>
-                        <span className="aegis-item-tag groq">{m.tag}</span>
-                      </div>
-                      {selectedModel === m.id && <span className="aegis-item-check"><I.CheckCircle2 size={13} color="#10b981" /></span>}
-                    </button>
-                  ))}
-                </div>
-              )}
+              <div className="ac-spacer" />
+              {Recognition && !streaming && input.trim() && !listening && <button title="Dictate" onClick={dictate}><Mic /></button>}
+              {Recognition && !streaming && (!input.trim() || listening) ?
+                <button className="ac-send" title={listening ? "Stop dictation" : "Dictate"} onClick={dictate}>
+                  {listening ? <Square /> : <AudioLines />}
+                </button> :
+                <button className="ac-send" disabled={!streaming && (!input.trim() || isLoadingConv)}
+                  onClick={streaming ? handleStop : () => handleSend()} title={streaming ? "Stop" : "Send"}>
+                  {streaming ? <Square fill="currentColor" /> : <ArrowUp />}
+                </button>}
             </div>
-
-            <button className="aegis-send-btn" onClick={streaming ? handleStop : () => handleSend()}
-              title={streaming ? "Stop" : "Send"}
-              style={streaming ? { background: "#dc2626" } : {}}>
-              {streaming ? <I.Loader /> : <I.Send />}
-            </button>
           </div>
-          <div className="aegis-input-disclaimer">
-            AEGIS provides educational insights, not financial advice. Always do your own research.
-          </div>
+          }
+          <div className="ac-disclaimer">AEGIS provides educational insights, not financial advice. Verify important information.</div>
         </div>
         </>
         )}
       </main>
-
-
       <style>{`
-        /* ── Custom Styled Model Selector Dropdown ── */
-        .aegis-custom-select-container {
-          position: relative;
-          display: inline-flex;
-          align-items: center;
-          margin-right: 8px;
-          flex-shrink: 0;
-          user-select: none;
-        }
-        .aegis-custom-select-trigger {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          height: 30px;
-          padding: 4px 10px;
-          background: var(--bg-card, #121822);
-          border: 1px solid var(--border-light, rgba(255, 255, 255, 0.12));
-          border-radius: 15px;
-          color: var(--text-primary, #ffffff);
-          cursor: pointer;
-          font-family: inherit;
-          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-        }
-        .aegis-custom-select-trigger:hover,
-        .aegis-custom-select-trigger.open {
-          border-color: #6366f1;
-          box-shadow: 0 0 10px rgba(99, 102, 241, 0.22);
-          background: var(--bg-hover, #1E293B);
-        }
-        .aegis-model-dot {
-          width: 6px;
-          height: 6px;
-          border-radius: 50%;
-          background: #10b981;
-          box-shadow: 0 0 6px #10b981;
-          flex-shrink: 0;
-        }
-        .aegis-model-label {
-          font-size: 11.5px;
-          font-weight: 600;
-          letter-spacing: 0.01em;
-          white-space: nowrap;
-          max-width: 140px;
-          overflow: hidden;
-          text-overflow: ellipsis;
-        }
-        .aegis-select-arrow {
-          display: flex;
-          align-items: center;
-          color: var(--text-secondary, #94a3b8);
-          transition: transform 0.2s ease;
-        }
-        .aegis-select-arrow.open {
-          transform: rotate(180deg);
-        }
-
-        /* ── Dropdown Popup Menu ── */
-        .aegis-custom-dropdown-menu {
-          position: absolute;
-          bottom: calc(100% + 8px);
-          right: 0;
-          width: 250px;
-          max-height: 360px;
-          overflow-y: auto;
-          background: var(--bg-card, #121822);
-          border: 1px solid var(--border-light, rgba(255, 255, 255, 0.15));
-          border-radius: 12px;
-          box-shadow: 0 12px 30px -4px rgba(0, 0, 0, 0.45), 0 4px 12px -2px rgba(0, 0, 0, 0.25);
-          padding: 6px;
-          z-index: 1000;
-          backdrop-filter: blur(12px);
-          animation: aegis-dropdown-pop 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-
-        @keyframes aegis-dropdown-pop {
-          from {
-            opacity: 0;
-            transform: translateY(6px) scale(0.97);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-          }
-        }
-
-        .aegis-dropdown-group-header {
-          padding: 6px 8px 4px;
-        }
-        .aegis-dropdown-group-header.groq {
-          margin-top: 6px;
-          border-top: 1px solid var(--border-light, rgba(255, 255, 255, 0.08));
-          padding-top: 8px;
-        }
-        .aegis-group-tag {
-          font-size: 10px;
-          font-weight: 800;
-          text-transform: uppercase;
-          letter-spacing: 0.06em;
-          padding: 2px 6px;
-          border-radius: 4px;
-        }
-        .aegis-group-tag.gemini {
-          color: #818cf8;
-          background: rgba(99, 102, 241, 0.12);
-        }
-        .aegis-group-tag.groq {
-          color: #f97316;
-          background: rgba(249, 115, 22, 0.12);
-        }
-
-        .aegis-dropdown-item {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          width: 100%;
-          padding: 7px 9px;
-          background: transparent;
-          border: none;
-          border-radius: 7px;
-          cursor: pointer;
-          color: var(--text-primary, #ffffff);
-          font-family: inherit;
-          text-align: left;
-          transition: background 0.15s ease;
-        }
-        .aegis-dropdown-item:hover {
-          background: var(--bg-hover, rgba(255, 255, 255, 0.07));
-        }
-        .aegis-dropdown-item.active {
-          background: rgba(99, 102, 241, 0.14);
-          font-weight: 600;
-        }
-        .aegis-item-info {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          overflow: hidden;
-        }
-        .aegis-item-name {
-          font-size: 11.5px;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-        }
-        .aegis-item-tag {
-          font-size: 9.5px;
-          font-weight: 700;
-          padding: 1px 5px;
-          border-radius: 3px;
-          background: rgba(99, 102, 241, 0.15);
-          color: #818cf8;
-        }
-        .aegis-item-tag.groq {
-          background: rgba(249, 115, 22, 0.15);
-          color: #fb923c;
-        }
-        .aegis-item-check {
-          display: flex;
-          align-items: center;
-          margin-left: 6px;
-          flex-shrink: 0;
-        }
-
         @keyframes aegis-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
         .aegis-spin { animation: aegis-spin 1s linear infinite; }
 

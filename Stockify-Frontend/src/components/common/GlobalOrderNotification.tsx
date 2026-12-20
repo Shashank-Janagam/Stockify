@@ -380,16 +380,16 @@ export default function GlobalOrderNotification() {
               key={notif.id}
               className="pb-notif-card"
               style={{
-                background: "#ffffff",
+                background: "var(--pb-surface, #ffffff)",
                 borderRadius: "24px",
-                border: "1px solid #f0f2f5",
+                border: "1px solid var(--pb-line, #f0f2f5)",
                 boxShadow:
                   "0 18px 45px -8px rgba(0, 0, 0, 0.1), 0 4px 16px -2px rgba(0, 0, 0, 0.04)",
                 animation: "slideInCard 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards",
                 padding: "22px 24px",
                 fontFamily:
                   "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-                color: "#0f172a",
+                color: "var(--pb-ink, #0f172a)",
                 cursor: "pointer",
               }}
               onClick={() => {
@@ -422,8 +422,8 @@ export default function GlobalOrderNotification() {
                       height: "56px",
                       minWidth: "56px",
                       borderRadius: "16px",
-                      border: "1px solid #edf0f4",
-                      background: "#ffffff",
+                      border: "1px solid var(--pb-line, #edf0f4)",
+                      background: "var(--pb-surface, #ffffff)",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
@@ -448,7 +448,7 @@ export default function GlobalOrderNotification() {
                         margin: "0 0 5px 0",
                         fontSize: "1.15rem",
                         fontWeight: 800,
-                        color: "#0f172a",
+                        color: "var(--pb-ink, #0f172a)",
                         lineHeight: 1.25,
                         whiteSpace: "nowrap",
                         overflow: "hidden",
@@ -507,7 +507,7 @@ export default function GlobalOrderNotification() {
                   <span
                     style={{
                       fontSize: "0.85rem",
-                      color: "#94a3b8",
+                      color: "var(--pb-muted, #94a3b8)",
                       fontWeight: 500,
                       whiteSpace: "nowrap",
                     }}
@@ -522,7 +522,7 @@ export default function GlobalOrderNotification() {
                     style={{
                       border: "none",
                       background: "transparent",
-                      color: "#94a3b8",
+                      color: "var(--pb-muted, #94a3b8)",
                       cursor: "pointer",
                       padding: "2px",
                       borderRadius: "6px",
@@ -553,7 +553,7 @@ export default function GlobalOrderNotification() {
               <div
                 style={{
                   height: "1px",
-                  background: "#f1f5f9",
+                  background: "var(--pb-hover, #f1f5f9)",
                   margin: "16px 0 14px 0",
                 }}
               />
@@ -570,7 +570,7 @@ export default function GlobalOrderNotification() {
                   <div
                     style={{
                       fontSize: "0.88rem",
-                      color: "#64748b",
+                      color: "var(--pb-muted, #64748b)",
                       fontWeight: 500,
                       marginBottom: "3px",
                     }}
@@ -580,7 +580,7 @@ export default function GlobalOrderNotification() {
                   <div
                     style={{
                       fontSize: "1.12rem",
-                      color: "#0f172a",
+                      color: "var(--pb-ink, #0f172a)",
                       fontWeight: 800,
                       letterSpacing: "-0.01em",
                     }}
@@ -593,7 +593,7 @@ export default function GlobalOrderNotification() {
                   style={{
                     width: "1px",
                     height: "32px",
-                    background: "#f1f5f9",
+                    background: "var(--pb-hover, #f1f5f9)",
                     margin: "0 12px",
                   }}
                 />
@@ -602,7 +602,7 @@ export default function GlobalOrderNotification() {
                   <div
                     style={{
                       fontSize: "0.88rem",
-                      color: "#64748b",
+                      color: "var(--pb-muted, #64748b)",
                       fontWeight: 500,
                       marginBottom: "3px",
                     }}
@@ -612,7 +612,7 @@ export default function GlobalOrderNotification() {
                   <div
                     style={{
                       fontSize: "1.12rem",
-                      color: "#0f172a",
+                      color: "var(--pb-ink, #0f172a)",
                       fontWeight: 800,
                       letterSpacing: "-0.01em",
                     }}
@@ -625,7 +625,7 @@ export default function GlobalOrderNotification() {
                   style={{
                     width: "1px",
                     height: "32px",
-                    background: "#f1f5f9",
+                    background: "var(--pb-hover, #f1f5f9)",
                     margin: "0 12px",
                   }}
                 />
@@ -634,7 +634,7 @@ export default function GlobalOrderNotification() {
                   <div
                     style={{
                       fontSize: "0.88rem",
-                      color: "#64748b",
+                      color: "var(--pb-muted, #64748b)",
                       fontWeight: 500,
                       marginBottom: "3px",
                     }}
@@ -644,7 +644,7 @@ export default function GlobalOrderNotification() {
                   <div
                     style={{
                       fontSize: "1.12rem",
-                      color: "#0f172a",
+                      color: "var(--pb-ink, #0f172a)",
                       fontWeight: 800,
                       letterSpacing: "-0.01em",
                     }}
@@ -738,16 +738,16 @@ export default function GlobalOrderNotification() {
             key={notif.id}
             className="pb-notif-card"
             style={{
-              background: "#ffffff",
+              background: "var(--pb-surface, #ffffff)",
               borderRadius: "24px",
-              border: "1px solid #fed7aa",
+              border: "1px solid var(--pb-edge, #fed7aa)",
               boxShadow:
                 "0 20px 48px -10px rgba(245, 158, 11, 0.16), 0 4px 16px -2px rgba(0, 0, 0, 0.05)",
               animation: "slideInCard 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards",
               padding: "20px 22px",
               fontFamily:
                 "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-              color: "#0f172a",
+              color: "var(--pb-ink, #0f172a)",
               cursor: "pointer",
               position: "relative",
               overflow: "hidden",
@@ -795,7 +795,7 @@ export default function GlobalOrderNotification() {
                     minWidth: "52px",
                     borderRadius: "15px",
                     border: "1px solid #fde68a",
-                    background: "#ffffff",
+                    background: "var(--pb-surface, #ffffff)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -821,7 +821,7 @@ export default function GlobalOrderNotification() {
                         margin: 0,
                         fontSize: "1.12rem",
                         fontWeight: 800,
-                        color: "#0f172a",
+                        color: "var(--pb-ink, #0f172a)",
                         lineHeight: 1.2,
                         whiteSpace: "nowrap",
                         overflow: "hidden",
@@ -834,8 +834,8 @@ export default function GlobalOrderNotification() {
                       style={{
                         fontSize: "0.78rem",
                         fontWeight: 700,
-                        color: "#64748b",
-                        background: "#f1f5f9",
+                        color: "var(--pb-muted, #64748b)",
+                        background: "var(--pb-hover, #f1f5f9)",
                         padding: "2px 6px",
                         borderRadius: "6px",
                       }}
@@ -851,7 +851,7 @@ export default function GlobalOrderNotification() {
                       alignItems: "center",
                       gap: "6px",
                       marginTop: "5px",
-                      background: "#fffbeb",
+                      background: "var(--pb-amber-bg, #fffbeb)",
                       border: "1px solid #fef08a",
                       borderRadius: "100px",
                       padding: "3px 10px",
@@ -871,7 +871,7 @@ export default function GlobalOrderNotification() {
                       style={{
                         fontSize: "0.82rem",
                         fontWeight: 800,
-                        color: "#b45309",
+                        color: "var(--pb-amber, #b45309)",
                         letterSpacing: "-0.01em",
                       }}
                     >
@@ -885,7 +885,7 @@ export default function GlobalOrderNotification() {
                 <span
                   style={{
                     fontSize: "0.82rem",
-                    color: "#94a3b8",
+                    color: "var(--pb-muted, #94a3b8)",
                     fontWeight: 500,
                     whiteSpace: "nowrap",
                   }}
@@ -900,7 +900,7 @@ export default function GlobalOrderNotification() {
                   style={{
                     border: "none",
                     background: "transparent",
-                    color: "#94a3b8",
+                    color: "var(--pb-muted, #94a3b8)",
                     cursor: "pointer",
                     padding: "2px",
                     borderRadius: "6px",
@@ -932,7 +932,7 @@ export default function GlobalOrderNotification() {
               style={{
                 marginTop: "14px",
                 padding: "10px 14px",
-                background: "#fefce8",
+                background: "var(--pb-amber-bg, #fefce8)",
                 borderRadius: "12px",
                 border: "1px solid #fef08a",
                 borderLeft: "4px solid #f59e0b",
@@ -959,7 +959,7 @@ export default function GlobalOrderNotification() {
                 style={{
                   fontSize: "0.92rem",
                   fontWeight: 700,
-                  color: "#92400e",
+                  color: "var(--pb-amber, #92400e)",
                   lineHeight: 1.35,
                   wordBreak: "break-word",
                 }}
@@ -976,7 +976,7 @@ export default function GlobalOrderNotification() {
                 justifyContent: "space-between",
                 marginTop: "14px",
                 paddingTop: "12px",
-                borderTop: "1px solid #f1f5f9",
+                borderTop: "1px solid var(--pb-line, #f1f5f9)",
               }}
             >
               {formattedPrice && (
@@ -984,7 +984,7 @@ export default function GlobalOrderNotification() {
                   <div
                     style={{
                       fontSize: "0.82rem",
-                      color: "#64748b",
+                      color: "var(--pb-muted, #64748b)",
                       fontWeight: 500,
                       marginBottom: "2px",
                     }}
@@ -995,7 +995,7 @@ export default function GlobalOrderNotification() {
                     style={{
                       fontSize: "1.15rem",
                       fontWeight: 800,
-                      color: "#0f172a",
+                      color: "var(--pb-ink, #0f172a)",
                       letterSpacing: "-0.01em",
                     }}
                   >
@@ -1008,7 +1008,7 @@ export default function GlobalOrderNotification() {
                 <div
                   style={{
                     fontSize: "0.82rem",
-                    color: "#64748b",
+                    color: "var(--pb-muted, #64748b)",
                     fontWeight: 500,
                     marginBottom: "2px",
                   }}
@@ -1019,7 +1019,7 @@ export default function GlobalOrderNotification() {
                   style={{
                     fontSize: "0.95rem",
                     fontWeight: 700,
-                    color: "#334155",
+                    color: "var(--pb-body, #334155)",
                     whiteSpace: "nowrap",
                     overflow: "hidden",
                     textOverflow: "ellipsis",
@@ -1050,8 +1050,8 @@ export default function GlobalOrderNotification() {
                       style={{
                         fontSize: "0.76rem",
                         fontWeight: 700,
-                        background: "#f1f5f9",
-                        color: "#475569",
+                        background: "var(--pb-hover, #f1f5f9)",
+                        color: "var(--pb-body, #475569)",
                         padding: "2px 8px",
                         borderRadius: "6px",
                       }}

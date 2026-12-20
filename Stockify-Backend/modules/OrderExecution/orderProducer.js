@@ -52,6 +52,7 @@ export async function publishOrderToQueue(order) {
     quantity: Number(order.quantity),
     productType: order.productType === "Intraday" ? "Intraday" : "Delivery",
     category: order.category || "REGULAR",
+    quoteTime: order.quoteTime ?? null,
     executionPrice: order.executionPrice ? Number(order.executionPrice) : null,
     pnl: order.pnl != null ? Number(order.pnl) : null,
     source: "stockify-backend-web",

@@ -420,7 +420,7 @@ export default function MarketMoversPage({ onLoginClick }: { onLoginClick: () =>
             <tbody>
               {currentList.length === 0 ? (
                 <tr>
-                  <td colSpan={4} style={{ textAlign: "center", padding: "48px", color: "#94a3b8" }}>
+                  <td colSpan={4} style={{ textAlign: "center", padding: "48px", color: "var(--pb-muted, #94a3b8)" }}>
                     <div style={{ fontSize: 32, marginBottom: 8 }}>⏳</div>
                     Loading live data…
                   </td>

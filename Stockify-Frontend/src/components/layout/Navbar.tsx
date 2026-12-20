@@ -5,8 +5,9 @@ const logo = "https://mystockifyassets.blob.core.windows.net/assets/logos/paperb
 import { AuthContext } from "../../auth/AuthProvider";
 import { useContext, useEffect, useRef, useState } from "react";
 import type { User } from "firebase/auth";
-import {  } from "firebase/auth";
+import { ClipboardList, Headset, Moon, Sun, Search, KeyRound, LogOut, Settings, Wallet } from "lucide-react";
 
+import { useTheme } from "../../context/ThemeContext";
 import SearchOverlay from "./SearchOverlay";
 
 interface NavbarProps {
@@ -20,11 +21,11 @@ const NavBar = ({ onLoginClick }: NavbarProps) => {
   const { user, loading, logout, isGoogleOnlyUser } = useContext(AuthContext);
 
   const isAegis = location.pathname.startsWith("/aegis");
-  const isStudio = location.pathname.startsWith("/algo-backtest/studio");
+  const { theme, toggle } = useTheme();
+  const themeLabel = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
 
   const [openSearch, setOpenSearch] = useState(false);
   const [openProfile, setOpenProfile] = useState(false);
-  const [isStudioDark, setIsStudioDark] = useState(false);
 
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
@@ -98,9 +99,9 @@ const NavBar = ({ onLoginClick }: NavbarProps) => {
             style={{ cursor: "pointer" }}
           >
             <img src={logo} alt="Logo" className="logo-icon" />
-            <div className="logo-text-wrapper" style={{ display: "flex", alignItems: "center" }}>
-              <span className="logo-text" style={{ color: "#051b3dff", fontWeight: "bold" }}>APER</span>
-              <span className="logo-text" style={{ color: "#0ea659", fontWeight: "bold" }}>BULL</span>
+            <div className="logo-text-wrapper">
+              <span className="logo-text" style={{ color: "var(--pb-ink, #051b3d)", fontWeight: "bold" }}>APER</span>
+              <span className="logo-text" style={{ color: "var(--pb-positive, #0ea659)", fontWeight: "bold" }}>BULL</span>
             </div>
           </div>
 
@@ -138,17 +139,31 @@ const NavBar = ({ onLoginClick }: NavbarProps) => {
         <div className="nav-right">
           {/* SEARCH */}
           {user && (
-            <div
+            <button type="button" aria-label="Search stocks"
               className="search-box"
               onClick={() => setOpenSearch(true)}
             >
-              <input placeholder="Search Stocks..." readOnly />
+              <Search size={17} aria-hidden="true" />
+              <span className="search-placeholder">Search Stocks...</span>
               <span className="shortcut">Ctrl + K</span>
-            </div>
+            </button>
           )}
 
-          {/* PROFILE (ONLY THIS IS DELAYED) */}
-          <div className="profile-dropdown-container" ref={dropdownRef}>
+          <button type="button" className="pb-theme-toggle" title={themeLabel} aria-label={themeLabel} onClick={toggle}>
+            {theme === "dark" ? <Sun size={19} /> : <Moon size={19} />}
+          </button>
+
+          <div className="profile-dropdown-container" ref={dropdownRef}
+            onKeyDown={event => {
+              if (event.key === "Escape" && openProfile) {
+                setOpenProfile(false);
+                dropdownRef.current?.querySelector("button")?.focus();
+              }
+            }}
+            onBlur={event => {
+              if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpenProfile(false);
+            }}
+          >
             {loading ? (
               // ⏳ Only profile placeholder
               <div className="profile-btn">
@@ -158,6 +173,9 @@ const NavBar = ({ onLoginClick }: NavbarProps) => {
               <>
                 <button
                   className="profile-btn"
+                  aria-label="Your account"
+                  aria-expanded={openProfile}
+                  aria-controls={openProfile ? "account-dropdown" : undefined}
                   onClick={() => setOpenProfile((p) => !p)}
                 >
                   {profilePhoto ? (
@@ -175,7 +193,7 @@ const NavBar = ({ onLoginClick }: NavbarProps) => {
                 </button>
 
                 {openProfile && (
-                  <div className="profile-dropdown">
+                  <div id="account-dropdown" className="profile-dropdown">
                     <div className="profile-dropdown-header">
                       <div className="profile-dropdown-name">
                         {user.displayName ?? "User"}
@@ -185,75 +203,31 @@ const NavBar = ({ onLoginClick }: NavbarProps) => {
                       </div>
                     </div>
 
-                    <div className="profile-dropdown-divider" />
-
                     <div className="profile-dropdown-menu">
-                      
-                      <button
-                        className="profile-item"
-                        onClick={() => {
-                          navigate("/dashboard", { state: { tab: "Orders" } });
-                          setOpenProfile(false);
-                        }}
-                      >
-                        <span>All Orders</span>
-                        <span className="arrow">›</span>
-                      </button>
-
-                      <button
-                        className="profile-item"
-                        onClick={() => {
-                          navigate("/settings");
-                          setOpenProfile(false);
-                        }}
-                      >
-                        <span>⚙️ Settings</span>
-                        <span className="arrow">›</span>
-                      </button>
-
-                      <button
-                        className="profile-item"
-                        onClick={() => {
-                          navigate("/user/balance");
-                          setOpenProfile(false);
-                        }}
-                      >
-                        <span>Wallet</span>
-                        <span className="arrow">›</span>
-                      </button>
-
-                      <button
-                        className="profile-item"
-                        onClick={() => {
-                          navigate("/support");
-                          setOpenProfile(false);
-                        }}
-                      >
-                        <span>24 x 7 Customer Support</span>
-                        <span className="arrow">›</span>
-                      </button>
-
-                      
-
-                      {isGoogleOnlyUser && (
+                      {[
+                        { label: "All orders", path: "/dashboard", icon: ClipboardList, state: { tab: "Orders" } },
+                        { label: "Settings", path: "/settings", icon: Settings },
+                        { label: "Wallet", path: "/user/balance", icon: Wallet },
+                        { label: "24/7 customer support", path: "/support", icon: Headset },
+                        ...(isGoogleOnlyUser ? [{ label: "Set password", path: "/set-password", icon: KeyRound }] : []),
+                      ].map(({ label, path, icon: Icon, state }) => (
                         <button
+                          key={path}
                           className="profile-item"
                           onClick={() => {
-                            navigate("/set-password");
+                            navigate(path, { state });
                             setOpenProfile(false);
                           }}
                         >
-                          <span>Set Password</span>
-                          <span className="arrow">›</span>
+                          <Icon aria-hidden="true" />
+                          {label}
                         </button>
-                      )}
+                      ))}
                     </div>
-
-                    <div className="profile-dropdown-divider" />
-
                     <div className="profile-dropdown-footer">
-                      <button className="profile-dropdown-logout" onClick={handleLogout}>
-                        Logout
+                      <button className="profile-item profile-dropdown-logout" onClick={handleLogout}>
+                        <LogOut aria-hidden="true" />
+                        Log out
                       </button>
                     </div>
                   </div>

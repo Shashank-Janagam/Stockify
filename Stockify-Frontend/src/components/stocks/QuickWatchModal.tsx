@@ -471,8 +471,8 @@ export default function QuickWatchModal({
                               fontWeight: 600,
                               padding: "2px 7px",
                               borderRadius: "999px",
-                              background: isTriggered ? "#dcfce7" : "#e0f2fe",
-                              color: isTriggered ? "#166534" : "#0369a1",
+                              background: isTriggered ? "var(--pb-positive-bg, #dcfce7)" : "var(--pb-blue-bg, #e0f2fe)",
+                              color: isTriggered ? "var(--pb-positive, #166534)" : "var(--pb-blue, #0369a1)",
                             }}
                           >
                             {isTriggered ? "🚨 Triggered" : "⏳ Watching"}
@@ -489,12 +489,12 @@ export default function QuickWatchModal({
                       <div
                         style={{
                           fontSize: "11px",
-                          color: isTriggered ? "#15803d" : "#475569",
-                          background: isTriggered ? "#f0fdf4" : "#f8fafc",
+                          color: isTriggered ? "var(--pb-positive, #15803d)" : "var(--pb-body, #475569)",
+                          background: isTriggered ? "var(--pb-positive-bg, #f0fdf4)" : "var(--pb-soft, #f8fafc)",
                           padding: "4px 8px",
                           borderRadius: "6px",
                           border: "1px solid",
-                          borderColor: isTriggered ? "#bbf7d0" : "#e2e8f0",
+                          borderColor: isTriggered ? "var(--pb-edge, #bbf7d0)" : "var(--pb-line, #e2e8f0)",
                           display: "flex",
                           flexDirection: "column",
                           gap: "3px",
@@ -502,7 +502,7 @@ export default function QuickWatchModal({
                       >
                         <div>{reason}</div>
                         {w.indicators && Object.keys(w.indicators).length > 0 && (
-                          <div style={{ fontSize: "10px", color: "#6b7280", fontFamily: "monospace" }}>
+                          <div style={{ fontSize: "10px", color: "var(--pb-muted, #6b7280)", fontFamily: "monospace" }}>
                             {w.indicators.RSI !== undefined && `RSI: ${w.indicators.RSI}  `}
                             {w.indicators.EMA_20 !== undefined && `EMA20: ₹${w.indicators.EMA_20}  `}
                             {w.indicators.SMA_20 !== undefined && `SMA20: ₹${w.indicators.SMA_20}  `}
@@ -530,7 +530,7 @@ export default function QuickWatchModal({
                 style={{
                   fontSize: 12,
                   fontWeight: 700,
-                  color: "#0f172a",
+                  color: "var(--pb-ink, #0f172a)",
                   display: "flex",
                   alignItems: "center",
                   gap: 6,
@@ -543,7 +543,7 @@ export default function QuickWatchModal({
                 <span
                   style={{
                     fontSize: 11,
-                    color: "#7c3aed",
+                    color: "var(--pb-purple, #7c3aed)",
                     display: "flex",
                     alignItems: "center",
                     gap: 4,
@@ -554,7 +554,7 @@ export default function QuickWatchModal({
               )}
             </div>
 
-            <div className="qwm-prompt-input-wrap" style={{ borderColor: "#c084fc", background: "#ffffff", padding: "4px 12px" }}>
+            <div className="qwm-prompt-input-wrap" style={{ borderColor: "#c084fc", background: "var(--pb-surface, #ffffff)", padding: "4px 12px" }}>
               <input
                 type="text"
                 className="qwm-prompt-input"
@@ -589,7 +589,7 @@ export default function QuickWatchModal({
                 flexDirection: "column",
                 alignItems: "stretch",
                 gap: 12,
-                background: "#faf5ff",
+                background: "var(--pb-purple-bg, #faf5ff)",
                 border: "1.5px solid #c084fc",
                 borderRadius: 12,
                 padding: 14,
@@ -623,7 +623,7 @@ export default function QuickWatchModal({
                   >
                     AI Decision
                   </div>
-                  <div style={{ fontSize: 13.5, fontWeight: 700, color: "#0f172a", lineHeight: 1.4 }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 700, color: "var(--pb-ink, #0f172a)", lineHeight: 1.4 }}>
                     {parsedCard.summary}
                   </div>
 
@@ -636,11 +636,11 @@ export default function QuickWatchModal({
                           style={{
                             fontSize: 11,
                             fontWeight: 700,
-                            background: "#ffffff",
+                            background: "var(--pb-surface, #ffffff)",
                             color: "#4c1d95",
                             padding: "3px 8px",
                             borderRadius: 5,
-                            border: "1px solid #ddd6fe",
+                            border: "1px solid var(--pb-edge, #ddd6fe)",
                             fontFamily: "monospace",
                           }}
                         >

@@ -1,4 +1,6 @@
 import React from "react";
+import { darkMarketColors } from "./chartPalette";
+import { useTheme } from "../../context/ThemeContext";
 import {
   Chart as ChartJS,
   LinearScale,
@@ -117,8 +119,8 @@ export const OscillatorSubChart: React.FC<{
       style={{
         height: "115px",
         marginTop: "8px",
-        background: "#08101a",
-        border: "1px solid #1e293b",
+        background: "var(--pb-soft, #08101a)",
+        border: "1px solid var(--pb-line, #1e293b)",
         borderRadius: "8px",
         position: "relative",
         padding: "6px 10px"
@@ -129,7 +131,7 @@ export const OscillatorSubChart: React.FC<{
           ● {series.label}: {currentVal != null ? currentVal.toFixed(2) : "--"}
         </span>
         {isRsi && (
-          <span style={{ fontSize: "0.72rem", color: "#64748b", fontWeight: "500" }}>
+          <span style={{ fontSize: "0.72rem", color: "var(--pb-muted, #64748b)", fontWeight: "500" }}>
             (OB: 70 | OS: 30)
           </span>
         )}
@@ -210,8 +212,9 @@ export const AlgoSimulationChart: React.FC<AlgoSimulationChartProps> = ({
   isScanning = false,
   scanProgress = 0
 }) => {
+  const { theme } = useTheme();
   if (!lineData || !lineData.length) {
-    return <div className="chart-empty" style={{ padding: "40px", textAlign: "center", color: "#64748b" }}>No simulation data available</div>;
+    return <div className="chart-empty" style={{ padding: "40px", textAlign: "center", color: "var(--pb-muted, #64748b)" }}>No simulation data available</div>;
   }
 
   const chartData = lineData.filter(d => !isNaN(d.x) && !isNaN(d.y));
@@ -251,7 +254,8 @@ export const AlgoSimulationChart: React.FC<AlgoSimulationChartProps> = ({
   const pad = (maxPriceFinal - minPriceFinal) * 0.08 || minPriceFinal * 0.008 || 1;
 
   const pct = Number(percent) || 0;
-  const lineColor = pct > 0 ? "#10b981" : pct < 0 ? "#ef4444" : "#38bdf8";
+  const colors = theme === "dark" ? darkMarketColors : { gain: "#10b981", loss: "#ef4444", flat: "#38bdf8" };
+  const lineColor = pct > 0 ? colors.gain : pct < 0 ? colors.loss : colors.flat;
 
   // Build Price Overlay Datasets
   const overlayDatasets: any[] = priceOverlays.map(ind => ({
@@ -284,7 +288,7 @@ export const AlgoSimulationChart: React.FC<AlgoSimulationChartProps> = ({
       type: 'scatter' as const,
       label: 'Buy Signal',
       data: buySignals,
-      backgroundColor: '#10b981',
+      backgroundColor: colors.gain,
       borderColor: '#ffffff',
       borderWidth: 1.5,
       pointRadius: 5,
@@ -295,7 +299,7 @@ export const AlgoSimulationChart: React.FC<AlgoSimulationChartProps> = ({
       type: 'scatter' as const,
       label: 'Sell Signal',
       data: sellSignals,
-      backgroundColor: '#ef4444',
+      backgroundColor: colors.loss,
       borderColor: '#ffffff',
       borderWidth: 1.5,
       pointRadius: 5,
