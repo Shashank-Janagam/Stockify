@@ -120,11 +120,12 @@ export default function StockHeader({
             name={companyName}
             domain={profile?.website}
             className="stock-logo"
-            fallbackToAvatar={false}
+            fallbackToAvatar
+            avatarClassName="stock-logo stock-logo-placeholder"
           />
           <div className="stock-title-info">
             <div className="stock-name-row">
-              <h1 className="company-name">{companyName}</h1>
+              <h1 className="company-name">{companyName || formattedSymbol}</h1>
               <button className="bookmark-btn">
                 <BookmarkIcon size={16} />
               </button>
@@ -141,9 +142,10 @@ export default function StockHeader({
 
         <div className="stock-header-actions" style={{ display: "flex", alignItems: "center", gap: "10px" }}>
           {/* One-Tap Watch & Alert Button */}
-          <button 
+          {onOpenAlert && <button
             className={`stock-watch-btn ${isWatching || isAlertOpen ? "watching" : ""}`}
             onClick={onOpenAlert}
+            aria-label="Set price alert"
             title="Set smart price alerts and monitor this stock"
           >
             <Bell 
@@ -154,12 +156,14 @@ export default function StockHeader({
             <span className="stock-watch-btn-label">
               {isWatching ? `Watching (${watchCount})` : "Watch"}
             </span>
-          </button>
+          </button>}
 
           {/* Follow / Watchlist Button */}
           <button 
             className="follow-btn" 
             onClick={toggleFollow}
+            aria-label={isFollowing ? "Unfollow stock" : "Follow stock"}
+            aria-pressed={isFollowing}
             disabled={loadingFollow}
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}

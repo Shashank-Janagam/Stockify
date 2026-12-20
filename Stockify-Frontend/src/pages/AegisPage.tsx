@@ -544,11 +544,15 @@ function PendingStoplossCard({ payload }: { payload: any }) {
 }
 
 /* ─── Trade Confirmation Card ─── */
-function TradeConfirmCard({ payload }: { payload: any }) {
+function TradeConfirmCard({ payload, messageId }: { payload: any; messageId?: string }) {
+  const submitting = useRef(false);
+  const [fallbackId] = useState(() => messageId || crypto.randomUUID());
   const [status, setStatus] = useState<'pending' | 'processing' | 'queued' | 'success' | 'error'>('pending');
   const [resultMsg, setResultMsg] = useState('');
 
   const handleConfirm = async () => {
+    if (submitting.current) return;
+    submitting.current = true;
     setStatus('processing');
     try {
       // Use the correct backend endpoints
@@ -565,7 +569,8 @@ function TradeConfirmCard({ payload }: { payload: any }) {
           sl_enabled: payload.stop_loss != null,
           sl_price: payload.stop_loss,
           product_type: payload.product_type || "Delivery",
-          idempotency_key: payload.idempotencyKey || payload.proposalId,
+          idempotency_key: payload.idempotencyKey || payload.proposalId ||
+            ['aegis_card', fallbackId, payload.action, payload.symbol].join(':'),
         })
       });
       const data = await res.json();
@@ -580,10 +585,12 @@ function TradeConfirmCard({ payload }: { payload: any }) {
       } else {
         setStatus('error');
         setResultMsg(data.error || data.message || 'Failed to place order');
+        submitting.current = false;
       }
     } catch (e: any) {
       setStatus('error');
       setResultMsg(e.message || 'Network error');
+      submitting.current = false;
     }
   };
 
@@ -1615,7 +1622,7 @@ function NewsCarouselCard({ payload, onAction }: { payload: any, onAction: (msg:
 }
 
 /* ─── Smart Message Renderer ─── */
-export function SmartMessage({ content, onAction }: { content: string; onAction: (msg: string) => void }) {
+export function SmartMessage({ content, onAction, messageId }: { content: string; onAction: (msg: string) => void; messageId?: string }) {
 
   // Intercept structured JSON payloads
   let cleanContent = content;
@@ -1762,7 +1769,7 @@ export function SmartMessage({ content, onAction }: { content: string; onAction:
         return !orderStatuses.includes(p.status) || parsedPayloads.filter(x => orderStatuses.includes(x.status)).length === 1;
       }).map((payload, idx) => (
         <div key={`payload-${idx}`}>
-          {payload.status === 'pending_confirmation' && <TradeConfirmCard payload={payload} />}
+          {payload.status === 'pending_confirmation' && <TradeConfirmCard payload={payload} messageId={messageId} />}
           {['trade_executed', 'order_pending', 'order_failed', 'order_rejected', 'order_cancelled', 'order_uncertain'].includes(payload.status) && <TradeResultCard payload={payload} />}
           {payload.status === 'order_panel' && <OrderPanelCard payload={payload} />}
           {payload.status === 'order_history' && <OrderHistoryCard payload={payload} onAction={onAction} />}
@@ -2499,9 +2506,11 @@ export default function AegisPage() {
   }, []);
 
   /* Send message */
+  const sending = useRef(false);
   const handleSend = useCallback(async (forcedText?: string) => {
     const text = (forcedText || input).trim();
-    if (!text || streaming || locked || isLoadingConv) return;
+    if (!text || streaming || locked || isLoadingConv || sending.current) return;
+    sending.current = true;
 
     const convId = activeConvId || crypto.randomUUID();
     if (!activeConvId) {
@@ -2627,6 +2636,7 @@ export default function AegisPage() {
         setMessages(prev => prev.map(m => m.id === aiMsg.id ? { ...m, content: "⚠️ Connection lost. Please try again.", isStreaming: false } : m));
       }
     } finally {
+      sending.current = false;
       setStreaming(false);
       fetchSidebarAgents();
     }
@@ -3120,6 +3130,7 @@ export default function AegisPage() {
 
                     {msg.content ? (
                       <ChatMessageBody
+                        messageId={msg.id}
                         content={msg.content}
                         onAction={onQuickAction}
                       />

@@ -6,6 +6,8 @@ const imageinvest = "https://mystockifyassets.blob.core.windows.net/assets/image
 import AddMoneyCard from "../funds/AddMoneyCard";
 
 type OrderPanelProps = {
+  inSheet?: boolean;
+  onBusyChange?: (busy: boolean) => void;
   symbol: string;
   companyName: string;
   price: number;
@@ -47,6 +49,8 @@ type Trade = {
 };
 
 export default function OrderPanel({
+  inSheet = false,
+  onBusyChange,
   trades,
   symbol,
   price,
@@ -74,7 +78,6 @@ export default function OrderPanel({
   const [mode, setMode] = useState<"Delivery" | "Intraday">(initialMode);
   const [qty, setQty] = useState<string>(initialQty !== "" && initialQty != null ? String(initialQty) : "");
   const currentAvailable = mode === "Delivery" ? deliveryQty : intradayQty;
-  const [approxReq, setApprox] = useState<number>(0);
   const [slEnabled, setSlEnabled] = useState(false);
   const [slType, setSlType] = useState<"PRICE" | "PERCENT">("PERCENT");
   const [slValue, setSlValue] = useState<string>("");
@@ -91,8 +94,12 @@ export default function OrderPanel({
   const { user } = useContext(AuthContext);
   const [token, setToken] = useState<string | null>(null);
   const [balance, setBalance] = useState<Balance | null>(null);
-  const [warning, setWarning] = useState<string>("Market order might be subject to price fluctuation");
-  const [sellValue, setSellValue] = useState<number>(0);
+  const qtyNum = Number(qty);
+  const approxReq = qtyNum * price;
+  const trigger = slType === "PRICE" ? Number(slValue)
+    : price * (1 + (tab === "BUY" ? 1 : -1) * Number(slValue) / 100);
+  const triggerPrice = Number(trigger.toFixed(2));
+  const invalidTrigger = slEnabled && (!(Number(slValue) > 0) || !Number.isFinite(triggerPrice) || triggerPrice <= 0);
   const [StockChange, setStockChange] = useState<number>(0);
   const [StockChangePercent, setStockChangePercent] = useState<number>(0);
 
@@ -110,19 +117,14 @@ export default function OrderPanel({
 
     try {
       setLoading(true);
-      const finalQty = parseInt(qty, 10);
-      if (isNaN(finalQty) || finalQty <= 0) {
+      onBusyChange?.(true);
+      const finalQty = qtyNum;
+      if (!Number.isSafeInteger(finalQty) || finalQty <= 0) {
         alert("Enter a valid quantity");
         return;
       }
 
-      const val = Number(slValue) || 0;
-      let finalSlPrice = 0;
-      if (slEnabled && val > 0) {
-        finalSlPrice = slType === "PRICE"
-          ? val
-          : (side === "BUY" ? price * (1 + val / 100) : price * (1 - val / 100));
-      }
+      if (invalidTrigger) return;
 
       const idempotencyKey =
         pendingKeyRef.current ||
@@ -137,7 +139,7 @@ export default function OrderPanel({
         symbol,
         quantity: finalQty,
         sl_enabled: slEnabled,
-        sl_price: Number(finalSlPrice.toFixed(2)),
+        sl_price: slEnabled ? triggerPrice : 0,
         product_type: mode,
         idempotency_key: idempotencyKey,
       };
@@ -165,13 +167,8 @@ export default function OrderPanel({
       console.log("Order placed:", data);
 
       const backendStatus = String(data.status || "PENDING").toUpperCase();
-      if (backendStatus === "EXECUTED") {
-        setOrderFeedback({ type: "success", text: `${side} order executed for ${finalQty} ${symbol}` });
-      } else if (backendStatus === "PENDING") {
-        setOrderFeedback({
-          type: "pending",
-          text: `${side} order queued (PENDING)${data.orderId ? ` #${data.orderId}` : ""}`,
-        });
+      if (backendStatus === "EXECUTED" || backendStatus === "PENDING") {
+        setOrderFeedback({ type: "success", text: "Order placed" });
       } else {
         setOrderFeedback({ type: "error", text: `Order ${backendStatus}` });
       }
@@ -196,13 +193,14 @@ export default function OrderPanel({
       console.error("Failed to place order", err);
       const msg = err?.message || "Failed to place order";
       setOrderFeedback({ type: "error", text: msg });
-      alert(msg);
+      if (!inSheet) alert(msg);
     } finally {
       if (clearPendingKey) {
         pendingKeyRef.current = null;
       }
       inFlightRef.current = false;
       setLoading(false);
+      onBusyChange?.(false);
       rerefresh();
       setTimeout(rerefresh, 600);
       setTimeout(rerefresh, 1800);
@@ -222,7 +220,7 @@ export default function OrderPanel({
     let mounted = true;
     const fetchToken = async () => {
       try {
-        const jwt = await user.getIdToken(true);
+        const jwt = await user.getIdToken();
         if (mounted) setToken(jwt);
       } catch (err) {
         console.error("Failed to fetch token", err);
@@ -297,57 +295,19 @@ export default function OrderPanel({
     }
   };
 
-  useEffect(() => {
-    const required = Number(qty || 0) * price;
-    setApprox(required);
-    const q = Number(qty || 0);
-
-    if (tab === "BUY") {
-      if (required > (balance?.cash ?? 0)) {
-        setWarning("Available amount is not enough");
-      } else {
-        setWarning("Market order might be subject to price fluctuation");
-      }
-    }
-
-    if (tab === "SELL") {
-      setSellValue(q * price);
-      if (q > currentAvailable) {
-        setWarning(`You don't have enough ${mode} shares to sell`);
-      } else {
-        setWarning("Market order might be subject to price fluctuation");
-      }
-    }
-  }, [qty, price, balance, tab, currentAvailable, mode]);
-
-  useEffect(() => {
-    if (!slEnabled || !slValue) return;
-    if (slType === "PRICE") {
-      const val = Number(slValue);
-      if (tab === "BUY") {
-        if (val >= price) {
-          setWarning("Stoploss trigger must be lower than buy price");
-        } else if (warning.startsWith("Stoploss")) {
-          setWarning("Market order might be subject to price fluctuation");
-        }
-      } else if (tab === "SELL") {
-        if (val >= price) {
-          setWarning("Stoploss trigger must be lower than current price");
-        } else if (warning.startsWith("Stoploss")) {
-          setWarning("Market order might be subject to price fluctuation");
-        }
-      }
-    } else {
-      const val = Number(slValue);
-      if (val > 50) {
-        setWarning("Stoploss percentage reasonable limit is 50%");
-      } else if (warning.startsWith("Stoploss")) {
-        setWarning("Market order might be subject to price fluctuation");
-      }
-    }
-  }, [slEnabled, slValue, slType, tab, price]);
-
-  const qtyNum = Number(qty);
+  let warning = inSheet ? "Market prices can change before execution." : "Market order might be subject to price fluctuation";
+  if (tab === "SELL" && qtyNum > currentAvailable) {
+    warning = `You don't have enough ${mode} shares to sell`;
+  } else if (tab === "BUY" && balance && approxReq > balance.cash) {
+    warning = "Insufficient balance";
+  } else if (invalidTrigger) {
+    warning = slType === "PERCENT" && !price ? "Waiting for a market price" : "Enter a valid stop trigger";
+  } else if (slEnabled && price > 0 && (tab === "BUY" ? triggerPrice <= price : triggerPrice >= price)) {
+    warning = "This stop may trigger immediately.";
+  }
+  const estimatedValue = price > 0
+    ? "₹" + approxReq.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : "—";
 
   /* ─── NOT LOGGED IN ─── */
   if (!user) {
@@ -392,7 +352,14 @@ export default function OrderPanel({
       )}
 
       {/* ── HEADER ── */}
-      <div className="op-header">
+      {inSheet ? (
+        <div className="sheet-quote">
+          <span>{companyName || symbol}</span>
+          <strong>{price > 0 ? "₹" + price.toLocaleString("en-IN", {minimumFractionDigits: 2, maximumFractionDigits: 2}) : "—"}</strong>
+          <small>{fullExchangeName} · {availableQty} held</small>
+          <small className={changePercent >= 0 ? "pos" : "neg"}>{changePercent > 0 ? "+" : ""}{changePercent.toFixed(2)}%</small>
+        </div>
+      ) : <div className="op-header">
         <h2>{companyName}</h2>
         <p>
           {fullExchangeName} : ₹{price.toFixed(2)}{" "}
@@ -445,20 +412,22 @@ export default function OrderPanel({
             </>
           )}
         </p>
-      </div>
+      </div>}
 
       {/* ── BUY / SELL TABS ── */}
       <div className="border-tabs">
         <div className="op-tabs">
           <button
             className={isBuy ? "active buy" : ""}
-            onClick={() => { setTab("BUY"); onBuySellChange?.("BUY"); }}
+            disabled={loading}
+            onClick={() => { setOrderFeedback(null); setTab("BUY"); onBuySellChange?.("BUY"); }}
           >
             BUY
           </button>
           <button
             className={!isBuy ? "active sell" : ""}
-            onClick={() => { setTab("SELL"); onBuySellChange?.("SELL"); }}
+            disabled={loading}
+            onClick={() => { setOrderFeedback(null); setTab("SELL"); onBuySellChange?.("SELL"); }}
           >
             SELL
           </button>
@@ -482,7 +451,7 @@ export default function OrderPanel({
           </button>
         </div>
 
-        <div className="op-group">
+        {!inSheet && <div className="op-group">
           {(["Market", "Limit"] as const).map((t) => (
             <button
               key={t}
@@ -494,25 +463,27 @@ export default function OrderPanel({
               {t}
             </button>
           ))}
-        </div>
+        </div>}
 
         <button
           className={`mtf ${slEnabled ? "selected" : ""}`}
+          aria-pressed={slEnabled}
           onClick={() => setSlEnabled(!slEnabled)}
         >
-          SL
+          {inSheet ? "Stop loss" : "SL"}
         </button>
       </div>
 
       {/* ── QTY — stepper ── */}
       <div className="op-field">
         <div className="type">
-          <div className="Qty">Qty</div>
-          <div className="Stype">{fullExchangeName}</div>
+          <div className="Qty">{inSheet ? "Quantity" : "Qty"}</div>
+          <div className="Stype">{inSheet ? orderType : fullExchangeName}</div>
         </div>
         <div className="input-wrapper" style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
           <button
             className="stepper-btn left"
+            aria-label="Decrease quantity"
             onClick={() => {
               const n = Math.max(0, qtyNum - 1);
               setQty(n > 0 ? String(n) : "");
@@ -521,6 +492,7 @@ export default function OrderPanel({
           >−</button>
           <input
             type="number"
+            aria-label="Quantity"
             value={qty}
             inputMode="numeric"
             className="qty-input"
@@ -536,6 +508,7 @@ export default function OrderPanel({
           />
           <button
             className="stepper-btn right"
+            aria-label="Increase quantity"
             onClick={() => {
               const n = qtyNum + 1;
               setQty(String(n));
@@ -546,7 +519,7 @@ export default function OrderPanel({
       </div>
 
       {/* ── PRICE field ── */}
-      <div className="op-field">
+      {!inSheet && <div className="op-field">
         <div className="type">
           <div className="Qty">Price</div>
           <div className="Stype">{orderType}</div>
@@ -586,24 +559,26 @@ export default function OrderPanel({
             </>
           )}
         </div>
-      </div>
+      </div>}
 
       {/* ── STOPLOSS INPUT ── */}
       {slEnabled && (
         <div className="op-field sl-field">
           <div className="type">
             <div className="Qty">SL Trigger</div>
-            <div
+            <button type="button" aria-label="Switch trigger units"
               className="sl-toggle"
               onClick={() => setSlType(slType === "PRICE" ? "PERCENT" : "PRICE")}
             >
               {slType === "PRICE" ? "Price" : "%"} ⇋
-            </div>
+            </button>
           </div>
           <div className="input-wrapper">
             <input
               type="number"
               value={slValue}
+              inputMode="decimal"
+              aria-label={slType === "PRICE" ? "Trigger price" : "Trigger percentage"}
               placeholder={slType === "PRICE" ? "Trigger Price" : "Percentage %"}
               className="qty-input"
               onChange={(e) => {
@@ -611,18 +586,9 @@ export default function OrderPanel({
                 setSlValue(e.target.value);
               }}
             />
-            {slValue && !isNaN(Number(slValue)) && (
+            {!invalidTrigger && (
               <div className="sl-hint">
-                {(() => {
-                  const val = Number(slValue);
-                  const tPrice =
-                    slType === "PRICE"
-                      ? val
-                      : price * (1 - val / 100);
-                  return isBuy
-                    ? `Pending BUY triggers when price reaches ₹${tPrice.toFixed(2)}`
-                    : `Executes SELL if price drops to ₹${tPrice.toFixed(2)}`;
-                })()}
+                {isBuy ? "Buy at or above" : "Sell at or below"} ₹{triggerPrice.toFixed(2)}
               </div>
             )}
           </div>
@@ -641,11 +607,11 @@ export default function OrderPanel({
               <>
                 <div className="money-row">
                   <span className="money-label">Balance</span>
-                  <span className="money-val">₹{balance?.cash.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) ?? 0}</span>
+                  <span className="money-val">{balance ? "₹" + balance.cash.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—"}</span>
                 </div>
                 <div className="money-row">
-                  <span className="money-label">Approx Req.</span>
-                  <span className="money-val req">₹{approxReq.toLocaleString("en-IN")}</span>
+                  <span className="money-label">Estimated cost</span>
+                  <span className="money-val req">{estimatedValue}</span>
                 </div>
               </>
             ) : (
@@ -655,15 +621,17 @@ export default function OrderPanel({
                   <span className="money-val">{currentAvailable} shares</span>
                 </div>
                 <div className="money-row">
-                  <span className="money-label">Approx Value</span>
-                  <span className="money-val sell">₹{sellValue.toLocaleString("en-IN")}</span>
+                  <span className="money-label">Estimated value</span>
+                  <span className="money-val sell">{estimatedValue}</span>
                 </div>
               </>
             )}
           </div>
 
+          <div className="order-submit">
           {orderFeedback && (
             <div
+              role="status"
               style={{
                 fontSize: "12px",
                 fontWeight: 600,
@@ -692,6 +660,8 @@ export default function OrderPanel({
             className={`cta-button ${isBuy ? 'buy-mode' : 'sell-mode'}`}
             disabled={
               loading ||
+              invalidTrigger || !Number.isSafeInteger(qtyNum) ||
+              (inSheet && (!token || (isBuy && !balance))) ||
               Number(qty) <= 0 ||
               (tab === "SELL" && Number(qty) > currentAvailable)
             }
@@ -714,13 +684,14 @@ export default function OrderPanel({
             {loading ? (
               <span className="btn-loader" />
             ) : isBuy ? (
-              approxReq > (balance?.cash ?? 0)
+              balance && approxReq > balance.cash
                 ? "Add Money"
                 : `Buy${qtyNum > 0 ? ` ${qtyNum}` : ""}`
             ) : (
               `Sell${qtyNum > 0 ? ` ${qtyNum}` : ""}`
             )}
           </button>
+          </div>
         </div>
       </div>
     </div>
