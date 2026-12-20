@@ -2,6 +2,8 @@ import { useState } from "react";
 import "./ReplayTradeWidget.css";
 
 interface ReplayTradeWidgetProps {
+  initialTab?: "BUY" | "SELL";
+  onBusyChange?: (busy: boolean) => void;
   symbol: string;
   companyName: string;
   currentPrice: number;
@@ -28,6 +30,8 @@ function formatSimTime(ts: number | null): string {
 }
 
 export default function ReplayTradeWidget({
+  initialTab = "BUY",
+  onBusyChange,
   symbol,
   companyName,
   currentPrice,
@@ -38,7 +42,7 @@ export default function ReplayTradeWidget({
   token,
   onTradeSuccess,
 }: ReplayTradeWidgetProps) {
-  const [tab, setTab] = useState<"BUY" | "SELL">("BUY");
+  const [tab, setTab] = useState<"BUY" | "SELL">(initialTab);
   const [qty, setQty] = useState<number>(1);
   const [loading, setLoading] = useState<boolean>(false);
   const [statusMsg, setStatusMsg] = useState<{ text: string; type: "success" | "error" } | null>(null);
@@ -83,6 +87,7 @@ export default function ReplayTradeWidget({
     }
 
     setLoading(true);
+    onBusyChange?.(true);
     const endpoint = tab === "BUY" ? "/api/simulation/buy" : "/api/simulation/sell";
 
     try {
@@ -129,6 +134,7 @@ export default function ReplayTradeWidget({
       showStatus(err.message || "Trade failed", "error");
     } finally {
       setLoading(false);
+      onBusyChange?.(false);
     }
   };
 

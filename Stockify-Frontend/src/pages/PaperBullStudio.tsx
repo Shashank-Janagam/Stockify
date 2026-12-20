@@ -135,69 +135,6 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
   const highestPriceRef = useRef(0);
 
   const [signals, setSignals] = useState<{ BUY: boolean, SELL: boolean }>({ BUY: false, SELL: false });
-  const [isCompleted, setIsCompleted] = useState(false);
-
-  useEffect(() => {
-    if (isCompleted) {
-      // Use refs for all values — refs are always current unlike stale closure state
-      const currentQty = investedQtyRef.current;
-      const currentInvestedCost = investedRef.current;
-      const currentLtp = ltpRef.current;
-      const currentCash = cashRef.current;
-
-      let finalTrades: any[] = [];
-      let finalReturnedCapital: number;
-
-      if (positionRef.current === "LONG" && currentQty > 0) {
-        // Auto-sell at current LTP
-        const sellValue = currentQty * currentLtp;
-        const realizedPnl = sellValue - currentInvestedCost;
-        finalTrades.push({
-          side: "SELL",
-          quantity: currentQty,
-          pricePerShare: currentLtp,
-          createdAtIST: new Date().toISOString(),
-          pnl: realizedPnl,
-          isAlgo: true
-        });
-        // Total capital returned = remaining cash + proceeds from selling
-        finalReturnedCapital = currentCash + sellValue;
-        setTrades(prev => [...prev, ...finalTrades]);
-        setInvested(0);
-        setInvestedQty(0);
-        setPosition("NONE");
-        investedRef.current = 0;
-        investedQtyRef.current = 0;
-        positionRef.current = "NONE";
-        cashRef.current = finalReturnedCapital;
-      } else {
-        // No open position — just return whatever cash is left
-        finalReturnedCapital = currentCash;
-      }
-
-      fetch(`${HOST}/api/algo/session/stop`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          returnedCapital: finalReturnedCapital,
-          symbol,
-          strategyName,
-          pnl: finalReturnedCapital - Number(allocatedCapital || 0),
-          trades: finalTrades
-        })
-      }).then(async res => {
-        if (res.ok) {
-          // Dispatch BEFORE onClose so parent is still mounted and can hear the event
-          window.dispatchEvent(new CustomEvent('wallet-refetch', {}));
-        }
-      }).catch(console.error).finally(() => {
-        onClose();
-      });
-      setIsCompleted(false);
-    }
-  }, [isCompleted]);
-
   useEffect(() => {
     let ws: WebSocket;
     let isActive = true;
@@ -238,6 +175,7 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
             return;
           }
 
+          if (d.order_error) { window.alert(d.order_error); return; }
           if (d.type === 'session_ended') {
             console.log("Session ended by backend. Closing UI.");
             onClose();
@@ -245,8 +183,8 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
           }
 
           if (d.action === 'completed') {
-            console.log("Algo trading stream completed. Triggering auto-sell...");
-            setIsCompleted(true);
+            console.log("Algo trading stream completed. Closing session.");
+            onClose();
             return;
           }
 
@@ -298,6 +236,7 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
               }
 
               if (d.trade_executed) {
+                window.dispatchEvent(new CustomEvent("wallet-refetch"));
                 const { side, qty, price, capital_remaining } = d.trade_executed;
                 const currentPos = positionRef.current;
                 const currentInvested = investedRef.current;
@@ -479,7 +418,7 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", position: "absolute", inset: 0, background: "var(--s-bg)", zIndex: 9999 }}>
+    <div className="studio-live-screen" style={{ display: "flex", flexDirection: "column", position: "absolute", inset: 0, background: "var(--s-bg)", zIndex: 9999 }}>
 
       {/* ── Portfolio Header ────────────────────────────────────────────────── */}
       <div style={{ padding: "8px 16px 0", background: "var(--pb-soft, #f9fafb)", flexShrink: 0 }}>
@@ -547,28 +486,16 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
                     onClick={async () => {
                       if (isStopping) return;
                       setIsStopping(true);
-                      const currentPortfolioValue = cashRef.current + (investedQtyRef.current * ltpRef.current);
-                      const finalPnl = currentPortfolioValue - Number(allocatedCapital || 0);
                       try {
-                        // 1. Tell the Python algo backend to kill the background task
-                        if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-                          wsRef.current.send(JSON.stringify({
-                            action: 'stop',
-                            symbols: [symbol],
-                            strategyName,
-                            userId,
-                            mode: mode || 'simulate',
-                            // Pass explicit activeSessionId for precise stop targeting
-                            ...(activeSessionId ? { sessionId: activeSessionId } : {})
-                          }));
-                        }
-                        // 2. Refund capital via Node backend
-                        await fetch(`${HOST}/api/algo/session/stop`, {
+                        const response = await fetch(ALGO_API_URL + '/live/stop', {
                           method: 'POST', credentials: 'include',
                           headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({ returnedCapital: currentPortfolioValue, symbol, strategyName, pnl: finalPnl, trades, sessionId: activeSessionId })
+                          body: JSON.stringify({sessionId: activeSessionId})
                         });
-                        window.dispatchEvent(new CustomEvent('wallet-refetch', {}));
+                        const result = await response.json();
+                        if (!response.ok || !result.success) throw new Error(result.error || result.detail || 'Stop failed');
+                        window.dispatchEvent(new CustomEvent('wallet-refetch'));
+                        onClose();
                         // 3. Refresh sidebar to remove stopped session
                         setTimeout(() => {
                           fetch(`${ALGO_API_URL}/live/sessions`, { credentials: 'include' })
@@ -576,8 +503,8 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
                             .then(d => { if (d?.sessions) window.dispatchEvent(new CustomEvent('sessions-updated', { detail: d.sessions })); })
                             .catch(() => { });
                         }, 500);
-                      } catch (e) { console.error(e); }
-                      finally { setIsStopping(false); onClose(); }
+                      } catch (e) { window.alert(String(e)); }
+                      finally { setIsStopping(false); }
                     }}
                     disabled={isStopping}
                     style={{ padding: '8px 20px', background: isStopping ? '#9ca3af' : '#dc2626', color: '#fff', border: 'none', borderRadius: '999px', fontWeight: 700, fontSize: '13px', cursor: isStopping ? 'wait' : 'pointer', transition: 'all 0.2s' }}
@@ -606,7 +533,7 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
 
                 {/* Stats area — right side */}
                 <div className="stock-stats-area">
-                  <StatItem label="Allocated Cap" value={`₹${Number(allocatedCapital || 0).toLocaleString('en-IN')}`} />
+                  <StatItem label="Budget" value={`₹${Number(allocatedCapital || 0).toLocaleString('en-IN')}`} />
                   <StatItem label="Cash" value={`₹${cash.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`} />
                   <StatItem label="Invested" value={invested > 0 ? `₹${invested.toLocaleString('en-IN', { maximumFractionDigits: 2 })}` : '₹0'} />
                   <StatItem label="Trades" value={String(Math.floor(trades.length / 2))} />
@@ -751,7 +678,13 @@ export default function PaperBullStudio() {
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [saveStatus, setSaveStatus] = useState<{ message: string, type: 'success' | 'error' | '' }>({ message: '', type: '' });
   const [activeTab, setActiveTab] = useState<'setup' | 'strategy' | 'results'>('setup');
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(() => !matchMedia("(max-width: 900px)").matches);
+  useEffect(() => {
+    const compact = matchMedia("(max-width: 900px)");
+    const onResize = () => setIsSidebarOpen(!compact.matches);
+    compact.addEventListener("change", onResize);
+    return () => compact.removeEventListener("change", onResize);
+  }, []);
   const [showTradeLedger, setShowTradeLedger] = useState(false);
 
   const [showDeployModal, setShowDeployModal] = useState(false);
@@ -1509,7 +1442,11 @@ export default function PaperBullStudio() {
     <div className="studio-layout">
 
       {/* === SIDEBAR === */}
-      <aside className={`studio-sidebar ${isSidebarOpen ? '' : 'collapsed'}`}>
+      {isSidebarOpen && <button className="studio-shade" aria-label="Close setups" onClick={() => setIsSidebarOpen(false)} />}
+      <aside id="studio-setups" className={isSidebarOpen ? "studio-sidebar" : "studio-sidebar collapsed"}
+        onClick={event => {
+          if (matchMedia("(max-width: 900px)").matches && (event.target as Element).closest(".studio-new-btn,.studio-saved-item")) setIsSidebarOpen(false);
+        }}>
         <div className="studio-brand" onClick={() => setIsSidebarOpen(!isSidebarOpen)} style={{ cursor: 'pointer' }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line>
@@ -1631,7 +1568,10 @@ export default function PaperBullStudio() {
               {/* Cards */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '0 10px' }}>
                 {activeSessions.map((session, idx) => (
-                  <SessionCard key={session.session_id || idx} session={session} onJoin={() => handleJoinSession(session)} />
+                  <SessionCard key={session.session_id || idx} session={session} onJoin={() => {
+                    if (matchMedia("(max-width: 900px)").matches) setIsSidebarOpen(false);
+                    handleJoinSession(session);
+                  }} />
                 ))}
               </div>
             </div>
@@ -1658,6 +1598,8 @@ export default function PaperBullStudio() {
 
         {/* Tab Bar */}
         <div className="studio-tab-bar">
+          <button className="studio-mobile-open" aria-controls="studio-setups" aria-expanded={isSidebarOpen}
+            onClick={() => setIsSidebarOpen(true)}>☰ Setups</button>
           <div className="studio-tabs">
             <button className={`studio-tab-btn ${activeTab === 'setup' ? 'active' : ''}`} onClick={() => setActiveTab('setup')}>Setup</button>
             <button className={`studio-tab-btn ${activeTab === 'strategy' ? 'active' : ''}`} onClick={() => setActiveTab('strategy')}>Strategy</button>
@@ -2089,7 +2031,7 @@ export default function PaperBullStudio() {
 
       {showDeployModal && (() => {
         const isValid = Number(algoCapital) > 0 && Number(algoCapital) <= userBalance;
-        const balanceAfter = userBalance - Number(algoCapital);
+        const balanceAfter = userBalance;
 
         const parseDslLabel = (dsl: string) => {
           try {
@@ -2252,7 +2194,7 @@ export default function PaperBullStudio() {
               {/* Capital input */}
               <div style={{ padding: '16px 24px 20px' }}>
                 <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--pb-muted, #64748b)', textTransform: 'uppercase', letterSpacing: '0.8px', display: 'block', marginBottom: 8 }}>
-                  Algo Capital (₹)
+                  Fixed budget (₹) · Wallet changes only on fills
                 </label>
                 <input
                   type="number"
@@ -2300,7 +2242,7 @@ export default function PaperBullStudio() {
                           body: JSON.stringify({ capital: Number(algoCapital), symbol: selectedChartTicker || tickers[0] })
                         });
                         if (res.ok) {
-                          setUserBalance(prev => prev - Number(algoCapital));
+
                           setShowDeployModal(false);
                           const activeReport = results.stock_reports?.find((r: any) => r.ticker === (selectedChartTicker || tickers[0])) || results.stock_reports?.[0];
                           const indicatorKeySet = new Set<string>();

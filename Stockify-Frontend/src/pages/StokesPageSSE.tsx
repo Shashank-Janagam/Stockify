@@ -5,6 +5,7 @@ import ConstituentsContainer from "../components/stocks/ConstituentsContainer";
 import { StockChartIndia, GraphSkeleton } from "../components/charts/StocksChartIndia";
 import TimeframeBar from "../components/charts/TimeframeBar";
 import OrderPanel from "../components/stocks/OrderPanel";
+import StockSheet from "../components/stocks/StockSheet";
 import { useWebSocket } from "../context/WebSocketContext";
 import "../Styles/stock.css";
 import StockPerformance from "../components/stocks/StockPerformanceFundamentals"
@@ -195,7 +196,7 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
   const HOST = import.meta.env.VITE_HOST_ADDRESS || ""
   const [refresh, setRefresh] = useState(0)
   function rerefresh() {
-    setRefresh(refresh + 1);
+    setRefresh(value => value + 1);
   }
   const [price, setPrice] = useState<number | null>(null);
   const [baseline, setBaseline] = useState<number | null>(null);
@@ -210,6 +211,23 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
 
   /* ── Alert input state (inline above OrderPanel with smooth shift) ── */
   const [showAlertBox, setShowAlertBox] = useState(false);
+  const [compact, setCompact] = useState(() => matchMedia("(max-width: 900px)").matches);
+  const [orderSide, setOrderSide] = useState<"BUY" | "SELL" | null>(null);
+  const [orderBusy, setOrderBusy] = useState(false);
+  useEffect(() => {
+    const query = matchMedia("(max-width: 900px)");
+    const resize = () => setCompact(query.matches);
+    query.addEventListener("change", resize);
+    return () => query.removeEventListener("change", resize);
+  }, []);
+  useEffect(() => {
+    setOrderSide(null);
+    setOrderBusy(false);
+    setShowAlertBox(false);
+  }, [symbol, simActive]);
+  useEffect(() => {
+    if (!compact && !orderBusy) setOrderSide(null);
+  }, [compact, orderBusy]);
   const [showAegisSidebar, setShowAegisSidebar] = useState(false);
   const [alertPrompt, setAlertPrompt] = useState("");
   const [alertSubmitting, setAlertSubmitting] = useState(false);
@@ -271,7 +289,6 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
       try {
         const jwt = await user.getIdToken(true); // force refresh
         if (isMounted) {
-          console.log("fetched token:", jwt)
           setToken(jwt);
         }
       } catch (err) {
@@ -1012,7 +1029,7 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
         <StockHeader
           companyName={companyName}
           symbol={symbol}
-          price={price ?? 0}
+          price={price}
           change={change}
           percent={percent}
           timeframe={timeframe}
@@ -1020,7 +1037,7 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
           simulatedTime={simTime}
           quote={quote}
           profile={profile}
-          onOpenAlert={() => {
+          onOpenAlert={isIndex ? undefined : () => {
             setShowAlertBox((prev) => !prev);
           }}
           isAlertOpen={showAlertBox}
@@ -1174,7 +1191,8 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
       {!isIndex && (
         <div className="stock-right">
           {/* Smooth shifting Inline Alert Component above OrderPanel */}
-          {showAlertBox && (
+          {showAlertBox && (() => {
+            const alertForm = (
             <div className="mm-inline-alert-container">
               <div className="mm-inline-alert-card">
                 <div className="mm-inline-alert-header">
@@ -1235,10 +1253,19 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
                 </form>
               </div>
             </div>
-          )}
+            );
+            return compact ? (
+              <StockSheet title={symbol.replace(/\.(NS|BO)$/i, "")} busy={alertSubmitting} onDismiss={() => setShowAlertBox(false)}>
+                {alertForm}
+              </StockSheet>
+            ) : alertForm;
+          })()}
 
-          {simActive ? (
+          {(!compact || orderSide) && (() => {
+            const panel = simActive ? (
             <ReplayTradeWidget
+              initialTab={orderSide ?? "BUY"}
+              onBusyChange={setOrderBusy}
               symbol={symbol}
               companyName={companyName}
               currentPrice={price ?? 0}
@@ -1251,6 +1278,11 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
             />
           ) : (
             <OrderPanel
+              key={symbol}
+              initialTab={orderSide ?? "BUY"}
+              initialMode={orderSide === "SELL" && !deliveryQty && intradayQty > 0 ? "Intraday" : "Delivery"}
+              onBusyChange={setOrderBusy}
+              inSheet={!!orderSide}
               companyName={companyName}
               symbol={symbol}
               price={price ?? 0}
@@ -1264,13 +1296,37 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
               refresh={refresh}
               rerefresh={rerefresh}
             />
-          )}
+            );
+            return orderSide ? (
+              <StockSheet title={(simActive ? "Replay · " : "") + symbol.replace(/\.(NS|BO)$/i, "")}
+                busy={orderBusy} onDismiss={() => setOrderSide(null)}>
+                {panel}
+              </StockSheet>
+            ) : panel;
+          })()}
           <CompanyNewsPanel symbol={symbol} />
         </div>
       )}
     </div>
 
-    {!showAegisSidebar && (
+    {compact && !isIndex && !showAegisSidebar && (
+      <div className="stock-action-dock" role="group" aria-label="Stock actions">
+        <button className="stock-ask" onClick={() => setShowAegisSidebar(true)}>
+          <img src={aegisLogo} alt="" />AEGIS
+        </button>
+        {(["BUY", "SELL"] as const).map(side => (
+          <button key={side} className={side === "BUY" ? "stock-buy" : "stock-sell"}
+            aria-haspopup="dialog" disabled={orderBusy || (simActive && !simSessionId)}
+            onClick={() => {
+              if (!user) return onLoginClick();
+              setOrderSide(side);
+            }}>
+            {simActive ? "Replay " : ""}{side === "BUY" ? "Buy" : "Sell"}
+          </button>
+        ))}
+      </div>
+    )}
+    {!showAegisSidebar && (!compact || isIndex) && (
       <button
         type="button"
         className="aegis-right-edge-tab"

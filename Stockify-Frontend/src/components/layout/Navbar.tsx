@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { NavLink, useNavigate, useLocation } from "react-router-dom";
 import "../../Styles/Navbar.css";
-const logo = "https://mystockifyassets.blob.core.windows.net/assets/logos/paperbull.png";
+import logo from "../../assets/logos/paperbull.png";
 import { AuthContext } from "../../auth/AuthProvider";
 import { useContext, useEffect, useRef, useState } from "react";
 import type { User } from "firebase/auth";
@@ -9,6 +9,15 @@ import { ClipboardList, Headset, Moon, Sun, Search, KeyRound, LogOut, Settings, 
 
 import { useTheme } from "../../context/ThemeContext";
 import SearchOverlay from "./SearchOverlay";
+import { ArrowLeft, ChartNoAxesCombined, Layers, Menu, Newspaper, PieChart, Sparkles, X } from "lucide-react";
+
+const mobileDestinations = [
+  { path: "/dashboard", label: "Markets", icon: ChartNoAxesCombined },
+  { path: "/portfolio", label: "Portfolio", icon: PieChart },
+  { path: "/aegis", label: "AEGIS", icon: Sparkles },
+  { path: "/news", label: "News", icon: Newspaper },
+  { path: "/algo-backtest/studio", label: "Studio", icon: Layers },
+];
 
 interface NavbarProps {
   onLoginClick: () => void;
@@ -21,11 +30,23 @@ const NavBar = ({ onLoginClick }: NavbarProps) => {
   const { user, loading, logout, isGoogleOnlyUser } = useContext(AuthContext);
 
   const isAegis = location.pathname.startsWith("/aegis");
+  const isStock = location.pathname.startsWith("/stocks/");
+  const showDock = user && !isStock && !isAegis && !location.pathname.startsWith("/algo-backtest");
   const { theme, toggle } = useTheme();
   const themeLabel = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
 
   const [openSearch, setOpenSearch] = useState(false);
   const [openProfile, setOpenProfile] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => { setMenuOpen(false); }, [location, openSearch, openProfile]);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, [menuOpen]);
 
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
@@ -93,6 +114,14 @@ const NavBar = ({ onLoginClick }: NavbarProps) => {
       <nav className={`groww-navbar ${shouldAutoHide ? "aegis-auto-hide" : ""}`}><div className="nav-inner">
         {/* ---------------- LEFT ---------------- */}
         <div className="nav-left">
+          {isStock && <button type="button" className="pb-stock-back" aria-label="Back"
+            onClick={() => window.history.state?.idx > 0 ? navigate(-1) : navigate(user ? "/dashboard" : "/")}>
+            <ArrowLeft size={22} />
+          </button>}
+          {user && <button className="pb-mobile-menu" aria-label={menuOpen ? "Close navigation" : "Open navigation"}
+            aria-expanded={menuOpen} aria-controls="pb-navigation" onClick={() => setMenuOpen(!menuOpen)}>
+            {menuOpen ? <X size={21}/> : <Menu size={21}/>}
+          </button>}
           <div
             className="logo"
             onClick={() => navigate("/dashboard")}
@@ -105,7 +134,8 @@ const NavBar = ({ onLoginClick }: NavbarProps) => {
             </div>
           </div>
 
-          <div className="main-tabs">
+          {menuOpen && <button className="pb-nav-shade" aria-label="Dismiss navigation" onClick={() => setMenuOpen(false)} />}
+          <div id="pb-navigation" className={menuOpen ? "main-tabs mobile-open" : "main-tabs"} onClick={() => setMenuOpen(false)}>
             {user && (
               <>
                 <NavLink to="/" className="tab1" end>
@@ -241,6 +271,13 @@ const NavBar = ({ onLoginClick }: NavbarProps) => {
           </div>
         </div>
       </div></nav>
+      {showDock && <nav className="pb-app-dock" aria-label="Quick navigation">
+        {mobileDestinations.map(({path, label, icon: Icon}) => (
+          <NavLink key={path} to={path} onClick={() => window.scrollTo(0, 0)}>
+            <Icon size={21} aria-hidden="true" /><span>{label}</span>
+          </NavLink>
+        ))}
+      </nav>}
 
       {/* SEARCH OVERLAY */}
       <SearchOverlay
