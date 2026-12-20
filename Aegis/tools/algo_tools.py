@@ -89,18 +89,8 @@ def start_algo_session(config: RunnableConfig, strategy: str, symbol: str = None
     if not capital:
         return json.dumps({"error": "Could not determine capital to allocate. Please provide one."})
 
-    # Clamp capital to available balance to prevent "Insufficient balance" errors
     try:
-        bal_res = requests.get(f"{NODE_BACKEND_URL}/api/portfolio/balance", headers=headers, timeout=10)
-        if bal_res.status_code == 200:
-            available = bal_res.json().get("available_balance", 0)
-            if capital > available and available > 0:
-                capital = available
-    except Exception:
-        pass
-
-    try:
-        # 1. Deduct capital from wallet via Node backend
+        # 1. Validate budget via Node backend
         node_res = requests.post(
             f"{NODE_BACKEND_URL}/api/algo/session/start", 
             json={"capital": capital, "symbol": symbol, "strategyName": strategy}, 
@@ -123,7 +113,7 @@ def start_algo_session(config: RunnableConfig, strategy: str, symbol: str = None
             timeout=10
         )
         if py_res.status_code != 200:
-            return json.dumps({"error": f"Capital allocated, but algo start failed: {py_res.text}"})
+            return json.dumps({"error": f"Algo start failed: {py_res.text}"})
 
         return json.dumps(py_res.json())
     except Exception as e:
@@ -132,7 +122,7 @@ def start_algo_session(config: RunnableConfig, strategy: str, symbol: str = None
 @tool
 def stop_algo_session(config: RunnableConfig, session_id: str) -> str:
     """
-    Stop an active algorithmic trading session and return its capital and PnL to the wallet.
+    Stop an active algorithmic trading session and close its open position.
     Args:
         session_id: The unique ID of the active algo session (fetch this using get_active_algo_sessions).
     """
@@ -154,41 +144,7 @@ def stop_algo_session(config: RunnableConfig, session_id: str) -> str:
 
         stats = py_data.get("stats", {})
         
-        # Calculate full equity to return: remaining cash + market value of any open shares
-        shares_held = float(stats.get("shares_held", 0) or 0)
-        last_price = float(stats.get("last_price", 0) or 0)
-        current_capital = float(stats.get("current_capital", 0) or 0)
-        allocated_capital = float(stats.get("allocated_capital", 0) or 0)
-        live_pnl = float(stats.get("live_pnl", 0) or 0)
-
-        total_returned = stats.get("total_returned_capital")
-        if total_returned is None:
-            if shares_held > 0 and last_price > 0:
-                total_returned = current_capital + (shares_held * last_price)
-            elif allocated_capital > 0 and "live_pnl" in stats:
-                total_returned = allocated_capital + live_pnl
-            else:
-                total_returned = current_capital
-
-        # 2. Refund capital to the wallet via Node backend
-        node_res = requests.post(
-            f"{NODE_BACKEND_URL}/api/algo/session/stop",
-            json={
-                "returnedCapital": total_returned,
-                "symbol": stats.get("symbol", ""),
-                "strategyName": stats.get("strategy_name", ""),
-                "pnl": live_pnl,
-                "trades": stats.get("trades", []),
-                "sessionId": session_id
-            },
-            headers=headers,
-            timeout=10
-        )
-        
-        if node_res.status_code != 200:
-            return json.dumps({"error": f"Algo stopped, but wallet refund failed: {node_res.text}"})
-
-        return json.dumps({"success": True, "message": f"Successfully stopped session {session_id} and refunded ₹{total_returned:.2f} to wallet.", "final_stats": stats, "returned_capital": total_returned})
+        return json.dumps({"success": True, "message": "Session stopped. Wallet reflects filled orders.", "final_stats": stats})
     except Exception as e:
         return json.dumps({"error": str(e)})
 

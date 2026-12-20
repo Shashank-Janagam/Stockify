@@ -44,6 +44,7 @@ router.post('/aegis/chat', requireAuth, async (req, res) => {
       redirect: 'error',
       body: JSON.stringify({
         messages: messages.map(m => ({
+          id: typeof m.id === 'string' ? m.id : undefined,
           role: m.role === 'ai' ? 'assistant' : m.role,
           content: m.content
         })),

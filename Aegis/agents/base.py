@@ -116,6 +116,10 @@ def make_specialist_node(agent_name, tools, system_prompt, llm, use_history=Fals
 
         data, sources, errors, reply = {}, [], [], ""
         config = {"recursion_limit": RECURSION_LIMIT, "configurable": {"uid": str(state.get("user_id") or "")}}
+        if agent_name == "trading":
+            config["configurable"]["order_turn"] = next(
+                (m.id for m in reversed(state.get("messages", [])) if isinstance(m, HumanMessage)), None
+            )
         wants_backtest = False
 
         # ── Fast-path deterministic execution for saved PaperBull strategies ──
@@ -185,7 +189,6 @@ def make_specialist_node(agent_name, tools, system_prompt, llm, use_history=Fals
                                 "symbol": h_sym,
                                 "quantity": h_qty,
                                 "product_type": "Delivery",
-                                "idempotency_key": f"aegis_{__import__('uuid').uuid4().hex}",
                             },
                             config=config,
                         )
@@ -226,7 +229,6 @@ def make_specialist_node(agent_name, tools, system_prompt, llm, use_history=Fals
                                 "symbol": syms[0],
                                 "quantity": qty,
                                 "product_type": mode,
-                                "idempotency_key": f"aegis_{__import__('uuid').uuid4().hex}",
                             },
                             config=config,
                         )

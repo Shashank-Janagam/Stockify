@@ -30,6 +30,19 @@ import tools.trading_tools as trading_tools
 
 
 class TestAegisOrderExecutionAndIdempotency(unittest.TestCase):
+    def test_replanned_tools_share_one_key_per_turn_side_and_stock(self):
+        def submit(turn, symbol, tool=trading_tools.buy_stock):
+            with patch.object(trading_tools, "_submit_order_request", return_value="{}") as send:
+                tool.invoke({"symbol": symbol, "quantity": 5, "idempotency_key": symbol},
+                            config={"configurable": {"uid": "fixture", "order_turn": turn}})
+                return send.call_args.args[-1]
+
+        first = submit("one", "DMART")
+        self.assertEqual(first, submit("one", "dmart.NS"))
+        self.assertNotEqual(first, submit("two", "DMART"))
+        self.assertNotEqual(first, submit("one", "TCS"))
+        self.assertNotEqual(first, submit("one", "DMART", trading_tools.sell_stock))
+
     def setUp(self):
         self.tmp_dir = tempfile.TemporaryDirectory()
         self.db_path = os.path.join(self.tmp_dir.name, "test_proposals.db")

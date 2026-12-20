@@ -112,11 +112,11 @@ router.post("/buy", requireAuth, async (req, res) => {
       const orderRes = await client.query(
         `INSERT INTO orders
          (user_id, stock_id, side, order_type, quantity, price,
-          stop_trigger_price, status, created_at, sell_type, category)
+          stop_trigger_price, status, created_at, sell_type, category, idempotency_key)
          VALUES ($1, $2, 'BUY', 'MARKET', $3, NULL, $4, 'PENDING',
-                 NOW() AT TIME ZONE 'Asia/Kolkata', $5, 'STOPLOSS')
+                 NOW() AT TIME ZONE 'Asia/Kolkata', $5, 'STOPLOSS', $6)
          RETURNING id`,
-        [userId, stockId, quantity, sl_price, finalProductType]
+        [userId, stockId, quantity, sl_price, finalProductType, idempotencyKey]
       );
       const orderId = orderRes.rows[0].id;
 
@@ -153,6 +153,10 @@ router.post("/buy", requireAuth, async (req, res) => {
     //  PATH B: REGULAR MARKET BUY (Produced to Kafka)
     // ══════════════════════════════════════════════════════
     const totalPrice = pricePerShare * quantity;
+    if (req.body.maxCost != null && !(totalPrice <= Number(req.body.maxCost))) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "Price exceeds the remaining budget" });
+    }
 
     const walletRes = await client.query(
       `SELECT available_balance FROM wallet_accounts WHERE user_id = $1 AND (account_type = 'LIVE' OR account_type IS NULL) FOR UPDATE`,
@@ -204,6 +208,7 @@ router.post("/buy", requireAuth, async (req, res) => {
         productType: finalProductType,
         category: category || "REGULAR",
         executionPrice: pricePerShare,
+        maxCost: req.body.maxCost,
         quoteTime,
       });
     } catch (kafkaErr) {

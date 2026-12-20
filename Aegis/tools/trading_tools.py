@@ -1,6 +1,7 @@
 import os
 import json
 import uuid
+import hashlib
 import requests
 from typing import Optional
 from langchain_core.tools import tool
@@ -136,6 +137,15 @@ def get_payment_orders(config: RunnableConfig) -> str:
 # TRADE EXECUTION
 # ─────────────────────────────────────────────────────────────
 
+def _turn_key(config, side, symbol, fallback):
+    turn = ((config or {}).get("configurable") or {}).get("order_turn")
+    if not turn:
+        return fallback
+    ticker = symbol.strip().upper().removesuffix(".NS")
+    identity = json.dumps([turn, side, ticker], separators=(",", ":"))
+    return "aegis_turn_" + hashlib.sha256(identity.encode()).hexdigest()
+
+
 def _submit_order_request(endpoint: str, body: dict, uid: str, idempotency_key: Optional[str] = None) -> str:
     """Submit an order request with durable idempotency key and safe timeout handling."""
     key = str(idempotency_key or f"aegis_{uuid.uuid4().hex}").strip()
@@ -221,7 +231,7 @@ def buy_stock(
     if sl_price is not None:
         body["sl_price"] = float(sl_price)
 
-    return _submit_order_request("/api/orderExecution/buy", body, uid, idempotency_key)
+    return _submit_order_request("/api/orderExecution/buy", body, uid, _turn_key(config, "BUY", symbol, idempotency_key))
 
 
 @tool
@@ -262,7 +272,7 @@ def sell_stock(
     if sl_price is not None:
         body["sl_price"] = float(sl_price)
 
-    return _submit_order_request("/api/sellStock/sell", body, uid, idempotency_key)
+    return _submit_order_request("/api/sellStock/sell", body, uid, _turn_key(config, "SELL", symbol, idempotency_key))
 
 
 @tool

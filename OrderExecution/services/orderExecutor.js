@@ -138,6 +138,9 @@ async function executeBuyOrder(order) {
     if (order[verified]) checkSession(order, priceInfo);
     const { stockId, stockName } = await resolveStock(client, order.symbol, priceInfo);
     const totalCost = pricePerShare * quantity;
+    if (order.maxCost != null && !(totalCost <= Number(order.maxCost))) {
+      throw new Error("Order exceeds the strategy budget");
+    }
 
     await client.query("BEGIN");
 

@@ -1,4 +1,6 @@
 from uuid import uuid4
+import math
+import requests
 from indicator_engine.dsl import DSLEvaluator, LogicalCondition
 import pandas as pd
 import asyncio
@@ -132,23 +134,9 @@ async def stop_live_session(req: StopSessionRequest, request: Request):
             return {"error": "Session already ended"}
             
         session.session_ended = True
-
-        # Liquidate / square off any open shares held at current market price
-        if session.shares_held > 0:
-            exit_price = session.last_price if session.last_price > 0 else session.buy_price
-            sell_value = session.shares_held * exit_price
-            session.current_capital += sell_value
-            pnl_val = (exit_price - session.buy_price) * session.shares_held
-            session.trades.append({
-                "side": "SELL",
-                "quantity": session.shares_held,
-                "pricePerShare": exit_price,
-                "createdAtIST": to_ist_iso(datetime.now()),
-                "pnl": pnl_val,
-                "isAlgo": True,
-                "reason": "Session Stopped (Square Off)"
-            })
-            session.shares_held = 0
+        if not await close_position(session, "Session stopped"):
+            session.session_ended = False
+            return {"error": "Exit not confirmed. Check Orders and retry Stop."}
 
         stats = session.to_dict()
         try:
@@ -157,7 +145,7 @@ async def stop_live_session(req: StopSessionRequest, request: Request):
             pass
         if session.task:
             session.task.cancel()
-        del active_sessions[req.sessionId]
+        active_sessions.pop(req.sessionId, None)
         return {"success": True, "stats": stats}
     return {"error": "Session not found"}
 
@@ -173,6 +161,72 @@ def to_ist_iso(dt_obj):
         return dt_obj.isoformat() + "T00:00:00+05:30"
     return str(dt_obj)
 
+async def paper_order(session, side=None, qty=0, reason=""):
+    """Keep one outstanding order until the wallet worker confirms the fill."""
+    base = os.getenv("STOCKIFY_API_URL", "http://127.0.0.1:4000")
+    headers = {"x-user-uid": session.user_id}
+    if not session.pending:
+        if not side or qty <= 0:
+            return None
+        key = "algo-" + uuid4().hex
+        session.pending = (key, side, qty, reason)
+        path = "/api/orderExecution/buy" if side == "BUY" else "/api/sellStock/sell"
+        try:
+            result = await asyncio.to_thread(requests.post, base + path, headers=headers, timeout=6,
+                json={"symbol": session.symbol + ".NS", "quantity": qty, "category": "ALGO",
+                      "product_type": getattr(session, "product_type", "Delivery"),
+                      "idempotencyKey": key, "maxCost": min(session.current_capital, session.allocated_capital)})
+            if 400 <= result.status_code < 500:
+                session.pending = None
+                await session.broadcast({"order_error": "Order rejected. Check price, holdings and wallet balance."})
+                return None
+        except requests.RequestException:
+            pass  # A timeout may follow a successful insert. Reconcile by the same key.
+    key, side, qty, reason = session.pending
+    try:
+        for attempt in range(6):
+            if attempt:
+                await asyncio.sleep(.25)
+            response = await asyncio.to_thread(requests.get, base + "/api/algo/session/order/" + key,
+                                               headers=headers, timeout=3)
+            if not response.ok:
+                return None
+            row = response.json()
+            if row["status"] in ("FAILED", "CANCELLED", "REJECTED"):
+                session.pending = None
+                await session.broadcast({"order_error": "Paper order failed. Check Orders."})
+                return None
+            if row["status"] == "EXECUTED":
+                break
+        else:
+            return None
+        price = float(row["price"])
+        if (not math.isfinite(price) or price <= 0 or int(row["quantity"]) != qty or
+                row["side"] != side or row["symbol"].removesuffix(".NS") != session.symbol):
+            return None
+    except (requests.RequestException, ValueError, TypeError, KeyError):
+        return None
+    session.pending = None
+    pnl = (price - session.buy_price) * qty if side == "SELL" else 0
+    session.current_capital = round(session.current_capital + price * qty * (1 if side == "SELL" else -1), 2)
+    session.shares_held = qty if side == "BUY" else 0
+    session.highest_price = session.buy_price = price if side == "BUY" else 0
+    session.trades.append({"orderId": row["id"], "side": side, "quantity": qty, "pricePerShare": price,
+                           "createdAtIST": to_ist_iso(pd.Timestamp.now(tz="Asia/Kolkata")),
+                           "pnl": pnl, "isAlgo": True, "reason": reason})
+    return {"side": side, "price": price, "qty": qty, "capital_remaining": session.current_capital,
+            "isAlgo": True, "symbol": session.symbol, "reason": reason}
+
+
+async def close_position(session, reason):
+    async with session.order_lock:
+        if session.pending:
+            await paper_order(session)
+        if session.shares_held and not session.pending:
+            await paper_order(session, "SELL", session.shares_held, reason)
+        return not session.pending and not session.shares_held
+
+
 class TradingSession:
     def __init__(self, session_id, user_id, symbol, strategy_name, allocated_capital, mode):
         self.session_id = session_id
@@ -181,6 +235,9 @@ class TradingSession:
         self.strategy_name = strategy_name
         self.allocated_capital = float(allocated_capital)
         self.current_capital = float(allocated_capital)
+        self.order_lock = asyncio.Lock()
+        self.pending = None
+        self.session_ended = False
         self.shares_held = 0
         self.last_price = 0.0
         self.mode = mode
@@ -241,7 +298,7 @@ class TradingSession:
             return
 
         disconnected = []
-        for ws in self.active_websockets:
+        for ws in list(self.active_websockets):
             try:
                 await ws.send_text(msg)
             except Exception:
@@ -482,7 +539,7 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
             if symbol_match:
                 tick_price = float(data.get('ltp', data.get('price', 0)))
                 session.last_price = tick_price
-                if not tick_price:
+                if not math.isfinite(tick_price) or tick_price <= 0:
                     continue
 
                 tick_time = data.get('timestamp')
@@ -650,34 +707,21 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
                             if tick_price <= session.buy_price * (1 - sl_pct):
                                 sl_triggered = True
 
-                    if (sl_triggered or latest_sell) and session.shares_held > 0:
-                        trade_value = session.shares_held * tick_price
-                        session.current_capital += trade_value
-                        trade_executed = {"side": "SELL", "price": tick_price, "qty": session.shares_held, "capital_remaining": session.current_capital, "isAlgo": True, "symbol": symbol, "reason": (f"{'Trailing' if sl_type == 'trailing' else 'Fixed'} SL Hit" if sl_triggered else "Strategy SELL Condition Met")}
-                        session.shares_held = 0
-                        session.buy_price = 0.0
-                        session.highest_price = 0.0
-
-                    elif latest_buy and session.shares_held == 0:
-                        import math
-                        qty = math.floor(session.current_capital / tick_price)
-                        if symbol.startswith('^') and qty == 0:
-                            qty = 1
-                        if qty > 0 and (session.current_capital >= tick_price * qty or symbol.startswith('^')):
-                            session.shares_held = qty
-                            trade_value = qty * tick_price
-                            session.current_capital -= trade_value
-                            trade_executed = {"side": "BUY", "price": tick_price, "qty": qty, "capital_remaining": session.current_capital, "isAlgo": True, "symbol": symbol, "reason": "Strategy BUY Condition Met"}
-                            session.buy_price = tick_price
-                            session.highest_price = tick_price
-
-                    elif getattr(session, "product_type", "Delivery") == "Intraday" and tick_dt_parsed.hour == 15 and tick_dt_parsed.minute >= 15 and session.shares_held > 0:
-                        trade_value = session.shares_held * tick_price
-                        session.current_capital += trade_value
-                        trade_executed = {"side": "SELL", "price": tick_price, "qty": session.shares_held, "capital_remaining": session.current_capital, "isAlgo": True, "symbol": symbol, "reason": "Intraday Square Off (15:15)"}
-                        session.shares_held = 0
-                        session.buy_price = 0.0
-                        session.highest_price = 0.0
+                    square_off = (session.product_type == "Intraday" and
+                                  (tick_dt_parsed.hour, tick_dt_parsed.minute) >= (15, 15))
+                    async with session.order_lock:
+                        if session.session_ended:
+                            continue
+                        if session.pending:
+                            trade_executed = await paper_order(session)
+                        elif session.shares_held and (sl_triggered or latest_sell or square_off):
+                            reason = (f"{sl_type.title()} SL Hit" if sl_triggered else
+                                      "Intraday Square Off" if square_off else "Strategy SELL Condition Met")
+                            trade_executed = await paper_order(session, "SELL", session.shares_held, reason)
+                        elif latest_buy and not session.shares_held and not square_off:
+                            budget = min(session.current_capital, session.allocated_capital)
+                            qty = math.floor(budget / tick_price)
+                            trade_executed = await paper_order(session, "BUY", qty, "Strategy BUY Condition Met")
 
                     payload = {
                         "symbol": symbol,
@@ -691,61 +735,25 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
                     }
                     if trade_executed:
                         payload["trade_executed"] = trade_executed
-                        session.trades.append({
-                            "side": trade_executed["side"],
-                            "quantity": trade_executed["qty"],
-                            "pricePerShare": trade_executed["price"],
-                            "createdAtIST": candle_minute_ts,
-                            "pnl": session.live_pnl or 0,
-                            "isAlgo": True,
-                            "reason": trade_executed.get("reason", "")
-                        })
-
                     await session.broadcast(payload)
                 except TypeError as te:
                     print(f"[ERROR] JSON Serialization failed: {te}")
                 except Exception:
-                    print(f"[FRONTEND] Client disconnected during feed loop")
-                    break
+                    raise
                         
+        if not session.session_ended:
+            raise ConnectionError("Feed finished")
     except asyncio.CancelledError:
         print(f"Stopped trading for {symbol}")
     except (websockets.exceptions.ConnectionClosed, asyncio.TimeoutError, Exception) as e:
         print(f"Data stream ended for {symbol} due to {type(e).__name__}: {e}")
-        try:
-            import requests, os
-            node_url = os.getenv("STOCKIFY_API_URL", "http://localhost:4000")
-            # Liquidate / square off any open shares before refunding
-            if session.shares_held > 0:
-                exit_price = session.last_price if session.last_price > 0 else session.buy_price
-                sell_val = session.shares_held * exit_price
-                session.current_capital += sell_val
-                pnl_val = (exit_price - session.buy_price) * session.shares_held
-                session.trades.append({
-                    "side": "SELL",
-                    "quantity": session.shares_held,
-                    "pricePerShare": exit_price,
-                    "createdAtIST": to_ist_iso(datetime.now()),
-                    "pnl": pnl_val,
-                    "isAlgo": True,
-                    "reason": "Stream Ended (Square Off)"
-                })
-                session.shares_held = 0
-
-            print(f"[CLEANUP] Refunding {session.current_capital} to {session.user_id} via {node_url}...")
-            requests.post(f"{node_url}/api/algo/session/stop", json={
-                "returnedCapital": session.current_capital,
-                "symbol": session.symbol,
-                "strategyName": session.strategy_name,
-                "pnl": session.live_pnl or 0,
-                "trades": session.trades,
-                "sessionId": session_id
-            }, headers={"x-user-uid": session.user_id, "x-bypass-auth": "true", "Content-Type": "application/json"}, timeout=10)
+        closed = await close_position(session, "Stream ended")
+        if not closed:
+            await session.broadcast({"order_error": "Stream ended with an unconfirmed exit. Retry Stop."})
+        else:
             await session.broadcast({"type": "session_ended", "reason": "stream_ended"})
-        except Exception as refund_e:
-            print(f"[CLEANUP] Failed to refund on unexpected end: {refund_e}")
     finally:
-        if session_id in active_sessions:
+        if session_id in active_sessions and not (session.pending or session.shares_held):
             del active_sessions[session_id]
             print(f"[CLEANUP] Removed {session_id} from active sessions.")
 
@@ -819,9 +827,13 @@ async def websocket_endpoint(websocket: WebSocket):
                     if explicit_stop_id and explicit_stop_id in active_sessions and active_sessions[explicit_stop_id].user_id == principal:
                         print(f"[FRONTEND] Stopping session {explicit_stop_id}")
                         session = active_sessions[explicit_stop_id]
-                        if session.task:
-                            session.task.cancel()
-                        del active_sessions[explicit_stop_id]
+                        if await close_position(session, "Session stopped"):
+                            session.session_ended = True
+                            if session.task:
+                                session.task.cancel()
+                            active_sessions.pop(explicit_stop_id, None)
+                        else:
+                            await websocket.send_json({"order_error": "Exit pending. Retry Stop."})
                     else:
                         print(f"[FRONTEND] Failed to stop: unknown sessionId {explicit_stop_id}")
                             

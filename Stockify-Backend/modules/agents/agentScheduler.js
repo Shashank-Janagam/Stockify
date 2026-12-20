@@ -1,3 +1,4 @@
+import { dailyRisk, reconcile } from "./agentOrders.js";
 import { getDb } from "../../db/mongo.js";
 import { upstoxFeedService } from "../websocket/upstoxFeed.service.js";
 import { UNIVERSE_STOCKS, resolveUniverseSymbols } from "./universes.js";
@@ -29,6 +30,7 @@ function getUniverseSymbols(agent) {
 
 async function triggerAgentNow(doc) {
   const id = doc._id.toString();
+  if (inFlightAgents.size >= 8) return;
   const now = Date.now();
   if (inFlightAgents.has(id)) return;
   if (now - (lastRunAt.get(id) || 0) < AGENT_COOLDOWN_MS) return;
@@ -38,7 +40,7 @@ async function triggerAgentNow(doc) {
     const db = getDb();
     // Re-read latest doc so we don't act on stale positions/status
     const fresh = await db.collection("aegis_agents").findOne({ _id: doc._id, status: "running" });
-    if (!fresh) return;
+    if (!fresh || fresh.pendingOrder) return;
 
     const memories = await db
       .collection("agent_memory")
@@ -47,12 +49,14 @@ async function triggerAgentNow(doc) {
       .limit(6)
       .toArray();
 
-    await fetch(`${AEGIS_URL}/agents/run-cycle`, {
+    const response = await fetch(`${AEGIS_URL}/agents/run-cycle`, {
       method: "POST",
+      signal: AbortSignal.timeout(60000),
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         agent: {
           id,
+          ...await dailyRisk(db, fresh),
           userId: fresh.userId,
           name: fresh.name,
           agentType: fresh.agentType,
@@ -75,8 +79,10 @@ async function triggerAgentNow(doc) {
         uid: fresh.userId,
       }),
     });
+    if (!response.ok) throw Error("Cycle HTTP " + response.status);
     lastRunAt.set(id, Date.now());
   } catch (err) {
+    lastRunAt.set(id, Date.now() + 8000);
     console.error(`[AgentScheduler] Immediate cycle failed for ${doc.name}:`, err.message);
   } finally {
     inFlightAgents.delete(id);
@@ -86,6 +92,8 @@ async function triggerAgentNow(doc) {
 async function refreshRunningAgents() {
   try {
     const db = getDb();
+    const pending = await db.collection("aegis_agents").find({"pendingOrder.key": {$exists:true}}).toArray();
+    await Promise.all(pending.map(a => reconcile(db, a).catch(e => console.error("Reconciliation failed", e.message))));
     const running = await db.collection("aegis_agents").find({ status: "running" }).toArray();
     cachedRunningAgents = running;
 
@@ -123,7 +131,7 @@ async function refreshRunningAgents() {
         let curP = Number(upstoxFeedService.getTick(clean)?.ltp || 0);
         if (!curP) {
           try {
-            const r = await fetch(`${FEED_API_URL}/api/snapshot/${encodeURIComponent(clean)}`);
+            const r = await fetch(`${FEED_API_URL}/api/snapshot/${encodeURIComponent(clean)}`, {signal:AbortSignal.timeout(2000)});
             if (r.ok) curP = Number((await r.json()).ltp || 0);
           } catch { /* ignore */ }
         }

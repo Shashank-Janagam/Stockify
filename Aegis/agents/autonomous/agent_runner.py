@@ -5,6 +5,7 @@ Perception -> Reasoning -> Planning -> Validation (deterministic) -> Execution -
 
 import os
 import json
+import math
 import time
 import requests
 from concurrent.futures import ThreadPoolExecutor
@@ -101,6 +102,7 @@ class AutonomousCycleState(TypedDict, total=False):
     planned_order: Optional[Dict[str, Any]]
     validation_ok: bool
     validation_reason: str
+    order_request: Optional[Dict[str, Any]]
     trade_executed: Optional[Dict[str, Any]]
     pending_approval: Optional[Dict[str, Any]]
     memory_entry: Optional[Dict[str, Any]]
@@ -111,6 +113,20 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def fresh_quote(price, stamp):
+    try:
+        if isinstance(stamp, (int, float)):
+            ts = stamp / 1000 if stamp > 1e12 else stamp
+        else:
+            dt = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+            if not dt.tzinfo:
+                return False
+            ts = dt.timestamp()
+        return math.isfinite(float(price)) and float(price) > 0 and 0 <= time.time() - ts < 60
+    except (ValueError, TypeError, AttributeError, OverflowError):
+        return False
+
+
 def _fetch_quote(symbol: str) -> Optional[Dict[str, Any]]:
     clean = symbol.upper().replace(".NS", "").replace(".BO", "").strip()
     # 1. Check live simulated/Upstox feed first (port 4141)
@@ -119,7 +135,7 @@ def _fetch_quote(symbol: str) -> Optional[Dict[str, Any]]:
         if f_res.status_code == 200:
             q = f_res.json()
             price = q.get("ltp") or q.get("price")
-            if price is not None and float(price) > 0:
+            if fresh_quote(price, q.get("timestamp")):
                 return {
                     "symbol": symbol,
                     "price": float(price),
@@ -138,7 +154,7 @@ def _fetch_quote(symbol: str) -> Optional[Dict[str, Any]]:
         if res.status_code == 200:
             q = res.json()
             price = q.get("regularMarketPrice")
-            if price is not None:
+            if fresh_quote(price, q.get("regularMarketTime")):
                 return {
                     "symbol": symbol,
                     "price": float(price),
@@ -392,7 +408,7 @@ def reasoning_node(state: AutonomousCycleState) -> AutonomousCycleState:
             p_clean = p_sym.replace(".NS", "").replace(".BO", "")
             avg_p = float(pos.get("avgPrice") or 0)
             snap = snap_map.get(p_clean)
-            cur_p = float(snap["price"]) if snap else float(pos.get("currentPrice") or avg_p)
+            cur_p = float(snap["price"]) if snap else 0
             if avg_p > 0 and cur_p > 0:
                 move_pct = ((cur_p - avg_p) / avg_p) * 100.0
                 if move_pct <= -loss_limit_pct:
@@ -469,50 +485,10 @@ Respond ONLY with valid JSON:
         parsed = json.loads(raw)
         if isinstance(parsed, dict) and parsed.get("action") in ("BUY", "SELL", "HOLD"):
             decision = parsed
+        else:
+            raise ValueError("Invalid decision")
     except Exception:
-        pass
-
-    # If agent is active & autonomous and LLM returned HOLD, react to strong price moves or deploy initial position
-    if decision.get("action") == "HOLD" and is_autonomous_active and snapshots:
-        held_syms = {str(p.get("symbol") or "").upper() for p in positions}
-        max_pos = int(agent.get("maxOpenPositions", 5))
-        if not positions:
-            if agent_type in ("quant", "fundamental"):
-                pick = min(snapshots, key=lambda s: s["changePct"])
-                reason_note = f"Deployed initial value/mean-reversion position in {pick['symbol'].replace('.NS', '')} ({pick['changePct']:+.2f}%)."
-            else:
-                pick = max(snapshots, key=lambda s: s["changePct"])
-                reason_note = f"Deployed initial momentum/trend position in {pick['symbol'].replace('.NS', '')} ({pick['changePct']:+.2f}%)."
-            decision = {
-                "action": "BUY",
-                "symbol": pick["symbol"],
-                "strategy": agent_type,
-                "rationale": reason_note,
-            }
-        elif len(positions) < max_pos:
-            candidates = [s for s in snapshots if s["symbol"].upper() not in held_syms]
-            # Check Monitor / self-calculated indicator signals first
-            ind_pick = next(
-                (s for s in candidates if (s.get("indicators") or {}).get("signal") in ("OVERSOLD", "BULLISH_CROSS")),
-                None,
-            )
-            if ind_pick:
-                ind_info = ind_pick.get("indicators", {})
-                decision = {
-                    "action": "BUY",
-                    "symbol": ind_pick["symbol"],
-                    "strategy": f"indicator_{ind_info.get('signal', 'signal').lower()}",
-                    "rationale": f"{ind_info.get('source', 'monitor').title()} indicator signal {ind_info.get('signal')} on {ind_pick['symbol'].replace('.NS', '')} (RSI={ind_info.get('rsi14')}, EMA9={ind_info.get('ema9')} vs EMA21={ind_info.get('ema21')}).",
-                }
-            elif risk_tol == "aggressive" and candidates:
-                best = max(candidates, key=lambda s: abs(s["changePct"]))
-                if abs(best["changePct"]) >= 0.8:
-                    decision = {
-                        "action": "BUY",
-                        "symbol": best["symbol"],
-                        "strategy": f"aggressive_{agent_type}",
-                        "rationale": f"Aggressive entry on {best['symbol'].replace('.NS', '')} after {best['changePct']:+.2f}% price move.",
-                    }
+        decision = {"action":"HOLD", "rationale":"Model unavailable or invalid response. No order."}
 
     logs = list(state.get("logs") or [])
     logs.append({
@@ -542,8 +518,7 @@ def planning_node(state: AutonomousCycleState) -> AutonomousCycleState:
         return {"planned_order": None, "logs": logs}
 
     snap = next((s for s in snapshots if s["symbol"].upper() == str(symbol).upper()), None)
-    if not snap:
-        snap = _fetch_quote(symbol)
+
     if not snap or snap["price"] <= 0:
         logs.append({
             "timestamp": _now_iso(),
@@ -615,9 +590,11 @@ def validation_node(state: AutonomousCycleState) -> AutonomousCycleState:
 
     # 1. Daily loss limit check
     virtual_cap = float(agent.get("virtualCapital", 100000))
-    pnl = float(agent.get("pnl", 0))
+    pnl = agent.get("dailyPnl")
+    if order["side"] == "BUY" and (not isinstance(pnl, (int,float)) or not math.isfinite(pnl)):
+        return {"validation_ok": False, "validation_reason": "Daily P&L unavailable", "logs": logs}
     max_loss_pct = float(agent.get("dailyLossLimitPct", 2.0))
-    if virtual_cap > 0 and (-pnl / virtual_cap) * 100 >= max_loss_pct and order["side"] == "BUY":
+    if order["side"] == "BUY" and virtual_cap > 0 and (-pnl / virtual_cap) * 100 >= max_loss_pct:
         reason = f"Blocked BUY: drawdown exceeds daily loss limit ({max_loss_pct}%)."
         logs.append({"timestamp": _now_iso(), "phase": "validation", "description": reason, "details": {"ok": False}})
         return {"validation_ok": False, "validation_reason": reason, "logs": logs}
@@ -683,52 +660,11 @@ def execution_node(state: AutonomousCycleState) -> AutonomousCycleState:
         })
         return {"trade_executed": None, "pending_approval": order, "logs": logs}
 
-    # autonomous paper trading — execute real PaperBull order + Monitor risk guard
-    clean_sym = order["symbol"].upper().replace(".NS", "").replace(".BO", "").strip()
-    uid = state.get("uid", "")
-    sl_pct = float(agent.get("dailyLossLimitPct", 2.0))
-    sl_price = round(order["price"] * (1 - sl_pct / 100.0), 2)
-
-    pb_endpoint = (
-        f"{NODE_BACKEND_URL}/api/orderExecution/buy"
-        if order["side"] == "BUY"
-        else f"{NODE_BACKEND_URL}/api/sellStock/sell"
-    )
-    pb_status = "agent-isolated"
-    pb_sym = clean_sym if order["side"] == "BUY" else (order["symbol"].upper() if order["symbol"].upper().endswith((".NS", ".BO")) else f"{clean_sym}.NS")
-    try:
-        pb_res = requests.post(
-            pb_endpoint,
-            json={
-                "symbol": pb_sym,
-                "quantity": int(order["quantity"]),
-                "product_type": "Delivery",
-                "sl_enabled": False,
-                "category": "AEGIS_AGENT",
-                "suppress_notifications": True,
-            },
-            headers={
-                "x-user-uid": uid,
-                "x-bypass-auth": "true",
-                "x-silent-notifications": "true",
-                "Content-Type": "application/json",
-            },
-            timeout=10,
-        )
-        if pb_res.status_code in (200, 201):
-            pb_status = "PaperBull order filled"
-        else:
-            pb_status = f"PaperBull order note: {pb_res.text[:120]}"
-    except Exception as pb_err:
-        pb_status = f"PaperBull order skipped ({pb_err})"
-
-    logs.append({
-        "timestamp": _now_iso(),
-        "phase": "execution",
-        "description": f"Executed {order['side']} {order['quantity']} {order['symbol']} @ ₹{order['price']:,.2f} ({pb_status}, SL ₹{sl_price:,.2f}).",
-        "details": {**order, "paperbullStatus": pb_status, "slPrice": sl_price},
-    })
-    return {"trade_executed": order, "pending_approval": None, "logs": logs}
+    if autonomy != "autonomous" or agent.get("status") != "running":
+        return {"order_request": None, "logs": logs}
+    logs.append({"timestamp": _now_iso(), "phase": "execution",
+                 "description": "Requested paper order. Awaiting fill.", "details": order})
+    return {"order_request": order, "trade_executed": None, "pending_approval": None, "logs": logs}
 
 
 def evaluation_node(state: AutonomousCycleState) -> AutonomousCycleState:
@@ -793,14 +729,15 @@ def run_autonomous_cycle(agent: Dict[str, Any], memories: List[Dict[str, Any]], 
     }
     payload = {
         "logs": result.get("logs", []),
-        "trade": result.get("trade_executed"),
+        "trade": None,
+        "orderRequest": result.get("order_request"),
         "pendingApproval": result.get("pending_approval"),
         "memory": result.get("memory_entry"),
         "positionPrices": position_prices,
     }
     # Persist cycle result back to Node.js backend
     try:
-        requests.post(
+        response = requests.post(
             f"{NODE_BACKEND_URL}/api/agents/{agent['id']}/cycle-result",
             json=payload,
             headers={
@@ -808,8 +745,9 @@ def run_autonomous_cycle(agent: Dict[str, Any], memories: List[Dict[str, Any]], 
                 "x-bypass-auth": "true",
                 "Content-Type": "application/json",
             },
-            timeout=10,
+            timeout=30,
         )
+        response.raise_for_status()
     except Exception as e:
-        print(f"[AutonomousRunner] Failed to persist cycle result: {e}")
+        raise RuntimeError("Cycle persistence failed") from e
     return payload
