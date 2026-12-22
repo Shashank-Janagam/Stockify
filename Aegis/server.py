@@ -16,7 +16,8 @@ from datetime import datetime
 # Ensure the Aegis root is in path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from fastapi import FastAPI, HTTPException, Header
+from trading_context import trading_login
+from fastapi import Request, FastAPI, HTTPException, Header
 import hashlib
 import secrets
 from fastapi.middleware.cors import CORSMiddleware
@@ -324,7 +325,7 @@ def chat_thread(req, key):
 
 
 @app.post("/chat")
-async def chat_stream(req: ChatRequest, x_aegis_key: Optional[str] = Header(None)):
+async def chat_stream(req: ChatRequest, x_aegis_key: Optional[str] = Header(None), request: Request = None):
     """
     POST /chat
     Body: { "messages": [{"role":"user","content":"..."}], "thread_id": "optional-uuid", "uid": "..." }
@@ -332,8 +333,13 @@ async def chat_stream(req: ChatRequest, x_aegis_key: Optional[str] = Header(None
     """
     thread_id = chat_thread(req, x_aegis_key)
 
+    async def events():
+        with trading_login(request, req.uid):
+            async for event in _stream_graph(req.messages, thread_id, req.uid, req.displayName, req.preferences, req.mode, req.model):
+                yield event
+
     return StreamingResponse(
-        _stream_graph(req.messages, thread_id, req.uid, req.displayName, req.preferences, req.mode, req.model),
+        events(),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",
@@ -346,18 +352,15 @@ async def chat_stream(req: ChatRequest, x_aegis_key: Optional[str] = Header(None
 # ── Simple non-streaming chat (for testing) ──────────────────────────────────
 
 @app.post("/chat/sync")
-async def chat_sync(req: ChatRequest, x_aegis_key: Optional[str] = Header(None)):
+async def chat_sync(req: ChatRequest, x_aegis_key: Optional[str] = Header(None), request: Request = None):
     """Returns a single JSON response (non-streaming). Useful for quick tests."""
     thread_id = chat_thread(req, x_aegis_key)
     state_input, config = _chat_inputs(req.messages, thread_id, req.uid, req.displayName,
                                       req.preferences, req.model)
     graph_to_use = select_chat_graph(req.mode)
 
-    loop = asyncio.get_event_loop()
-    result = await loop.run_in_executor(
-        None,
-        lambda: graph_to_use.invoke(state_input, config=config)
-    )
+    with trading_login(request, req.uid):
+        result = await asyncio.to_thread(graph_to_use.invoke, state_input, config=config)
 
     final_msgs = result.get("messages", [])
     text = ""

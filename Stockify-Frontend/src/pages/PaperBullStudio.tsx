@@ -50,6 +50,7 @@ function studioKey(key: string) {
 // Existing sessions may still send overlays from an earlier backtest.
 function liveRules(buy, sell) {
   const keys = new Set<string>();
+  const thresholds = new Set<string>();
   const study = node => {
     const name = node.indicator.toUpperCase();
     const params = node.params ?? {};
@@ -71,14 +72,18 @@ function liveRules(buy, sell) {
     }
     const left = study(node);
     const numeric = Number.isFinite(node.value);
-    if (numeric) keys.add("Threshold_" + node.value);
+    if (numeric) {
+      const study = node.indicator.toUpperCase();
+      const axis = ["RSI", "MACD", "OBI"].includes(study) ? study : "PRICE";
+      thresholds.add(`Threshold_${node.value}_${axis}`);
+    }
     return [left, node.comparison, numeric ? node.value : study(node.value)].join(" ");
   };
   const parse = raw => describe(typeof raw === "string" ? JSON.parse(raw) : raw);
   try {
     const buyLabel = parse(buy);
     const sellLabel = parse(sell);
-    return { keys, buyLabel, sellLabel };
+    return { keys, thresholds, buyLabel, sellLabel };
   } catch {
     return null;
   }
@@ -108,8 +113,10 @@ function chartSeries(keys: string[], bars: StudioBar[]) {
 const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userId, buyDsl, sellDsl, allocatedCapital, mode, stopLossPct, stopLossType, sessionId }: { symbol: string, indicatorSeries: any[], onClose: () => void, strategyName?: string, userId?: string, buyDsl?: string, sellDsl?: string, allocatedCapital?: number, mode?: 'simulate' | 'upstox', stopLossPct: number, stopLossType: string, sessionId?: string }) => {
   const HOST = import.meta.env.VITE_HOST_ADDRESS || "";
   const [bars, setBars] = useState<StudioBar[]>([]);
-  const [fullHistory, setFullHistory] = useState(false);
-  const [historyAnchor, setHistoryAnchor] = useState<number | null>(null);
+  const [confirmedIndicators, setConfirmedIndicators] = useState<Record<string, number>>({});
+  const [intraday, setIntraday] = useState<StudioBar[]>([]);
+  const [connection, setConnection] = useState(0);
+  const strategyBars = useRef<StudioBar[]>([]);
   const [interval, setIntervalLabel] = useState("");
   const [lastTick, setLastTick] = useState<number | null>(null);
   const [marketSpeed, setMarketSpeed] = useState<number | null>(null);
@@ -167,6 +174,7 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
       wsRef.current = ws;
       ws.onclose = () => { if (isActive) setDisconnected(true); };
       ws.onopen = () => {
+        setConnection(n => n + 1);
         if (!isActive) return;
         const activeMode = mode || 'simulate';
         console.log(`[LiveStudioGraph] Connecting | Symbol: ${symbol} | Mode: ${activeMode.toUpperCase()}`);
@@ -226,7 +234,7 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
                 .filter(([, value]) => value != null && value !== "" && Number.isFinite(Number(value)))
                 .map(([key, value]) => [studioKey(key), Number(value)]));
               const bar = { x, y: currentLtp, indicators, preview: !!d.indicator_preview, historical: !!d.historical };
-              setBars(prev => {
+              const updateStrategyBars = (prev: StudioBar[]) => {
                 const last = prev[prev.length - 1];
                 if (last && x < last.x) return prev;
                 const closed = last?.x === x ? prev.slice(0, -1) : prev;
@@ -250,11 +258,15 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
                 }
                 if (last && !d.historical && !d.indicator_preview && d.candle_new) {
                   // The opening tick confirms the preceding candle's final values.
-                  return [...prev.slice(-1999, -1), { ...last, indicators, preview: false }, bar];
+                  return [...prev.slice(-1999, -1), { ...last, y: d.closed_price ?? last.y, indicators, preview: false }, bar];
                 }
                 return [...prev.slice(-1999), bar];
-              });
+              };
+              strategyBars.current = updateStrategyBars(strategyBars.current);
+              setBars(strategyBars.current);
               if (d.historical) return;
+
+              setConfirmedIndicators(indicators);
               setLastTick(time);
               setMarketSpeed(d.market_speed ?? null);
               setLtp(currentLtp);
@@ -341,24 +353,40 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
   }, [symbol, HOST]);
 
   const rules = useMemo(() => liveRules(buyDsl, sellDsl), [buyDsl, sellDsl]);
-  // Keep the full calculation history while the viewport follows new candles.
-  const liveBarsOnly = useMemo(() => bars.filter(bar => !bar.historical), [bars]);
+  const sessionOpen = Math.floor(((marketSpeed && lastTick ? lastTick : Date.now()) + 330 * 60000) / 86400000)
+    * 86400000 + 225 * 60000;
+  const simulated = !!marketSpeed || mode === "simulate";
+  useEffect(() => {
+    setIntraday([]);
+    if (!symbol || simulated || !connection) return;
+    const controller = new AbortController();
+    const load = async () => {
+      const response = await fetch(`${HOST}/api/stocks/${encodeURIComponent(symbol)}/history?days=1&interval=1m`,
+        { signal: controller.signal, credentials: "include" });
+      if (!response.ok) throw new Error("Intraday history unavailable");
+      const candles = await response.json();
+      if (!Array.isArray(candles) || controller.signal.aborted) return;
+      const end = Math.min(Date.now(), sessionOpen + 375 * 60000);
+      setIntraday(candles.filter(c => c.x >= sessionOpen && c.x <= end && Number.isFinite(c.c) && c.c > 0)
+        .map(c => ({ x: Math.floor(c.x / 60000) * 60000, y: c.c, indicators: {}, historical: true })));
+    };
+    load().catch(err => { if (!controller.signal.aborted) console.warn(err.message); });
+    return () => controller.abort();
+  }, [HOST, symbol, simulated, connection, sessionOpen]);
+
   const visibleBars = useMemo(() => {
-    if (fullHistory) return bars;
-    if (historyAnchor != null) {
-      const end = bars.findLastIndex(bar => bar.x <= historyAnchor);
-      return bars.slice(Math.max(0, end - 59), end + 1);
+    const open = sessionOpen;
+    const end = Math.min(lastTick ?? Date.now(), open + 375 * 60000);
+    const points = new Map<number, StudioBar>();
+    for (const point of intraday) {
+      if (!simulated && point.x >= open && point.x <= end) points.set(point.x, point);
     }
-    // Historical bars warm up the strategy, but their wider price range can
-    // flatten the movement of the current session on the chart.
-    return (liveBarsOnly.length >= 5 ? liveBarsOnly : bars).slice(-60);
-  }, [bars, liveBarsOnly, fullHistory, historyAnchor]);
-  const firstVisibleIndex = bars.findIndex(bar => bar.x === visibleBars[0]?.x);
-  const lastVisibleIndex = bars.findLastIndex(bar => bar.x === visibleBars.at(-1)?.x);
-  const historyButtonStyle: React.CSSProperties = {
-    color: "var(--s-text)", background: "var(--s-bg)", border: "1px solid var(--s-border)",
-    borderRadius: 6, padding: "4px 9px", cursor: "pointer", fontSize: 11
-  };
+    for (const bar of bars) {
+      if (interval.toLowerCase() === "1m" && bar.x >= open && bar.x <= end)
+        points.set(bar.x, bar);
+    }
+    return [...points.values()].sort((a,b) => a.x - b.x);
+  }, [lastTick, sessionOpen, simulated, intraday, bars, interval]);
   const newest = bars.at(-1)?.x;
   const nextBar = useMemo(() => marketSpeed && newest && interval
     ? nextBarLabel(newest, interval) : null, [marketSpeed, newest, interval]);
@@ -369,12 +397,16 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
     }
     // Only filter legacy extras if the session contains every expected study.
     const matches = rules && [...rules.keys].every(key => keys.has(key));
-    return chartSeries([...(matches ? rules.keys : keys)], visibleBars);
+    const selected = rules
+      ? [...(matches ? rules.keys : [...keys].filter(k => !/^threshold_/i.test(k))), ...rules.thresholds]
+      : [...keys];
+    return chartSeries(selected, visibleBars);
   }, [seriesKeys, bars, visibleBars, rules]);
-  const latestIndicators = bars[bars.length - 1]?.indicators ?? {};
+  const latestIndicators = confirmedIndicators;
   const firstVisible = visibleBars[0]?.x;
-  const chartTrades = useMemo(() => trades.filter(t => t.candleTime >= firstVisible)
-    .map(t => ({ ...t, createdAtIST: t.candleTime })), [trades, firstVisible]);
+  const chartTrades = useMemo(() => trades.filter(t =>
+    t.createdAtIST >= firstVisible && t.createdAtIST <= (visibleBars.at(-1)?.x ?? 0) + 59999
+  ), [trades, firstVisible, visibleBars]);
 
   const pendingStopLoss = activeStopLoss != null && position === "LONG"
     ? [{ id: "live-stop-loss", side: "SELL", stop_trigger_price: activeStopLoss }]
@@ -516,6 +548,7 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
               {(Object.keys(latestIndicators).length > 0) && (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '6px', borderTop: '1px solid var(--stock-border)', marginTop: '2px' }}>
                   <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                    <small>Last close</small>
                     {liveIndicatorSeries.map(series => {
                       const key = series.key;
                       const val = latestIndicators[key];
@@ -546,32 +579,15 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
         })()}
       </div>{/* Maximized Graph below */}
       <div style={{ flex: 1, position: "relative", overflow: "hidden", padding: "8px" }}>
-        {bars.length === 0 ? (
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", color: "var(--s-text-muted)", fontSize: 16 }}>{disconnected ? "Feed disconnected. Check active sessions before restarting." : "Waiting for the first tick…"}</div>
+        {visibleBars.length === 0 ? (
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", color: "var(--s-text-muted)", fontSize: 16 }}>{disconnected ? "Feed disconnected. Check active sessions before restarting." : "Waiting for session data · 09:15 - 15:30 IST"}</div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'row', height: '100%', minHeight: 0 }}>
             {/* Chart Area */}
             <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", borderRadius: "12px", border: "1px solid var(--s-border)", background: "var(--s-card)", minWidth: 0 }}>
               {bars.length > 0 && (
                 <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 16px", padding: "9px 16px", borderBottom: "1px solid var(--s-border)", fontSize: 12, color: "var(--s-text)" }}>
-                  <strong>{interval} · {visibleBars.length} candles{!fullHistory && liveBarsOnly.length >= 5 ? " · Live session" : ""}</strong>
-                  {(fullHistory || bars.length > visibleBars.length) && <button type="button" onClick={() => { setHistoryAnchor(null); setFullHistory(v => !v); }}
-                    style={{ color: "inherit", background: "var(--s-bg)", border: "1px solid var(--s-border)", borderRadius: 6, padding: "4px 9px", cursor: "pointer" }}>
-                    {fullHistory ? "Recent" : "Full history"}
-                  </button>}
-                  {!fullHistory && <div style={{ display: "inline-flex", gap: 4 }}>
-                    <button type="button" disabled={firstVisibleIndex <= 0} style={historyButtonStyle}
-                      onClick={() => {
-                        const end = visibleBars.length < 60 ? firstVisibleIndex - 1 : firstVisibleIndex + 29;
-                        setHistoryAnchor(bars[Math.max(0, end)]?.x ?? null);
-                      }}>← Older</button>
-                    <button type="button" disabled={historyAnchor == null} style={historyButtonStyle}
-                      onClick={() => {
-                        const next = Math.min(bars.length - 1, lastVisibleIndex + 30);
-                        setHistoryAnchor(next >= bars.length - 1 ? null : bars[next].x);
-                      }}>Newer →</button>
-                    <button type="button" disabled={historyAnchor == null} style={historyButtonStyle} onClick={() => setHistoryAnchor(null)}>Live</button>
-                  </div>}
+                  <strong>09:15 - 15:30 IST · {interval} live candles</strong>
                   {nextBar && <span>Next candle · {nextBar} IST</span>}
                   {liveIndicatorSeries.map(s => (
                     <span key={s.key} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
@@ -582,7 +598,7 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
                       </span>}
                     </span>
                   ))}
-                  <span style={{ color: "var(--s-text-muted)" }}>{bars.at(-1)?.preview ? "Live indicator preview · Signals on candle close" : "Indicators from closed candles"}</span>
+                  <span style={{ color: "var(--s-text-muted)" }}>{bars.at(-1)?.preview ? "Last point is a preview · Signals on candle close" : "Indicators from closed candles"}</span>
                 </div>
               )}
               <div style={{ flex: 1, position: "relative" }}>

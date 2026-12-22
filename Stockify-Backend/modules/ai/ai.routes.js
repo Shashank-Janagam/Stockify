@@ -37,9 +37,16 @@ router.post('/aegis/chat', requireAuth, async (req, res) => {
     let aegisUid = firebaseUid; // Default to the currently logged in user's Firebase UID
 
     // Proxy request to Python Aegis server
+    // Forward only the credential that passed Firebase verification.
+    const tradingAuth = {};
+    if (res.locals.firebaseMethod === 'session') {
+      tradingAuth.Cookie = 'session=' + encodeURIComponent(req.cookies.session);
+    } else if (res.locals.firebaseMethod === 'bearer') {
+      tradingAuth.Authorization = req.headers.authorization;
+    }
     const pyRes = await fetch(`${AEGIS_PYTHON_URL}/chat`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json',
+      headers: { ...tradingAuth, 'Content-Type': 'application/json',
         ...(serviceKey ? { 'X-Aegis-Key': serviceKey } : {}) },
       redirect: 'error',
       body: JSON.stringify({

@@ -58,6 +58,8 @@ def test_studio_feed(interval):
 
     frames = [json.loads(call.args[0]) for call in socket.send_text.call_args_list]
     first, last, replay = frames[90], frames[91], frames[-1]
+    assert first["timeframe"] == session.timeframe == "1m"
+    assert strategy["timeframe"] == interval
     assert first["candle_new"] and not last["candle_new"]
     assert last["ltp"] == replay["ltp"] == 1112.9
     assert last["indicators"] == replay["indicators"] == frames[89]["indicators"]
@@ -88,3 +90,34 @@ def test_no_history_still_streams_prices_without_orders():
     order.assert_not_awaited()
     assert session.candle_cache[0]["ltp"] == 1112.9
     assert session.candle_cache[0]["indicators"] == {}
+
+
+def test_daily_setup_buys_only_after_minute_closes():
+    session = live.TradingSession("minute", "demo", "INFY", "test", 50000, "upstox")
+    strategy = {"timeframe": "1D", "buyDsl": {"operator": "AND", "conditions": [
+        {"indicator": "RSI", "params": {"period": 14}, "comparison": "<", "value": 50}
+    ]}}
+    index = pd.date_range("2026-12-21 09:15", periods=30, freq="min", tz="Asia/Kolkata")
+    prices = [100 + i % 2 for i in range(30)]
+    history = pd.DataFrame({key: prices for key in ("Open", "High", "Low", "Close", "Volume")}, index=index)
+    order = AsyncMock(return_value=None)
+
+    async def ticks(*args):
+        for time, price in [("45:00", 101), ("45:59", 90), ("46:01", 95), ("46:02", 96)]:
+            if time == "46:01":
+                order.assert_not_awaited()
+            yield {"symbol": "INFY", "timestamp": "2026-12-21T09:" + time + "+05:30", "ltp": price}
+        session.session_ended = True
+
+    with (patch.dict(live.active_sessions, minute=session),
+          patch.object(live, "get_latest_strategy", return_value=strategy),
+          patch.object(live, "resolve_symbol_via_rest", return_value="INFY"),
+          patch.object(live, "redis_tick_stream", ticks),
+          patch.object(live, "paper_order", order),
+          patch("yfinance.Ticker.history", return_value=history) as loader):
+        asyncio.run(live.connect_data_feed("minute", "INFY"))
+    assert loader.call_args.kwargs["interval"] == "1m"
+    order.assert_awaited_once()
+    assert order.await_args.args[1] == "BUY"
+    assert session.candle_cache[-1]["closed_price"] == 90
+    assert session.candle_cache[-1]["indicators"]["RSI_14"] < 50

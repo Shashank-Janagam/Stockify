@@ -52,6 +52,7 @@ export default async function requireAuth(req, res, next) {
           .auth()
           .verifySessionCookie(sessionCookie, true);
         res.locals.firebaseVerified = true;
+        res.locals.firebaseMethod = "session";
         req.user = decoded;
         return next();
       } catch (cookieErr) {
@@ -63,6 +64,7 @@ export default async function requireAuth(req, res, next) {
       const idToken = authHeader.split("Bearer ")[1]?.trim();
       if (idToken) {
         const decoded = await admin.auth().verifyIdToken(idToken);
+        res.locals.firebaseMethod = "bearer";
         res.locals.firebaseVerified = true;
         req.user = decoded;
         return next();

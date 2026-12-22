@@ -157,7 +157,9 @@ const growwPlugin = {
 
     ctx.save();
 
-    const { left, right, top, bottom } = chart.chartArea;
+    const { left, top, bottom } = chart.chartArea;
+    const right = chart.chartArea.right;
+    const guideRight = chart.options.plugins.growwPluginV9.liveBars ? meta.data.at(-1).x : right;
 
     /* =====================
        BASELINE (PREVIOUS CLOSE)
@@ -169,7 +171,7 @@ const growwPlugin = {
       ctx.setLineDash([8, 6]);
       ctx.beginPath();
       ctx.moveTo(left, y);
-      ctx.lineTo(right, y);
+      ctx.lineTo(guideRight, y);
       ctx.strokeStyle = "rgba(156, 163, 175, 0.45)"; // Soft grey
       ctx.lineWidth = 1.5;
       ctx.stroke();
@@ -229,7 +231,7 @@ const growwPlugin = {
           auraGradient.addColorStop(0.5, isBuy ? `rgba(59, 130, 246, ${bandOpacity})` : `rgba(239, 68, 68, ${bandOpacity})`);
           auraGradient.addColorStop(1, "rgba(255, 255, 255, 0)");
           ctx.fillStyle = auraGradient;
-          ctx.fillRect(left, y - bandHeight/2, right - left, bandHeight);
+          ctx.fillRect(left, y - bandHeight/2, guideRight - left, bandHeight);
         }
 
         if (isHoveredLine) {
@@ -242,7 +244,7 @@ const growwPlugin = {
           ctx.setLineDash([]); 
           ctx.beginPath();
           ctx.moveTo(left, y);
-          ctx.lineTo(right, y);
+          ctx.lineTo(guideRight, y);
           ctx.stroke();
         } else if (isClose) {
           // --- CONNECTING BEAM ---
@@ -276,7 +278,7 @@ const growwPlugin = {
           ctx.setLineDash([4, 4]); 
           ctx.beginPath();
           ctx.moveTo(left, y);
-          ctx.lineTo(right, y);
+          ctx.lineTo(guideRight, y);
           ctx.stroke();
 
           // --- CRITICAL "ALERT" TAG ---
@@ -307,7 +309,7 @@ const growwPlugin = {
           ctx.lineWidth = 1.2;
           ctx.beginPath();
           ctx.moveTo(left, y);
-          ctx.lineTo(right, y);
+          ctx.lineTo(guideRight, y);
           ctx.stroke();
         }
         ctx.restore();
@@ -399,10 +401,9 @@ const growwPlugin = {
 let dateText: string;
 
 if (chart.options.plugins?.growwPluginV9?.liveBars) {
-  const intraday = /[mh]$/i.test(timeframe);
   dateText = new Date(point.x).toLocaleString("en-IN", {
     timeZone: "Asia/Kolkata", day: "2-digit", month: "short",
-    ...(intraday ? { hour: "2-digit", minute: "2-digit" } : { year: "numeric" })
+    hour: "2-digit", minute: "2-digit"
   });
 } else if (timeframe === "1D") {
   dateText = new Date(point.x).toLocaleTimeString("en-IN", {
@@ -1007,14 +1008,15 @@ export function AlgoBacktestChart({
 
   const [visibleIndicators, setVisibleIndicators] = useState<Record<string, boolean>>({});
   const [hoveredIndicatorKey, setHoveredIndicatorKey] = useState<string | null>(null);
-  const [oscillatorViewMode, setOscillatorViewMode] = useState<"overlay" | "subchart">(() => {
+  const [backtestLayout, setOscillatorViewMode] = useState<"overlay" | "subchart">(() => {
     try {
       const saved = window.localStorage.getItem("paperbull-chart-layout");
-      return saved === "overlay" || saved === "subchart" ? saved : liveBars ? "subchart" : "overlay";
+      return saved === "subchart" ? saved : "overlay";
     } catch {
-      return liveBars ? "subchart" : "overlay";
+      return "overlay";
     }
   });
+  const oscillatorViewMode = liveBars ? "overlay" : backtestLayout;
   const chooseLayout = (mode: "overlay" | "subchart") => {
     setOscillatorViewMode(mode);
     try { window.localStorage.setItem("paperbull-chart-layout", mode); } catch { /* private browsing */ }
@@ -1207,6 +1209,7 @@ export function AlgoBacktestChart({
     return activeIndicatorSeries.filter(s => {
       const k = s.key.toLowerCase();
       if (isOscillator(k)) return false;
+      if (liveBars && k.startsWith("threshold_") && k.endsWith("_price")) return true;
       if (k.startsWith("threshold")) {
         const numMatch = k.match(/\d+(\.\d+)?/);
         const val = numMatch ? parseFloat(numMatch[0]) : null;
@@ -1214,11 +1217,11 @@ export function AlgoBacktestChart({
       }
       return true;
     });
-  }, [activeIndicatorSeries, hasOscillators]);
+  }, [activeIndicatorSeries, hasOscillators, liveBars]);
 
   // Active oscillators (e.g. RSI, MACD)
   const activeOscillators = useMemo(() => {
-    return activeIndicatorSeries.filter(s => isOscillator(s.key));
+    return activeIndicatorSeries.filter(s => !/^threshold_/i.test(s.key) && isOscillator(s.key));
   }, [activeIndicatorSeries]);
 
   // Active thresholds associated with oscillators (e.g. 75, 40)
@@ -1226,13 +1229,22 @@ export function AlgoBacktestChart({
     return activeIndicatorSeries.filter(s => {
       const k = s.key.toLowerCase();
       if (k.startsWith("threshold")) {
+        if (liveBars && k.endsWith("_price")) return false;
+        if (liveBars && /_(macd|obi|rsi)$/.test(k)) return true;
+        if (liveBars && !hasOscillators) return false;
         const numMatch = k.match(/\d+(\.\d+)?/);
         const val = numMatch ? parseFloat(numMatch[0]) : null;
         return val != null && val <= 100;
       }
       return false;
     });
-  }, [activeIndicatorSeries]);
+  }, [activeIndicatorSeries, liveBars, hasOscillators]);
+
+  const oscillatorAxis = (key: string) => {
+    if (!liveBars) return "y1";
+    const family = key.toLowerCase().match(/macd|obi|atr|rsi|stoch/)?.[0];
+    return family && family !== "rsi" && family !== "stoch" ? "y" + family : "y1";
+  };
 
   const activeCount = toolbarIndicators.filter(ind => visibleIndicators[ind.key] !== false).length;
 
@@ -1263,9 +1275,10 @@ export function AlgoBacktestChart({
   const chartMax = Math.max(lastCandleTs, maxTradeTs);
 
   const windowIST = getNseMarketWindowIST(lastCandleTs);
-  const marketOpen = liveBars ? lineData[0].x : windowIST.marketOpen;
-  const marketClose = liveBars ? Math.max(lastCandleTs, marketOpen + 1) : windowIST.marketClose;
-  const finalMarketClose = Math.max(marketClose, chartMax);
+  const marketOpen = windowIST.marketOpen;
+  const marketClose = windowIST.marketClose;
+  const finalMarketClose = liveBars ? marketClose : Math.max(marketClose, chartMax);
+  const guideEnd = liveBars ? lastCandleTs : finalMarketClose;
 
   const tradePoints = trades
     .map((t, index) => {
@@ -1279,7 +1292,7 @@ export function AlgoBacktestChart({
         Math.abs(nearestBar.y - fillPrice) / fillPrice <= .01 ? nearestBar.y : fillPrice;
       return {
         x: nearestBar?.x ?? (isNaN(ts) ? Date.now() : ts),
-        y: markerPrice,
+        y: liveBars && nearestBar ? nearestBar.y : markerPrice,
         fillPrice,
         executedAt: ts,
         side: t.side,
@@ -1384,7 +1397,7 @@ export function AlgoBacktestChart({
         id: ind.key,
         label: formatIndicatorLabel(ind.key, ind.label),
         data: ind.key.startsWith('Threshold')
-          ? [ { x: marketOpen, y: Number((ind.values && ind.values.length) ? ind.values[0].y : ind.key.replace(/[^0-9.]/g, '')) }, { x: finalMarketClose, y: Number((ind.values && ind.values.length) ? ind.values[0].y : ind.key.replace(/[^0-9.]/g, '')) } ]
+          ? [ { x: marketOpen, y: Number((ind.values && ind.values.length) ? ind.values[0].y : ind.key.replace(/[^0-9.]/g, '')) }, { x: guideEnd, y: Number((ind.values && ind.values.length) ? ind.values[0].y : ind.key.replace(/[^0-9.]/g, '')) } ]
           : ind.values.map(v => ({ x: v.x, y: v.x <= currentReplayTime ? v.y : null })),
         borderColor,
         borderWidth,
@@ -1430,7 +1443,7 @@ export function AlgoBacktestChart({
         pointBackgroundColor: borderColor,
         tension: 0,
         parsing: false as const,
-        yAxisID: 'y1'
+        yAxisID: oscillatorAxis(ind.key)
       };
     }) : []),
     // When in overlay mode, plot active oscillator thresholds (like Threshold 75, Threshold 40, Threshold 70, etc.) on scale y1
@@ -1438,7 +1451,7 @@ export function AlgoBacktestChart({
       const isHovered = hoveredIndicatorKey === ind.key;
       const isAnyHovered = hoveredIndicatorKey !== null;
 
-      const numMatch = ind.key.match(/\d+(\.\d+)?/);
+      const numMatch = ind.key.match(/-?\d+(\.\d+)?/);
       const val = numMatch ? parseFloat(numMatch[0]) : (ind.values && ind.values.length ? Number(ind.values[0].y) : 50);
       const isUpper = val >= 50;
 
@@ -1453,7 +1466,7 @@ export function AlgoBacktestChart({
       // Full width line for threshold
       const fullThreshData = [
         { x: marketOpen, y: val },
-        { x: finalMarketClose, y: val }
+        { x: guideEnd, y: val }
       ];
 
       return {
@@ -1467,7 +1480,7 @@ export function AlgoBacktestChart({
         pointRadius: 0,
         tension: 0,
         parsing: false as const,
-        yAxisID: 'y1'
+        yAxisID: oscillatorAxis(/_(macd|obi|rsi)$/i.test(ind.key) ? ind.key : activeOscillators[0]?.key || "")
       };
     }) : [])
   ];
@@ -1536,7 +1549,7 @@ export function AlgoBacktestChart({
                 <line x1="6" y1="20" x2="6" y2="14"></line>
               </svg>
               <span>Indicators</span>
-              <div role="group" aria-label="Indicator chart layout" style={{ display: "inline-flex", gap: 2, marginLeft: 8 }}>
+              {!liveBars && <div role="group" aria-label="Indicator chart layout" style={{ display: "inline-flex", gap: 2, marginLeft: 8 }}>
                 {(["overlay", "subchart"] as const).map(mode => (
                   <button key={mode} type="button" onClick={() => chooseLayout(mode)}
                     aria-pressed={oscillatorViewMode === mode}
@@ -1546,7 +1559,7 @@ export function AlgoBacktestChart({
                     {mode === "overlay" ? "Overlay" : "Separate"}
                   </button>
                 ))}
-              </div>
+              </div>}
               <span
                 style={{
                   background: activeCount > 0 ? "var(--pb-positive-bg, #e0e7ff)" : "var(--pb-hover, #f1f5f9)",
@@ -1977,7 +1990,20 @@ export function AlgoBacktestChart({
                   mode: "index"
                 },
                 scales: {
-                  x: is1D && isMarketOpen ? {
+                  x: liveBars ? {
+                    type: "linear",
+                    min: marketOpen,
+                    max: marketClose,
+                    afterBuildTicks: (axis: any) => {
+                      const minutes = axis.chart.width < 500 ? [0, 135, 255, 375] : [0, 75, 135, 195, 255, 315, 375];
+                      axis.ticks = minutes.map(m => ({ value: marketOpen + m * 60000 }));
+                    },
+                    grid: { display: false },
+                    ticks: {
+                      autoSkip: false, maxRotation: 0,
+                      callback: (v: any) => new Date(Number(v) + 330 * 60000).toISOString().slice(11, 16)
+                    }
+                  } : is1D && isMarketOpen ? {
                     type: "linear",
                     display: false,
                     min: marketOpen,
@@ -2001,13 +2027,17 @@ export function AlgoBacktestChart({
                     min: minPriceFinal - pad,
                     max: maxPriceFinal + pad
                   },
+                  ...(liveBars ? {
+                    ymacd: { display: false, suggestedMin: 0, suggestedMax: 0 },
+                    yobi: { display: false, suggestedMin: 0, suggestedMax: 0 },
+                    yatr: { display: false }
+                  } : {}),
                   y1: {
                     type: "linear",
-                    display: oscillatorViewMode === "overlay" && (activeOscillators.length > 0 || activeOscillatorThresholds.length > 0),
+                    display: liveBars ? activeOscillators.some(s => /rsi|stoch/i.test(s.key))
+                      : oscillatorViewMode === "overlay" && (activeOscillators.length > 0 || activeOscillatorThresholds.length > 0),
                     position: "right",
-                    ...(liveBars && activeOscillators.some(s => /macd|obi/i.test(s.key))
-                      ? { suggestedMin: 0, suggestedMax: 0 }
-                      : { min: 0, max: 100 }),
+                    min: 0, max: 100,
                     grid: {
                       drawOnChartArea: false,
                       color: "rgba(0, 0, 0, 0.04)"

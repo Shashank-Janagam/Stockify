@@ -1,0 +1,75 @@
+--- a/AutoTrading/live.py
++++ b/AutoTrading/live.py
+@@ -517,7 +517,7 @@
+     session.sl_type = sl_type
+     session.product_type = strategy.get("productType", "Delivery")
+     from indicator_engine.candles import candle_bucket
+-    timeframe = strategy.get("timeframe", "1D")
++    timeframe = "1m"  # Live deployments use the current exchange session only.
+     candle_bucket(datetime.now(), timeframe)  # Validate before starting the feed.
+     chart_specs, labels = chart_requests(mapped_entry, mapped_exit, visual_indicators)
+     session.visual_indicators = labels
+@@ -548,7 +548,7 @@
+     try:
+         history = []
+         current_candle = None
+-        warmed_up = False
++        session_day = None
+         hist_df_warmed = None
+ 
+         # Load history after the first tick so simulator sessions use minute bars.
+@@ -605,30 +605,41 @@
+                 if not math.isfinite(tick_price) or tick_price <= 0:
+                     continue
+                 session.simulated_feed = simulated
+-                if not warmed_up:
+-                    timeframe = "1m" if simulated else timeframe
+-                    session.timeframe = timeframe
+-                    try:
+-                        hist_df_warmed = await asyncio.to_thread(load_history, timeframe)
+-                    except Exception as e:
+-                        print(f"[WARN] Could not fetch warmup data: {e}")
+                 tick_dt_parsed = tick_dt.tz_localize(None)
+                 candle_minute = candle_bucket(tick_dt_parsed, timeframe)
++                if not 555 <= tick_dt.hour * 60 + tick_dt.minute <= 930:
++                    continue
++                if session_day and tick_dt.date() < session_day:
++                    continue
++                new_day = session_day != tick_dt.date()
++                if new_day:
++                    session_day = tick_dt.date()
++                    history.clear()
++                    session.candle_cache.clear()
++                    session.last_indicators = {}
++                    current_candle = None
++                    hist_df_warmed = None
++                    # A simulated day must be built from its own ticks.
++                    if not simulated:
++                        try:
++                            hist_df_warmed = await asyncio.to_thread(load_history, timeframe)
++                        except Exception as e:
++                            print(f"[WARN] Could not fetch warmup data: {e}")
+                 if current_candle and candle_minute < current_candle["date"]:
+                     continue
+                 session.last_price = tick_price
+                 session.last_tick_ts = to_ist_iso(tick_dt)
+                 session.market_speed = data.get("market_speed") if simulated else None
+ 
+-                if not warmed_up:
+-                    warmed_up = True
++                if new_day:
+                     if hist_df_warmed is not None:
+                         try:
+                             boundary = candle_minute.tz_localize("Asia/Kolkata")
+-                            valid_hist = (hist_df_warmed.iloc[-375:] if simulated else
+-                                          hist_df_warmed[hist_df_warmed.index < boundary].iloc[-375:])
+-                            if simulated:
+-                                valid_hist = align_simulated_history(valid_hist, tick_price, boundary)
++                            opening = boundary.normalize() + pd.Timedelta(hours=9, minutes=15)
++                            valid_hist = hist_df_warmed.loc[
++                                (hist_df_warmed.index >= opening) & (hist_df_warmed.index < boundary)
++                            ]
++                            valid_hist = valid_hist[~valid_hist.index.duplicated(keep="last")]
+                             for idx, row in valid_hist.iterrows():
+                                 dt_val = idx.to_pydatetime() if hasattr(idx, 'to_pydatetime') else idx
+                                 if getattr(dt_val, 'tzinfo', None):
