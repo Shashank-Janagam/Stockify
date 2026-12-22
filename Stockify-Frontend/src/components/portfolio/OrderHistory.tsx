@@ -12,6 +12,7 @@ type Order = {
   order_type: string;
   quantity: number;
   price: number | null;
+  limit_price?: number | null;
   stop_trigger_price: number | null;
   total_price: number | null;
   category: string;
@@ -74,6 +75,27 @@ function OrdersTab({ algoOnly = false }: { algoOnly?: boolean }) {
   const [hasMore, setHasMore] = useState(true);
   const observer = useRef<IntersectionObserver | null>(null);
 
+  const [cancelling, setCancelling] = useState<string | null>(null);
+  const [cancelError, setCancelError] = useState("");
+  async function cancelLimit(order: Order) {
+    if (cancelling || !window.confirm(`Cancel ${order.side} limit for ${order.quantity} ${order.symbol}?`)) return;
+    setCancelling(order.id);
+    setCancelError("");
+    try {
+      const result = await fetch(`${HOST}/api/holdings/cancel-limit/${order.id}`, {
+        method: "DELETE", credentials: "include"
+      });
+      const data = await result.json();
+      if (!result.ok) throw new Error(data.error || "Could not cancel limit order");
+      setOrders(prev => prev.map(o => o.id === order.id ? { ...o, ...data } : o));
+    } catch (e) {
+      setCancelError(e instanceof Error ? e.message : "Could not cancel limit order");
+    } finally {
+      setCancelling(null);
+      window.dispatchEvent(new Event("wallet-refetch"));
+    }
+  }
+
   const lastRef = useCallback((node: HTMLTableRowElement | null) => {
     if (loading) return;
     if (observer.current) observer.current.disconnect();
@@ -108,7 +130,8 @@ function OrdersTab({ algoOnly = false }: { algoOnly?: boolean }) {
     if (!hasPending || !user) return;
 
     const interval = setInterval(() => {
-      fetch(`${HOST}/api/holdings/orders?page=1&limit=20&is_algo=${algoOnly ? "trades" : "false"}`, { credentials: "include" })
+      const loaded = Math.max(20, orders.length);
+      fetch(`${HOST}/api/holdings/orders?page=1&limit=${loaded}&is_algo=${algoOnly ? "trades" : "false"}`, { credentials: "include" })
         .then(r => r.json())
         .then((data: Order[]) => {
           if (Array.isArray(data)) {
@@ -164,6 +187,7 @@ function OrdersTab({ algoOnly = false }: { algoOnly?: boolean }) {
 
   return (
     <div className="oh-table-wrap">
+      {cancelError && <p role="alert">{cancelError}</p>}
       <table className="oh-table">
         <thead>
           <tr>
@@ -202,6 +226,7 @@ function OrdersTab({ algoOnly = false }: { algoOnly?: boolean }) {
                 {/* Order type */}
                 <td>
                   <span className="oh-type-pill">{order.order_type || "MARKET"}</span>
+                  {order.limit_price != null && <div>{fmt(Number(order.limit_price))}</div>}
                 </td>
                 {/* Qty */}
                 <td className="oh-num">{order.quantity}</td>
@@ -238,6 +263,14 @@ function OrdersTab({ algoOnly = false }: { algoOnly?: boolean }) {
                   <span className={`oh-status oh-status-${order.status?.toLowerCase()}`}>
                     {order.status}
                   </span>
+                  {order.status === "PENDING" && order.order_type === "LIMIT" && (
+                    <div style={{ marginTop: 6 }}>
+                      <button className="oh-cancel-btn" disabled={cancelling !== null}
+                        onClick={() => cancelLimit(order)}>
+                        {cancelling === order.id ? "Cancelling…" : "Cancel"}
+                      </button>
+                    </div>
+                  )}
                 </td>
                 {/* Date */}
                 <td>

@@ -1129,3 +1129,20 @@
 .stock-right .mini-footer {
   color: var(--stock-text-muted) !important;
 }
+.stock-page .chart-controls { flex-wrap: wrap; gap: 8px; }
+@media (max-width: 520px) {
+  .stock-page .chart-controls { gap: 5px; }
+  .stock-page .chart-controls .terminal-btn { padding-inline: 7px; }
+}
+
+.stock-page .chart-type-toggle button {
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  width: 38px;
+  height: 34px;
+}
+.stock-page .chart-type-toggle button:focus-visible {
+  outline: 2px solid #49ac82;
+  outline-offset: -2px;
+}

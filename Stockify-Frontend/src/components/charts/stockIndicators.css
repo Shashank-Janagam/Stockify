@@ -1,0 +1,215 @@
+.stock-studies {
+  color: var(--stock-text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.stock-studies .si-row,
+.stock-studies .si-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.stock-studies .si-row {
+  padding: 6px 10px;
+  flex-wrap: wrap;
+}
+.stock-studies .si-actions {
+  margin-left: auto;
+}
+.stock-studies .si-study,
+.stock-studies > .si-row,
+.stock-studies .si-browser {
+  border-top: 1px solid var(--stock-border);
+}
+.stock-studies :is(input, select, button) {
+  font: inherit;
+  color: inherit;
+  border-radius: 7px;
+  padding: 6px;
+  min-height: 34px;
+}
+.stock-studies :is(input, select) {
+  background: var(--pb-surface, Canvas);
+  border: 1px solid var(--stock-border);
+}
+.stock-studies button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.stock-studies svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.stock-studies button:hover,
+.stock-studies .si-add,
+.stock-studies button[type="submit"] {
+  background: #49ac821c;
+}
+.stock-studies button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.stock-studies button[aria-pressed="true"] {
+  color: #d49320;
+}
+.stock-studies .si-list {
+  max-height: 245px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.stock-studies .si-list .si-row {
+  padding-block: 1px;
+}
+.stock-studies .si-choice,
+.stock-studies input[type="search"] {
+  flex: 1;
+  min-width: 100px;
+  justify-content: space-between;
+  text-align: left;
+}
+.stock-studies .si-settings {
+  align-items: end;
+  background: #8881;
+}
+.stock-studies label {
+  display: grid;
+  gap: 4px;
+  text-transform: capitalize;
+}
+.stock-studies input[type="number"] {
+  width: 80px;
+}
+.stock-studies p {
+  padding: 4px 10px 10px;
+  margin: 0;
+}
+.stock-studies p,
+.stock-studies > .si-row span {
+  color: var(--stock-text-muted);
+}
+@media (max-width: 600px) {
+  .stock-studies button {
+    min-height: 40px;
+    min-width: 36px;
+  }
+  .stock-studies .si-actions {
+    gap: 0;
+  }
+  .stock-studies .si-row {
+    padding-inline: 5px;
+  }
+}
+
+.stock-studies .si-strip {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  gap: 6px;
+  padding: 6px 9px;
+  border-top: 1px solid var(--stock-border);
+}
+.si-strip:empty {
+  display: none;
+}
+.si-chip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  border: 1px solid var(--stock-border);
+  border-radius: 8px;
+  background: #8881;
+}
+.si-chip > button {
+  min-height: 29px;
+  padding: 3px 7px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.si-chip > button svg {
+  width: 14px;
+  height: 14px;
+  color: var(--stock-text-muted);
+}
+.si-edit i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.si-chip .si-edit {
+  border-right: 1px solid var(--stock-border);
+  border-radius: 7px 0 0 7px;
+}
+.stock-studies .si-dialog {
+  margin: auto;
+  padding: 0;
+  width: min(350px, 92vw);
+  max-height: 85dvh;
+  overflow: auto;
+  color: var(--stock-text);
+  background: var(--pb-surface, Canvas);
+  border: 1px solid var(--stock-border);
+  border-radius: 14px;
+  box-shadow: 0 14px 50px #0003;
+}
+.si-dialog::backdrop {
+  background: #0005;
+}
+.si-dialog > div {
+  padding: 12px;
+}
+.si-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.si-dialog .si-settings {
+  background: transparent;
+  padding: 10px 0;
+  gap: 10px;
+}
+.si-dialog label {
+  flex: 1 1 120px;
+  min-width: 0;
+  font-size: 12px;
+}
+.stock-studies .si-dialog :is(input, select) {
+  width: 100%;
+  box-sizing: border-box;
+}
+.si-dialog button[type="submit"] {
+  flex-basis: 100%;
+  font-weight: 600;
+}
+.si-dialog .si-remove {
+  color: #dc6256;
+  width: 100%;
+}
+.si-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 10px 0;
+  font-size: 11px;
+}
+.stock-studies .si-layout button[aria-pressed="true"] {
+  color: var(--stock-text);
+  background: #49ac8226;
+}
+.stock-studies .si-layout small {
+  margin-left: auto;
+  color: var(--stock-text-muted);
+}
+@media (pointer: coarse) {
+  .si-chip > button {
+    min-height: 38px;
+  }
+  .stock-studies .si-dialog input {
+    font-size: 16px;
+  }
+}

@@ -58,6 +58,7 @@ async function startOrderExecutionService() {
 
         const result = await executeOrder(payload);
 
+        if (result.deferred) return; // Pending limits will be checked on the next eligible tick.
         if (result.idempotentReplay) {
           console.log(`♻️ [OrderExecution] Duplicate Kafka delivery ignored for order #${result.data?.orderId || payload.orderId}`);
           return;

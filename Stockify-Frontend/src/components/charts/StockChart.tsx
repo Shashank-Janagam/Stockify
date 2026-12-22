@@ -10,10 +10,11 @@ interface Candle {
 
 interface Props {
   data: Candle[];
+  overlays?: import("./stockStudies").Plot[];
   fixedXRange?: { min: number, max: number };
 }
 
-export default function StockChart({ data, fixedXRange }: Props) {
+export default function StockChart({ data, fixedXRange, overlays = [] }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   
@@ -58,6 +59,9 @@ export default function StockChart({ data, fixedXRange }: Props) {
 
     let animationFrameId: number;
 
+    const lines = overlays.map(series => ({
+      ...series, byTime: new Map(series.values.map(p => [p.x / 1000, p.y]))
+    }));
     const draw = () => {
       const { width, height } = dimensions;
       ctx.clearRect(0, 0, width, height);
@@ -87,6 +91,13 @@ export default function StockChart({ data, fixedXRange }: Props) {
       let minPrice = Infinity;
       let maxPrice = -Infinity;
       for (const d of visibleData) {
+        for (const line of lines) {
+          const y = line.byTime.get(d.time);
+          if (y !== undefined) {
+            minPrice = Math.min(minPrice, y);
+            maxPrice = Math.max(maxPrice, y);
+          }
+        }
         if (d.low < minPrice) minPrice = d.low;
         if (d.high > maxPrice) maxPrice = d.high;
       }
@@ -178,6 +189,28 @@ export default function StockChart({ data, fixedXRange }: Props) {
         }
       }
 
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, chartWidth, chartHeight);
+      ctx.clip();
+      for (const line of lines) {
+        ctx.beginPath();
+        ctx.strokeStyle = line.color;
+        ctx.lineWidth = line.width;
+        let connected = false;
+        visibleData.forEach((d, i) => {
+          const price = line.byTime.get(d.time);
+          if (price === undefined) { connected = false; return; }
+          const x = chartWidth * (isFixed ? (d.time - minT) / (maxT - minT)
+            : (Math.floor(startIndex) + i - startIndex) / view.zoom);
+          if (connected) ctx.lineTo(x, priceToY(price));
+          else ctx.moveTo(x, priceToY(price));
+          connected = true;
+        });
+        ctx.stroke();
+      }
+      ctx.restore();
+
       // Draw fixed X-Axis labels
       if (isFixed) {
         for(let j = 0; j <= 5; j++) {
@@ -259,7 +292,7 @@ export default function StockChart({ data, fixedXRange }: Props) {
     render();
 
     return () => cancelAnimationFrame(animationFrameId);
-  }, [data, dimensions]);
+  }, [data, dimensions, overlays, fixedXRange]);
 
   // Prevent browser scrolling when zooming the chart
   useEffect(() => {

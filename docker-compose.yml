@@ -246,6 +246,24 @@ services:
       - kafka-init
       - upstox-backend
 
+  limit-monitor:
+    command: ["node", "limitMonitor.js"]
+    build:
+      context: .
+      dockerfile: ./OrderExecution/Dockerfile
+    container_name: stockify-limit-monitor
+    restart: unless-stopped
+    env_file:
+      - ./Stockify-Backend/.env
+    environment:
+      - KAFKA_BROKERS=kafka:29092
+      - FEED_API_URL=http://upstox-backend:4141
+      - NODE_ENV=production
+    depends_on:
+      - kafka
+      - kafka-init
+      - upstox-backend
+
   frontend:
     build:
       context: ./Stockify-Frontend

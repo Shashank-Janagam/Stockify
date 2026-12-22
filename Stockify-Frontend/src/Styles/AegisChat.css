@@ -1,4 +1,5 @@
-.aegis-shell.ac-page {
+.aegis-shell.ac-page,
+.aegis-shell.aegis-stock-drawer-shell {
   --bg-main: #fff;
   --bg-sidebar: #f8f8f8;
   --bg-card: #fff;
@@ -13,11 +14,12 @@
   height: 100dvh;
   font: 15px/1.5 SettingsInter, Inter, system-ui, sans-serif;
   color-scheme: light;
-  z-index: 999;
 }
+.aegis-shell.ac-page { z-index: 999; }
 /* Leave the global stock search above the chat without covering header controls. */
 body:has(.ac-page) .aegis-navbar-trigger { height: 3px; }
-.ac-page.dark {
+.ac-page.dark,
+.aegis-shell.aegis-stock-drawer-shell.dark {
   --bg-main: #212121;
   --bg-sidebar: #171717;
   --bg-card: #292929;

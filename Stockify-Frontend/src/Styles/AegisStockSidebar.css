@@ -618,3 +618,130 @@
   font-weight: 500;
   color: var(--text-secondary);
 }
+
+/* Compact stock variant of the full AEGIS chat. */
+.aegis-shell.aegis-stock-drawer-shell {
+  background: var(--bg-main);
+  color: var(--text-primary);
+  height: 100dvh;
+  container-type: inline-size;
+}
+.aegis-stock-drawer-shell :is(.aegis-stock-drawer-header,.aegis-main) {
+  background: var(--bg-main);
+}
+.aegis-stock-drawer-shell .aegis-brand-name {
+  color: var(--text-primary);
+  letter-spacing: .03em;
+  font-weight: 650;
+}
+.aegis-stock-drawer-shell.dark :is(.aegis-brand-img,.aegis-hero-logo,.aegis-ai-avatar-img) {
+  filter: brightness(1.9);
+}
+.aegis-stock-drawer-shell .aegis-stock-drawer-btn {
+  background: transparent;
+  color: var(--text-primary);
+}
+.aegis-stock-drawer-shell .aegis-stock-drawer-btn:hover { background: var(--bg-hover); }
+.aegis-stock-drawer-shell .aegis-stock-context-left { min-width: 0; }
+.aegis-stock-drawer-shell .aegis-stock-context-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.aegis-stock-drawer-shell .aegis-hero-container {
+  min-height: 0;
+  justify-content: safe center;
+}
+.aegis-stock-drawer-shell .aegis-hero h1 {
+  margin: 0;
+  font: 500 clamp(23px, 6cqi, 32px)/1.2 SettingsInter, Inter, sans-serif;
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+}
+.aegis-stock-drawer-shell .aegis-hero p {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin: 10px 0;
+}
+.aegis-stock-drawer-shell .aegis-quick-actions {
+  display: flex;
+  flex-flow: row wrap;
+  justify-content: center;
+  max-width: 385px;
+  margin: 0;
+}
+.aegis-shell.aegis-stock-drawer-shell .aegis-chip {
+  width: auto;
+  padding: 9px 13px;
+  border: 1px solid var(--border-light) !important;
+  border-radius: 24px;
+  background: transparent;
+  color: var(--text-primary);
+  box-shadow: none;
+  font-weight: 400;
+}
+.aegis-shell.aegis-stock-drawer-shell .aegis-chip:hover { background: var(--bg-hover); }
+.aegis-stock-drawer-shell .aegis-msg-user-bubble {
+  border-radius: 20px;
+  background: var(--bubble);
+  color: var(--text-primary);
+  box-shadow: none;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.aegis-stock-drawer-shell :is(.aegis-msg-user-avatar,.aegis-msg-user-time) { display: none; }
+.aegis-stock-drawer-shell .aegis-msg-ai-body { min-width: 0; overflow-wrap: anywhere; }
+.aegis-stock-drawer-shell .aegis-input-bar { padding-bottom: max(12px,env(safe-area-inset-bottom)); }
+.aegis-shell.aegis-stock-drawer-shell .aegis-input-inner {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  background: var(--bg-input);
+  border: 1px solid var(--border-light);
+  border-radius: 24px;
+  box-shadow: 0 3px 12px #00000009;
+  padding: 14px 12px 10px;
+  gap: 10px;
+}
+.aegis-stock-drawer-shell .aegis-input-field {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  font-size: 15px;
+  padding: 0 5px;
+  box-sizing: border-box;
+}
+.aegis-stock-drawer-shell .aegis-custom-select-container { justify-self: start; max-width: 100%; }
+.aegis-stock-drawer-shell .aegis-custom-select-trigger {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  height: 32px;
+  max-width: 100%;
+}
+.aegis-stock-drawer-shell .aegis-custom-select-trigger:hover { background: var(--bg-hover); }
+.aegis-stock-drawer-shell .aegis-custom-dropdown-menu {
+  right: auto;
+  left: 0;
+  max-width: calc(100vw - 82px);
+  max-height: min(320px, 48dvh);
+}
+.aegis-stock-drawer-shell .aegis-send-btn {
+  background: var(--text-primary);
+  color: var(--bg-main);
+  border-radius: 50%;
+  box-shadow: none;
+}
+.aegis-stock-drawer-shell .aegis-send-btn:disabled { opacity: .4; cursor: default; }
+.aegis-stock-drawer-shell .aegis-input-disclaimer { color: var(--text-secondary); font-size: 11px; }
+@container (max-width: 410px) {
+  .aegis-stock-drawer-btn.pill span { display: none; }
+  .aegis-stock-drawer-btn.pill { padding: 0 8px; border: none; }
+  .aegis-stock-drawer-header { padding: 10px 12px; }
+  .aegis-stock-drawer-shell .aegis-input-field { font-size: 16px; }
+}
+@media (max-width: 600px) {
+  .aegis-shell.aegis-stock-drawer-shell { width: 100vw !important; max-width: 100vw; }
+  .aegis-stock-drawer-shell .aegis-drawer-resize-handle { display: none; }
+}

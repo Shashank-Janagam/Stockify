@@ -52,6 +52,7 @@ export async function publishOrderToQueue(order) {
     quantity: Number(order.quantity),
     productType: order.productType === "Intraday" ? "Intraday" : "Delivery",
     category: order.category || "REGULAR",
+    orderType: order.orderType || "MARKET",
     maxCost: order.maxCost,
     quoteTime: order.quoteTime ?? null,
     executionPrice: order.executionPrice ? Number(order.executionPrice) : null,

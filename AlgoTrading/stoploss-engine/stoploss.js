@@ -71,7 +71,7 @@ async function loadPendingOrders() {
               s.symbol
        FROM orders o
        JOIN stocks s ON o.stock_id = s.id
-       WHERE o.status = 'PENDING'`
+       WHERE o.status = 'PENDING' AND o.category = 'STOPLOSS' AND o.stop_trigger_price > 0`
     );
 
     console.log(`[SL Engine] Found ${result.rows.length} PENDING order(s)`);

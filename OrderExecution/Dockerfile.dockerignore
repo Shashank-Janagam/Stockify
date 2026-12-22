@@ -1,0 +1,11 @@
+**
+!OrderExecution/
+!OrderExecution/**
+!Kafka-communication/
+!Kafka-communication/**
+!Upstox-Backend/
+!Upstox-Backend/subscriptions.json
+**/.env
+**/.env.*
+**/node_modules/
+**/.git/

@@ -55,7 +55,7 @@ async function markOrderFailedAndNotify(client, { orderId, userId, userUid, symb
     await client.query(
       `UPDATE orders SET status = 'FAILED', updated_at = NOW() AT TIME ZONE 'Asia/Kolkata'
        WHERE id = $1 AND user_id = $2 AND status = 'PENDING' AND side = $3 AND quantity = $4
-         AND COALESCE(idempotency_key, '') NOT LIKE 'q1:%'`,
+         AND order_type::text <> 'LIMIT' AND COALESCE(idempotency_key, '') NOT LIKE 'q1:%'`,
       [orderId, userId, side, quantity]
     ).catch((err) => console.error(`[OrderExecutor] Failed to mark order #${orderId} as FAILED:`, err.message));
   }
@@ -83,7 +83,10 @@ async function markOrderFailedAndNotify(client, { orderId, userId, userUid, symb
 async function checkWorkerOrderIdempotency(client, order, userId, stockId) {
   if (order.orderId) {
     const res = await client.query(
-      `SELECT id, status, price, executed_at, idempotency_key FROM orders
+      `SELECT id, status, price, executed_at, idempotency_key, order_type, sell_type,
+              floor(extract(epoch FROM (created_at AT TIME ZONE 'Asia/Kolkata')) * 1000) AS placed_ms,
+              (sell_type='Intraday' AND created_at::date + TIME '15:15' <= (clock_timestamp() AT TIME ZONE 'Asia/Kolkata')) AS expired
+       FROM orders
        WHERE id = $1 AND user_id = $2 AND stock_id = $3 AND side = $4 AND quantity = $5 FOR UPDATE`,
       [order.orderId, userId, stockId, order.side.toUpperCase(), order.quantity]
     );
@@ -95,7 +98,18 @@ async function checkWorkerOrderIdempotency(client, order, userId, stockId) {
     if (row && row.status !== "PENDING") {
       return { alreadyProcessed: true, existing: row };
     }
-    return { alreadyProcessed: false, existing: row || null };
+    if (row.order_type === "LIMIT" || order.orderType === "LIMIT") {
+      const limit = Number(row.price);
+      const price = Number(order.executionPrice);
+      const quote = freshQuoteTime(order.quoteTime);
+      if (row.order_type !== "LIMIT" || order.orderType !== "LIMIT" || row.expired ||
+          row.sell_type !== order.productType || !quote || !(Date.parse(quote) >= Number(row.placed_ms)) ||
+          !(limit > 0 && price > 0 && Number.isFinite(price)) ||
+          (order.side === "BUY" ? price > limit : price < limit)) {
+        return { deferred: true };
+      }
+    }
+    return { alreadyProcessed: false, existing: row };
   }
 
   if (order.idempotencyKey) {
@@ -112,6 +126,26 @@ async function checkWorkerOrderIdempotency(client, order, userId, stockId) {
   return { alreadyProcessed: false, existing: null };
 }
 
+// Called only while holding the pending order lock, before any account mutation.
+async function rejectLimit(client, order, user, error, message) {
+  await client.query(`UPDATE orders SET status='FAILED', updated_at=NOW() AT TIME ZONE 'Asia/Kolkata'
+    WHERE id=$1 AND user_id=$2 AND status='PENDING' AND order_type::text='LIMIT'`, [order.orderId, user.id]);
+  await client.query("COMMIT");
+  const failure = { orderId: order.orderId, userId: user.id, userUid: user.uid, side: order.side,
+    quantity: order.quantity, symbol: order.symbol, orderType: "Limit", status: "FAILED", error, message };
+  await redis.publish("ORDER_FAILED", JSON.stringify(failure)).catch(() => {});
+  return { success: false, ...failure };
+}
+
+function executionQuote(order) {
+  // A limit match is tied to one tick. Never substitute a fallback quote.
+  if (order.orderType === "LIMIT" || (Number.isFinite(Number(order.executionPrice)) &&
+      order.executionPrice > 0 && freshQuoteTime(order.quoteTime))) {
+    return { pricePerShare: Number(order.executionPrice), name: order.symbol, exchange: "NSE" };
+  }
+  return getCurrentPrice(order.symbol);
+}
+
 /**
  * Central BUY execution function.
  */
@@ -126,9 +160,7 @@ async function executeBuyOrder(order) {
 
     if (order[verified]) checkSession(order);
     // 1. Resolve live market price
-    const priceInfo = Number.isFinite(Number(order.executionPrice)) && order.executionPrice > 0 && freshQuoteTime(order.quoteTime)
-      ? { pricePerShare: Number(order.executionPrice), name: order.symbol, exchange: "NSE" }
-      : await getCurrentPrice(order.symbol);
+    const priceInfo = await executionQuote(order);
 
     const pricePerShare = Number(priceInfo.pricePerShare);
     if (!Number.isFinite(pricePerShare) || pricePerShare <= 0) {
@@ -137,7 +169,7 @@ async function executeBuyOrder(order) {
 
     if (order[verified]) checkSession(order, priceInfo);
     const { stockId, stockName } = await resolveStock(client, order.symbol, priceInfo);
-    const totalCost = pricePerShare * quantity;
+    const totalCost = order.orderType === "LIMIT" ? Number((pricePerShare * quantity).toFixed(2)) : pricePerShare * quantity;
     if (order.maxCost != null && !(totalCost <= Number(order.maxCost))) {
       throw new Error("Order exceeds the strategy budget");
     }
@@ -145,6 +177,7 @@ async function executeBuyOrder(order) {
     await client.query("BEGIN");
 
     const idem = await checkWorkerOrderIdempotency(client, order, user.id, stockId);
+    if (idem.deferred) { await client.query("ROLLBACK"); return { success: false, deferred: true }; }
     if (idem.alreadyProcessed) {
       await client.query("ROLLBACK");
       console.log(`[OrderExecutor] ♻️ Idempotent replay skipped for BUY order #${idem.existing.id} (${idem.existing.status})`);
@@ -176,7 +209,11 @@ async function executeBuyOrder(order) {
       checkSession(order, priceInfo);
       if (walletRes.rows.length !== 1 || !Number.isFinite(currentBalance)) throw new Error("Invalid wallet");
     }
+    if (order.orderType === "LIMIT" && (walletRes.rows.length !== 1 || !Number.isFinite(currentBalance))) {
+      throw new Error("Invalid wallet");
+    }
     if (currentBalance < totalCost) {
+      if (order.orderType === "LIMIT") return await rejectLimit(client, order, user, "INSUFFICIENT_FUNDS", "Insufficient balance at limit fill");
       await client.query("ROLLBACK");
       const message = `Insufficient balance. Available: ₹${currentBalance.toFixed(2)}, Required: ₹${totalCost.toFixed(2)}`;
       await markOrderFailedAndNotify(client, {
@@ -214,7 +251,7 @@ async function executeBuyOrder(order) {
     if (orderId) {
       await client.query(
         `UPDATE orders 
-         SET price = $1, status = 'EXECUTED', executed_at = NOW() AT TIME ZONE 'Asia/Kolkata', updated_at = NOW() AT TIME ZONE 'Asia/Kolkata' 
+         SET price = CASE WHEN order_type::text='LIMIT' THEN price ELSE $1 END, status = 'EXECUTED', executed_at = NOW() AT TIME ZONE 'Asia/Kolkata', updated_at = NOW() AT TIME ZONE 'Asia/Kolkata'
          WHERE id = $2 AND status = 'PENDING'`,
         [pricePerShare, orderId]
       );
@@ -292,7 +329,7 @@ async function executeBuyOrder(order) {
         isStoploss,
         quantity,
         price: pricePerShare,
-        orderType: "Market",
+        orderType: order.orderType === "LIMIT" ? "Limit" : "Market",
       })
     ).catch(() => {});
 
@@ -313,7 +350,7 @@ async function executeBuyOrder(order) {
         PricePerShare: pricePerShare,
         totalValue: totalCost,
         productType,
-        order_type: orderCategory,
+        order_type: order.orderType === "LIMIT" ? "LIMIT" : orderCategory,
         category: orderCategory,
         isStoploss,
         realizedPnl: null,
@@ -340,7 +377,7 @@ async function executeBuyOrder(order) {
   } catch (err) {
     await client.query("ROLLBACK").catch(() => {});
     console.error(`[OrderExecutor] ❌ BUY execution error:`, err);
-    await markOrderFailedAndNotify(client, {
+    if (order.orderType !== "LIMIT") await markOrderFailedAndNotify(client, {
       orderId: order.orderId,
       userId: order.userId,
       userUid: order.userUid,
@@ -352,6 +389,7 @@ async function executeBuyOrder(order) {
     });
     return {
       success: false,
+      deferred: order.orderType === "LIMIT",
       error: "EXECUTION_FAILED",
       message: err.message,
       orderId: order.orderId,
@@ -376,9 +414,7 @@ async function executeSellOrder(order) {
 
     if (order[verified]) checkSession(order);
     // 1. Resolve live market price
-    const priceInfo = Number.isFinite(Number(order.executionPrice)) && order.executionPrice > 0 && freshQuoteTime(order.quoteTime)
-      ? { pricePerShare: Number(order.executionPrice), name: order.symbol, exchange: "NSE" }
-      : await getCurrentPrice(order.symbol);
+    const priceInfo = await executionQuote(order);
 
     const pricePerShare = Number(priceInfo.pricePerShare);
     if (!Number.isFinite(pricePerShare) || pricePerShare <= 0) {
@@ -387,11 +423,12 @@ async function executeSellOrder(order) {
 
     if (order[verified]) checkSession(order, priceInfo);
     const { stockId, stockName } = await resolveStock(client, order.symbol, priceInfo);
-    const sellValue = pricePerShare * quantity;
+    const sellValue = order.orderType === "LIMIT" ? Number((pricePerShare * quantity).toFixed(2)) : pricePerShare * quantity;
 
     await client.query("BEGIN");
 
     const idemSell = await checkWorkerOrderIdempotency(client, order, user.id, stockId);
+    if (idemSell.deferred) { await client.query("ROLLBACK"); return { success: false, deferred: true }; }
     if (idemSell.alreadyProcessed) {
       await client.query("ROLLBACK");
       console.log(`[OrderExecutor] ♻️ Idempotent replay skipped for SELL order #${idemSell.existing.id} (${idemSell.existing.status})`);
@@ -417,10 +454,10 @@ async function executeSellOrder(order) {
       `SELECT id, remaining_quantity, entry_price
        FROM positions
        WHERE user_id = $1 AND stock_id = $2 AND status = 'OPEN' AND sell_type = $3
-         AND ($4::boolean = false OR replay_session_id IS NULL)
+         AND ($4::boolean = false OR to_jsonb(positions)->>'replay_session_id' IS NULL)
        ORDER BY created_at ASC
        FOR UPDATE`,
-      [user.id, stockId, productType, Boolean(order[verified])]
+      [user.id, stockId, productType, Boolean(order[verified]) || order.orderType === "LIMIT"]
     );
 
     let available = 0;
@@ -431,6 +468,7 @@ async function executeSellOrder(order) {
     }
 
     if (available < quantity) {
+      if (order.orderType === "LIMIT") return await rejectLimit(client, order, user, "INSUFFICIENT_SHARES", "Insufficient shares at limit fill");
       await client.query("ROLLBACK");
       return {
         success: false,
@@ -474,7 +512,7 @@ async function executeSellOrder(order) {
       [sellValue, user.id]
     );
     const newBalance = Number(updatedWalletRes.rows[0].available_balance);
-    if (order[verified] && (updatedWalletRes.rows.length !== 1 || !Number.isFinite(newBalance))) {
+    if ((order[verified] || order.orderType === "LIMIT") && (updatedWalletRes.rows.length !== 1 || !Number.isFinite(newBalance))) {
       throw new Error("Invalid wallet");
     }
 
@@ -483,7 +521,7 @@ async function executeSellOrder(order) {
     if (orderId) {
       await client.query(
         `UPDATE orders 
-         SET price = $1, status = 'EXECUTED', executed_at = NOW() AT TIME ZONE 'Asia/Kolkata', updated_at = NOW() AT TIME ZONE 'Asia/Kolkata' 
+         SET price = CASE WHEN order_type::text='LIMIT' THEN price ELSE $1 END, status = 'EXECUTED', executed_at = NOW() AT TIME ZONE 'Asia/Kolkata', updated_at = NOW() AT TIME ZONE 'Asia/Kolkata'
          WHERE id = $2 AND status = 'PENDING'`,
         [pricePerShare, orderId]
       );
@@ -600,7 +638,7 @@ async function executeSellOrder(order) {
         isStoploss,
         quantity,
         price: pricePerShare,
-        orderType: "Market",
+        orderType: order.orderType === "LIMIT" ? "Limit" : "Market",
       })
     ).catch(() => {});
 
@@ -621,7 +659,7 @@ async function executeSellOrder(order) {
         PricePerShare: pricePerShare,
         totalValue: sellValue,
         productType,
-        order_type: orderCategory,
+        order_type: order.orderType === "LIMIT" ? "LIMIT" : orderCategory,
         category: orderCategory,
         isStoploss,
         realizedPnl: totalRealizedPnL,
@@ -650,6 +688,7 @@ async function executeSellOrder(order) {
     console.error(`[OrderExecutor] ❌ SELL execution error:`, err);
     return {
       success: false,
+      deferred: order.orderType === "LIMIT",
       error: "EXECUTION_FAILED",
       message: err.message,
       orderId: order.orderId,
@@ -668,6 +707,10 @@ export async function executeOrder(order) {
     return { success: false, error: "INVALID_ORDER", message: "Missing order side" };
   }
 
+  if (order.orderType === "LIMIT" && (!order.orderId || !freshQuoteTime(order.quoteTime) ||
+      !Number.isFinite(order.executionPrice) || order.executionPrice <= 0 || !["BUY","SELL"].includes(order.side))) {
+    return { success: false, deferred: true };
+  }
   const side = order.side.toUpperCase();
   if (side === "BUY") {
     return await executeBuyOrder(order);

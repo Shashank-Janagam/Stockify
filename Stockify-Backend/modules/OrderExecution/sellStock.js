@@ -1,3 +1,4 @@
+import { parseLimit, saveLimit } from "./limitOrders.js";
 import express from "express";
 import requireAuth from "../../Middleware/requireAuth.js";
 import { db } from "../../db/sql.js";
@@ -72,17 +73,16 @@ router.get("/holding/:symbol", requireAuth, async (req, res) => {
   }
 });
 
-// ──────────────────────────────────────────────────────────
-//  SELL — two paths:
-//  PATH A: sl_enabled = true  → PENDING order
-//  PATH B: sl_enabled = false → execute immediately
-// ──────────────────────────────────────────────────────────
 router.post("/sell", requireAuth, async (req, res) => {
   const client = await db.connect();
   try {
     const { uid, name: userName, email } = req.user;
 
     const { symbol, quantity, sl_enabled, sl_price, product_type, category } = req.body;
+    const limit = parseLimit(req.body);
+    if (limit?.error) return res.status(400).json({ error: limit.error });
+    if (limit && extractIdempotencyKey(req)?.startsWith("q1:"))
+      return res.status(400).json({ error: "Reserved order key" });
     const finalProductType =
       product_type === "Intraday" ? "Intraday" : "Delivery";
 
@@ -100,7 +100,10 @@ router.post("/sell", requireAuth, async (req, res) => {
 
     const cleanSym = String(symbol || "").replace(/\.(NS|BO)$/i, "").toUpperCase();
     const nsSym = String(symbol || "").endsWith(".NS") || String(symbol || "").endsWith(".BO") ? String(symbol).toUpperCase() : `${cleanSym}.NS`;
-    const stockRes = await client.query(`SELECT id, stock_name FROM stocks WHERE symbol=$1 OR symbol=$2 LIMIT 1`, [nsSym, cleanSym]);
+    const stockRes = await client.query(
+      `SELECT id, stock_name FROM stocks WHERE symbol=$1 OR symbol=$2 LIMIT 1`,
+      limit ? [cleanSym + ".NS", null] : [nsSym, cleanSym]
+    );
     if (stockRes.rows.length === 0) return res.status(400).json({ error: "Stock not found" });
     const stockId = stockRes.rows[0].id;
     const stockName = stockRes.rows[0].stock_name;
@@ -148,7 +151,7 @@ router.post("/sell", requireAuth, async (req, res) => {
     }
 
     // ══════════════════════════════════════════════════════
-    //  PATH B: REGULAR MARKET SELL (Produced to Kafka)
+    //  Regular sells check available shares before either execution path.
     // ══════════════════════════════════════════════════════
     await client.query("BEGIN");
 
@@ -165,17 +168,32 @@ router.post("/sell", requireAuth, async (req, res) => {
       `SELECT id, remaining_quantity, entry_price
        FROM positions
        WHERE user_id = $1 AND stock_id = $2 AND status = 'OPEN' AND sell_type = $3
+         AND ($4::boolean = false OR to_jsonb(positions)->>'replay_session_id' IS NULL)
        ORDER BY created_at ASC
        FOR UPDATE`,
-      [userId, stockId, finalProductType]
+      [userId, stockId, finalProductType, Boolean(limit)]
     );
 
     let available = 0;
     posRes.rows.forEach((r) => (available += Number(r.remaining_quantity)));
 
+    const pending = await client.query(
+      `SELECT COALESCE(SUM(quantity),0) AS held FROM orders
+        WHERE user_id=$1 AND stock_id=$2 AND sell_type=$3 AND side='SELL' AND status='PENDING'
+          AND (order_type::text='LIMIT' OR ($4::boolean AND stop_trigger_price IS NULL))`,
+      [userId, stockId, finalProductType, Boolean(limit)]
+    );
+    available -= Number(pending.rows[0].held);
     if (available < quantity) {
       await client.query("ROLLBACK");
-      return res.status(400).json({ error: "Not enough shares" });
+      return res.status(400).json({ error: Number(pending.rows[0].held) > 0
+        ? "Shares committed to open sell orders. Check Orders before selling again."
+        : "Not enough shares" });
+    }
+
+    if (limit) {
+      return await saveLimit(client, redis, req, res, { userId, stockId, symbol: cleanSym + ".NS",
+        side: "SELL", price: limit.price, productType: finalProductType, quantity });
     }
 
     const { pricePerShare, quoteTime } = await getCurrentPrice(symbol, { simulatorOnly: category === "ALGO" && req.body.simulated === true });

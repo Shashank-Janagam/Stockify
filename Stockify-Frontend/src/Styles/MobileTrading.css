@@ -50,11 +50,14 @@
   .stock-page .stock-header .price { font-size: 28px; line-height: 1.2; letter-spacing: -.035em; }
   .stock-page .stock-header .stock-stats-area { padding-top: 10px; }
   .stock-page .stock-header .stat-value { overflow-wrap: anywhere; }
-  .stock-page .main-chart-container, .stock-page .stock-left > .chart-container {
+  .stock-page .main-chart-container {
+    border: none; border-radius: 0; box-shadow: none; margin: 0;
+  }
+  .stock-page .main-chart-container > :is(.stock-price-pane, .chart-container) {
     height: clamp(220px,36dvh,370px) !important; min-height: 0;
     border: none; border-radius: 0; box-shadow: none; margin: 0;
   }
-  .stock-page .main-chart-container > div, .stock-page .chart-container canvas {
+  .stock-page .stock-price-pane > div, .stock-page .chart-container canvas {
     min-height: 0 !important; max-height: none; margin: 0;
   }
   .stock-page .chart-controls { margin-bottom: 6px; }

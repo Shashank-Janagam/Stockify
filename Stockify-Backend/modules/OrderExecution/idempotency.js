@@ -33,6 +33,7 @@ export function buildIdempotentOrderResponse(existing, { symbol, idempotencyKey 
     orderId: existing.id,
     side: existing.side,
     order_type: existing.order_type || "MARKET",
+    limit_price: existing.order_type === "LIMIT" ? price : undefined,
     product_type: existing.sell_type || "Delivery",
     sl_pending: String(existing.category || "").toUpperCase() === "STOPLOSS" && existing.status === "PENDING",
     symbol,
