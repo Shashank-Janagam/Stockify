@@ -25,7 +25,7 @@
  *   - We also subscribe to ticks:* channels after getting the instrument_key from /api/resolve
  */
 
-import Redis from "ioredis";
+import redis, { getSubscriber } from "../../cache/redisClient.js";
 import YahooFinance from "yahoo-finance2";
 import axios from "axios";
 import { updateMoverScore, registerSeedCallback } from "../stocks/multiCurrentMovers.js";
@@ -60,8 +60,8 @@ class UpstoxFeedService {
     // instrument_key → clean symbol (reverse)
     this._keyToSymbol = new Map();
 
-    // Set of currently subscribed Redis channels
-    this._subscribedChannels = new Set();
+
+
 
     // Tick listeners registered by wsManager
     this.listeners    = new Set();
@@ -125,39 +125,36 @@ class UpstoxFeedService {
     }
 
     try {
-      this._pub = new Redis(REDIS_URL);
-      this._sub = new Redis(REDIS_URL);
-
-      this._pub.on("error", (e) => console.error("❌ [UpstoxFeed/pub]", e.message));
-      this._sub.on("error", (e) => console.error("❌ [UpstoxFeed/sub]", e.message));
-
-      this._sub.psubscribe("ticks:*", (err) => {
-        if (err) console.error("❌ [UpstoxFeed/sub] psubscribe error:", err.message);
-        else console.log("📡 [UpstoxFeedService] Pattern subscribed to ticks:*");
-      });
-
+      if (this._sub) return;
+      this._pub = redis;
+      this._sub = getSubscriber();
       this._sub.on("pmessage", (pattern, channel, message) => {
-        this._handleTick(message);
+        if (pattern === "ticks:*") this._handleTick(message);
       });
 
-      this._sub.on("message", (channel, message) => {
-        if (!channel.startsWith("ticks:")) return;
-        this._handleTick(message);
-      });
-
-      this._ready = true;
-      this.isConnected = true;
-      console.log("✅ [UpstoxFeedService] Connected to Redis — using upstox-feed service");
-
-      // Start heartbeat
+      let listening = false;
+      const refresh = () => {
+        const ready = listening && this._pub.status === "ready" && this._sub.status === "ready";
+        if (this._ready === ready) return;
+        this._ready = this.isConnected = ready;
+        if (!ready) return;
+        this._heartbeat();
+        const pending = [...this.symbolRefCounts.keys()];
+        if (pending.length) this._redisSubscribe(pending).catch(() =>
+          console.error("[UpstoxFeed] Unable to restore symbol subscriptions"));
+      };
+      const subscribeTicks = () => {
+        this._sub.psubscribe("ticks:*").then(() => {
+          listening = true;
+          refresh();
+        }).catch(() => console.error("[UpstoxFeed] Tick subscription failed"));
+      };
+      this._pub.on("ready", refresh);
+      this._pub.on("close", refresh);
+      this._sub.on("close", () => { listening = false; refresh(); });
+      this._sub.on("ready", subscribeTicks);
+      if (this._sub.status === "ready") subscribeTicks();
       setInterval(() => this._heartbeat(), HEARTBEAT_TTL);
-      this._heartbeat();
-
-      // Re-subscribe any symbols that were queued before Redis was ready
-      const pending = [...this.symbolRefCounts.keys()];
-      if (pending.length > 0) {
-        await this._redisSubscribe(pending);
-      }
     } catch (err) {
       console.error("❌ [UpstoxFeedService] Redis init failed:", err.message);
     }
@@ -329,11 +326,6 @@ class UpstoxFeedService {
           batch.map(async (sym) => {
             const key = await this._resolveKey(sym);
             if (key) {
-              const channel = `ticks:${key}`;
-              if (!this._subscribedChannels.has(channel)) {
-                this._subscribedChannels.add(channel);
-                await this._sub.subscribe(channel).catch(() => {});
-              }
               this._fetchSnapshot(key).catch(() => {});
             }
           })
@@ -367,15 +359,10 @@ class UpstoxFeedService {
     if (!this._ready) return;
     await this._control({ action: "unsubscribe", serviceId: SERVICE_ID, symbols: cleanSymbols });
 
-    // Unsubscribe from Redis tick channels for fully-released keys
+    // The pattern subscription covers all ticks. Release local symbol mappings.
     for (const sym of cleanSymbols) {
       const key = this._symbolToKey.get(sym);
       if (key) {
-        const channel = `ticks:${key}`;
-        if (this._subscribedChannels.has(channel)) {
-          await this._sub.unsubscribe(channel);
-          this._subscribedChannels.delete(channel);
-        }
         this._symbolToKey.delete(sym);
         this._keyToSymbol.delete(key);
       }
@@ -388,7 +375,9 @@ class UpstoxFeedService {
   }
 
   async _heartbeat() {
-    await this._control({ action: "heartbeat", serviceId: SERVICE_ID });
+    if (!this._ready) return;
+    await this._control({ action: "heartbeat", serviceId: SERVICE_ID })
+      .catch(() => console.error("[UpstoxFeed] Heartbeat failed"));
   }
 
   /**

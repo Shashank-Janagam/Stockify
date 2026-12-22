@@ -222,7 +222,7 @@ const wsManager = { current: null };
 async function startServer() {
   try {
     await connectMongo();
-    await initStockSearchEngine();
+    void initStockSearchEngine().catch(() => console.error("Stock search sync failed"));
 
     upstoxFeedService.connect();
     const server = http.createServer(app);

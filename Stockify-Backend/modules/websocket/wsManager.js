@@ -8,7 +8,7 @@ import { db } from "../../db/sql.js";
 import { getNSETopGainers, getNSETopLosers, NIFTY_100_SYMBOLS, getMoverScore, seedLeaderboard } from "../stocks/multiCurrentMovers.js";
 import { resolveToCleanSymbol, resolveCompanyName, isInstrumentKey } from "../stocks/instrumentResolver.js";
 import { upstoxFeedService } from "./upstoxFeed.service.js";
-import Redis from "ioredis";
+import { getSubscriber } from "../../cache/redisClient.js";
 
 // We'll need these from holdings.js, so we should export them there or duplicate/refactor
 // For speed, let's assume we can refactor holdings.js to export its logic
@@ -46,11 +46,13 @@ export  class WebSocketManager {
     ];
 
     try {
-      this.redisSub = new Redis(process.env.REDIS_URL);
-      this.redisSub.subscribe("ORDER_EXECUTED");
-      this.redisSub.subscribe("ORDER_FAILED");
-      this.redisSub.subscribe("IN_APP_ALERT");
-      this.redisSub.subscribe("ALERT_TRIGGERED");
+      this.redisSub = getSubscriber();
+      const subscribeEvents = () => {
+        this.redisSub.subscribe("ORDER_EXECUTED", "ORDER_FAILED", "IN_APP_ALERT", "ALERT_TRIGGERED")
+          .catch(() => console.error("[Redis/events] Notification subscription failed"));
+      };
+      this.redisSub.on("ready", subscribeEvents);
+      if (this.redisSub.status === "ready") subscribeEvents();
       this.redisSub.on("message", (channel, message) => {
         if (channel === "ORDER_EXECUTED") {
           try {

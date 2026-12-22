@@ -517,7 +517,7 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
     session.sl_type = sl_type
     session.product_type = strategy.get("productType", "Delivery")
     from indicator_engine.candles import candle_bucket
-    timeframe = strategy.get("timeframe", "1D")
+    timeframe = "1m"  # Live only. Saved timeframes belong to backtesting.
     candle_bucket(datetime.now(), timeframe)  # Validate before starting the feed.
     chart_specs, labels = chart_requests(mapped_entry, mapped_exit, visual_indicators)
     session.visual_indicators = labels
@@ -606,8 +606,6 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
                     continue
                 session.simulated_feed = simulated
                 if not warmed_up:
-                    timeframe = "1m" if simulated else timeframe
-                    session.timeframe = timeframe
                     try:
                         hist_df_warmed = await asyncio.to_thread(load_history, timeframe)
                     except Exception as e:
@@ -748,6 +746,7 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
                         "price": tick_price,
                         "candle_minute_ts": candle_minute_ts,
                         "candle_new": candle_new,
+                        "closed_price": float(history[-1]["close"]) if candle_new and history else None,
                         "signals": {"BUY": latest_buy, "SELL": latest_sell},
                         "indicators": indicators
                     }

@@ -196,6 +196,11 @@ export async function initStockSearchEngine() {
   try {
     console.log("🔍 Initializing Stock Search Engine from subscriptions.json...");
     const rawStocks = loadSubscriptionsData();
+    // Serve the local catalog while the remote popularity sync completes.
+    if (!memoryStocks.length && rawStocks.length) {
+      memoryStocks = rawStocks.map(formatStockForMemory);
+      for (const stock of memoryStocks) symbolIndex.set(stock.symbol, stock);
+    }
 
     let db;
     try {

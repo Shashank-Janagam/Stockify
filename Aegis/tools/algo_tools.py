@@ -1,6 +1,7 @@
 import os
 import json
 import requests
+from trading_context import trading_headers, trading_error
 from typing import Optional
 from langchain_core.tools import tool
 from langchain_core.runnables.config import RunnableConfig
@@ -30,8 +31,8 @@ def get_active_algo_sessions(config: RunnableConfig) -> str:
         return json.dumps({"error": "User UID not found in configuration. Cannot access algo sessions."})
 
     try:
-        res = requests.get(f"{PYTHON_ALGO_URL}/live/sessions/{uid}", timeout=10)
-        sessions = res.json() if res.status_code == 200 else {"error": res.text}
+        res = requests.get(f"{PYTHON_ALGO_URL}/live/sessions/{uid}", headers=trading_headers(uid), allow_redirects=False, timeout=10)
+        sessions = res.json() if res.status_code == 200 else trading_error(res)
         return json.dumps(sessions)
     except Exception as e:
         return json.dumps({"error": str(e)})
@@ -98,11 +99,12 @@ def start_algo_session(config: RunnableConfig, strategy: str, symbol: str = None
             timeout=10
         )
         if node_res.status_code != 200:
-            return json.dumps({"error": f"Failed to allocate capital: {node_res.text}"})
+            return json.dumps({"error": f"Budget validation failed: {node_res.text}"})
 
         # 2. Start the algorithm via Python backend
         py_res = requests.post(
             f"{PYTHON_ALGO_URL}/live/start",
+            headers=trading_headers(uid), allow_redirects=False,
             json={
                 "symbol": symbol,
                 "strategyName": strategy,
@@ -113,7 +115,7 @@ def start_algo_session(config: RunnableConfig, strategy: str, symbol: str = None
             timeout=10
         )
         if py_res.status_code != 200:
-            return json.dumps({"error": f"Algo start failed: {py_res.text}"})
+            return json.dumps(trading_error(py_res))
 
         return json.dumps(py_res.json())
     except Exception as e:
@@ -134,9 +136,9 @@ def stop_algo_session(config: RunnableConfig, session_id: str) -> str:
 
     try:
         # 1. Stop the algo in the Python backend
-        py_res = requests.post(f"{PYTHON_ALGO_URL}/live/stop", json={"sessionId": session_id}, timeout=10)
+        py_res = requests.post(f"{PYTHON_ALGO_URL}/live/stop", json={"sessionId": session_id}, headers=trading_headers(uid), allow_redirects=False, timeout=10)
         if py_res.status_code != 200:
-            return json.dumps({"error": f"Failed to stop python algo: {py_res.text}"})
+            return json.dumps(trading_error(py_res))
 
         py_data = py_res.json()
         if "error" in py_data:
