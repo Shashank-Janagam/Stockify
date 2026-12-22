@@ -25,7 +25,8 @@ import json
 import random
 import asyncio
 import logging
-from datetime import datetime, timezone
+import time
+from datetime import datetime, timezone, timedelta
 from contextlib import asynccontextmanager
 from typing import Dict, Any, List, Optional
 from concurrent.futures import ThreadPoolExecutor
@@ -57,6 +58,39 @@ PORT = int(os.getenv("PORT", 4141))
 HOST = os.getenv("HOST", "0.0.0.0")
 CONTROL_CHANNEL = os.getenv("CONTROL_CHANNEL", "upstox:control")
 TICK_INTERVAL_SEC = float(os.getenv("TICK_INTERVAL_SEC", 0.2))
+IST = timezone(timedelta(hours=5, minutes=30))
+CLOCK_SPEEDS = (1, 5, 15, 60)
+
+
+class MarketClock:
+    """Continuous exchange time, independent of quote freshness and tick frequency."""
+    def __init__(self, speed=60, start=None, timer=time.monotonic):
+        if speed not in CLOCK_SPEEDS:
+            raise ValueError("Unsupported market speed")
+        self.timer = timer
+        self.anchor = timer()
+        self.speed = speed
+        self.open = (start or datetime.now(IST)).astimezone(IST).replace(
+            hour=9, minute=15, second=0, microsecond=0)
+        while self.open.weekday() >= 5:
+            self.open += timedelta(days=1)
+
+    def now(self):
+        elapsed = (self.timer() - self.anchor) * self.speed
+        days, seconds = divmod(elapsed, 375 * 60)
+        weekends = (self.open.weekday() + int(days)) // 5
+        return self.open + timedelta(days=int(days) + 2 * weekends, seconds=seconds)
+
+    def set_speed(self, speed):
+        if speed not in CLOCK_SPEEDS:
+            raise ValueError("Unsupported market speed")
+        anchor = self.timer()
+        self.anchor = anchor - (anchor - self.anchor) * self.speed / speed
+        self.speed = speed
+
+    def fields(self):
+        return {"source": "paperbull_simulator", "market_timestamp": self.now().isoformat(),
+                "market_speed": self.speed}
 
 executor = ThreadPoolExecutor(max_workers=6)
 
@@ -358,6 +392,7 @@ class UpstoxSimulationServer:
         self.redis_pubsub = None
         self.running = False
         self.tick_interval = TICK_INTERVAL_SEC
+        self.clock = MarketClock(int(os.getenv("SIM_MARKET_SPEED", "60")))
         self.ws_clients: set = set()
         self._lock = asyncio.Lock()
 
@@ -508,6 +543,7 @@ class UpstoxSimulationServer:
 
     async def _publish_tick(self, tick: dict):
         """Broadcast tick to Redis pub/sub, Redis snapshot cache, and WebSockets."""
+        tick.update(self.clock.fields())
         tick_json = json.dumps(tick)
         key = tick.get("instrument_key")
         sym = tick.get("symbol")
@@ -549,6 +585,9 @@ class UpstoxSimulationServer:
         if not ticks:
             return
 
+        clock = self.clock.fields()
+        for tick in ticks:
+            tick.update(clock)
         serialized = [(t, json.dumps(t)) for t in ticks]
 
         # 1. Single batched Redis pipeline for all stocks (avoids N network round-trips)
@@ -836,6 +875,19 @@ def get_subscriptions():
         "symbols": list(sim_server.stocks.keys()),
         "keys": list(sim_server.key_to_symbol.keys()),
     }
+
+
+@app.get("/api/clock")
+async def market_clock():
+    return sim_server.clock.fields()
+
+
+@app.post("/api/clock")
+async def change_market_speed(speed: int):
+    if speed not in CLOCK_SPEEDS:
+        raise HTTPException(400, "Choose 1, 5, 15 or 60")
+    sim_server.clock.set_speed(speed)
+    return sim_server.clock.fields()
 
 
 @app.post("/api/speed")

@@ -308,6 +308,9 @@ The JSON must have this EXACT structure:
 }
 
 Rules:
+- Preserve explicit symbols, exchange suffixes, capital, candle interval, dates, periods and risk units. User values override defaults. 100 bps = 1 percentage point.
+- MACD params use fast, slow, signal (integer periods) and column. Map line to macd, signal line to macd_signal and histogram to macd_hist. Never use period for MACD.
+- For missing essential details return only {"status":"needs_clarification","reason":"specific question"}. For unsupported operators or invalid requests return {"status":"rejected","reason":"specific reason"}.
 - Valid indicators: RSI, EMA, SMA, MACD, BOLLINGER, CLOSE
 - Valid comparisons: >, <, >=, <=, ==, !=, crosses_above, crosses_below.
 - A crossover requires the previous bar; never replace it with > or <.
@@ -344,10 +347,11 @@ Parse this trading strategy into the JSON format:
         from models.llm_factory import get_llm
         from langchain_core.messages import HumanMessage, SystemMessage
         parser_llm = get_llm(temperature=0, model=model)
-        response = parser_llm.invoke([
+        messages = [
             SystemMessage(content=NL_TO_DSL_SYSTEM),
             HumanMessage(content=prompt),
-        ])
+        ]
+        response = parser_llm.invoke(messages)
         raw = response.content
         if isinstance(raw, list):
             raw = " ".join(
@@ -367,11 +371,15 @@ Parse this trading strategy into the JSON format:
         strategy = json.loads(raw)
         if not isinstance(strategy, dict):
             return None, "NL parser returned non-dict JSON"
+        if strategy.get("status") in ("needs_clarification","rejected") and strategy.get("reason"):
+            return None, json.dumps({"status":strategy["status"],"reason":str(strategy["reason"])})
 
         for side in ("buy", "sell"):
             strategy[side + "_strategy"] = _validated_rules(
                 strategy.get(side + "Dsl") or strategy.get(side + "_strategy"))
             strategy.pop(side + "Dsl", None)
+        from tools.draft_constraints import preserve
+        preserve(strategy, description)
         return strategy, None
 
     except json.JSONDecodeError:
@@ -920,9 +928,21 @@ def prepare_strategy_draft(
             else:
                 strategy = base
         else:
+            def issue(status, reason):
+                return json.dumps({"status":status, "reason":reason})
+            if re.search(r"\b(?:XOR|NAND|NOR|XNOR)\b", description, re.I):
+                return issue("rejected", "Unsupported logical operator. Use AND or OR.")
+            if re.search(r"\bRSI\s+is\s+(?:low|high)\b", description, re.I) and not re.search(r"\bRSI\s*\(?\d", description, re.I):
+                return issue("needs_clarification", "Which instrument, RSI period and entry and exit thresholds should I use?")
             generated, err = _nl_to_dsl(description, model)
             if err:
+                if err.startswith('{"status":'):
+                    return err
+                if err == "Specify the indicator output column":
+                    return issue("needs_clarification", "Which indicator output component should I compare?")
                 return "Strategy generation failed: " + err
+            if not (generated.get("tickers") or generated.get("ticker") or generated.get("symbol")):
+                return issue("needs_clarification", "Which instrument should I use?")
             strategy = _studio_config(generated)
     except (ValueError, TypeError) as exc:
         return f"Strategy validation failed: {exc}"

@@ -150,6 +150,89 @@ async def stop_live_session(req: StopSessionRequest, request: Request):
     return {"error": "Session not found"}
 
 
+def chart_requests(entry, exit_rule, visual):
+    """Use the validated strategy parameters, including nested RHS references."""
+    specs = {}
+    thresholds = {}
+
+    def visit(node):
+        if not isinstance(node, dict):
+            return
+        for child in node.get("conditions", []):
+            visit(child)
+        name = str(node.get("indicator", "")).upper()
+        params = node.get("params") or {}
+        if name in ("EMA", "SMA", "RSI"):
+            period = params.get("period", 14 if name == "RSI" else 20)
+            specs[f"{name}_{period}"] = (name, params)
+        elif name in ("MACD", "BOLLINGER", "OBI"):
+            key = "_".join([name] + [f"{k}{v}" for k, v in sorted(params.items())])
+            specs[key] = (name, params)
+        rhs = node.get("value")
+        if isinstance(rhs, (float, int)):
+            thresholds[f"Threshold_{rhs}"] = None
+        visit(rhs)
+
+    visit(entry)
+    visit(exit_rule)
+    for key in visual or []:
+        match = re.fullmatch(r"(?:indicator_)?(ema|sma|rsi)_(?:period)?([0-9]+)", str(key), re.I)
+        if match:
+            name, period = match[1].upper(), int(match[2])
+            if 0 < period <= 500:
+                specs.setdefault(f"{name}_{period}", (name, {"period": period}))
+        elif re.fullmatch(r"Threshold_[0-9]+(?:[.][0-9]+)?", str(key), re.I):
+            thresholds[str(key)] = None
+    return specs, [*thresholds, *specs]
+
+
+def chart_columns(registry, frame, specs):
+    columns = {}
+    for key, (name, params) in specs.items():
+        try:
+            result = registry.calculate(name, frame, params)
+            if isinstance(result, pd.DataFrame):
+                column = params["column"]
+                result = result["macd_signal" if column == "signal" else column]
+            columns[key] = result
+        except (KeyError, ValueError, TypeError) as exc:
+            print(f"[WARN] Chart series {key}: {exc}")
+    return columns
+
+
+def chart_values(columns, index):
+    return {key: float(series.iloc[index]) for key, series in columns.items()
+            if math.isfinite(series.iloc[index])}
+
+
+def align_simulated_history(frame, first_price, first_candle):
+    """Seed the simulated stream with minute bars on its own price and clock."""
+    if frame.empty:
+        return frame
+    last_close = float(frame["Close"].iloc[-1])
+    if not math.isfinite(last_close) or last_close <= 0:
+        return frame.iloc[0:0]
+    aligned = frame.copy()
+    factor = first_price / last_close
+    for column in ("Open", "High", "Low", "Close"):
+        aligned[column] = aligned[column].astype(float) * factor
+    aligned.index = pd.date_range(end=first_candle - pd.Timedelta(minutes=1),
+                                  periods=len(aligned), freq="min", tz="Asia/Kolkata")
+    return aligned
+
+
+def exchange_time(raw):
+    if raw is None:
+        return pd.Timestamp.now(tz="Asia/Kolkata")
+    if isinstance(raw, (int, float)) or str(raw).isdigit():
+        ts = pd.to_datetime(int(raw), unit="ms" if int(raw) >= 10**11 else "s", utc=True)
+    else:
+        ts = pd.Timestamp(raw)
+    if pd.isna(ts):
+        raise ValueError("Missing timestamp")
+    return ts.tz_localize("Asia/Kolkata") if ts.tzinfo is None else ts.tz_convert("Asia/Kolkata")
+
+
 def to_ist_iso(dt_obj):
     if type(dt_obj) is datetime:
         iso = dt_obj.isoformat()
@@ -172,13 +255,31 @@ async def paper_order(session, side=None, qty=0, reason=""):
         session.pending = (key, side, qty, reason)
         path = "/api/orderExecution/buy" if side == "BUY" else "/api/sellStock/sell"
         try:
-            result = await asyncio.to_thread(requests.post, base + path, headers=headers, timeout=6,
-                json={"symbol": session.symbol + ".NS", "quantity": qty, "category": "ALGO",
-                      "product_type": getattr(session, "product_type", "Delivery"),
-                      "idempotencyKey": key, "maxCost": min(session.current_capital, session.allocated_capital)})
+            max_cost = min(session.current_capital, session.allocated_capital)
+            for _ in range(2):
+                result = await asyncio.to_thread(requests.post, base + path, headers=headers, timeout=6,
+                    json={"symbol": session.symbol + ".NS", "quantity": qty, "category": "ALGO",
+                          "product_type": getattr(session, "product_type", "Delivery"),
+                          "idempotencyKey": key, "maxCost": max_cost,
+                          "simulated": getattr(session, "simulated_feed", False)})
+                if side != "BUY" or result.status_code != 409:
+                    break
+                try:
+                    checked_price = float(result.json().get("pricePerShare"))
+                except (ValueError, TypeError, AttributeError):
+                    break
+                affordable_qty = math.floor(max_cost * .98 / checked_price) if checked_price > 0 else 0
+                if affordable_qty <= 0 or affordable_qty >= qty:
+                    break
+                qty = affordable_qty
+                session.pending = (key, side, qty, reason)
             if 400 <= result.status_code < 500:
                 session.pending = None
-                await session.broadcast({"order_error": "Order rejected. Check price, holdings and wallet balance."})
+                try:
+                    detail = result.json().get("error") or result.json().get("message")
+                except (ValueError, AttributeError):
+                    detail = None
+                await session.broadcast({"order_error": f"{side} rejected ({result.status_code}): {detail or 'Check Orders for details.'}"})
                 return None
         except requests.RequestException:
             pass  # A timeout may follow a successful insert. Reconcile by the same key.
@@ -246,11 +347,13 @@ class TradingSession:
         self.active_websockets = set()
         self.task = None
         self.trades = []
-        self.candle_cache = []  # stores last 500 price ticks for replay on rejoin
+        self.candle_cache = []  # bounded candle history for replay on rejoin
         self.created_at = datetime.now().isoformat()
         # Strategy config — set by connect_data_feed after parsing
         self.sl_pct = None          # e.g. 0.02 for 2%
         self.sl_type = 'fixed'      # 'fixed' | 'trailing'
+        self.last_indicators = {}
+        self.timeframe = None
         self.visual_indicators = [] # e.g. ["indicator_ema_period20"]
 
     @property
@@ -277,15 +380,16 @@ class TradingSession:
             "sl_pct": (self.sl_pct * 100) if self.sl_pct is not None else 0,
             "sl_type": self.sl_type,
             "visual_indicators": self.visual_indicators,
+            "timeframe": self.timeframe,
             "created_at": self.created_at,
         }
 
     async def broadcast(self, payload_dict):
-        # Cache for replay — keep last 500 candles, skip high-frequency duplicates
+        # Cache for replay — keep recent candles, skip high-frequency duplicates
         if payload_dict.get('candle_new') or payload_dict.get('trade_executed'):
             self.candle_cache.append(payload_dict)
-            if len(self.candle_cache) > 500:
-                self.candle_cache = self.candle_cache[-500:]
+            if len(self.candle_cache) > 2000:
+                self.candle_cache = self.candle_cache[-2000:]
 
         if not self.active_websockets:
             return
@@ -310,7 +414,7 @@ class TradingSession:
     async def replay_to(self, websocket):
         """Send cached candle history to a newly connected client."""
         import json
-        for payload in self.candle_cache:
+        for payload in list(self.candle_cache):
             try:
                 await websocket.send_text(json.dumps(payload))
             except Exception:
@@ -330,10 +434,13 @@ class TradingSession:
                     "symbol": self.symbol,
                     "ltp": self.last_price,
                     "price": self.last_price,
-                    "timestamp": last_ts,
+                    "timestamp": getattr(self, "last_tick_ts", last_ts),
+                    "market_speed": getattr(self, "market_speed", None),
                     "candle_minute_ts": last_ts,
                     "signals": {"BUY": False, "SELL": False},
-                    "indicators": {},
+                    "indicators": self.last_indicators,
+                    "timeframe": self.timeframe,
+                    "visual_indicators": self.visual_indicators,
                     "session_state": {
                         "current_capital": self.current_capital,
                         "shares_held": self.shares_held,
@@ -387,13 +494,15 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
             entry_cond = strategy.get('config', {}).get('entry', {})
             exit_cond = strategy.get('config', {}).get('exit', {})
         
-        if not entry_cond:
-            entry_cond = {'logic': 'AND', 'conditions': []}
-        if not exit_cond:
-            exit_cond = {'logic': 'AND', 'conditions': []}
-            
-        buy_cond = LogicalCondition(**map_condition(entry_cond))
-        sell_cond = LogicalCondition(**map_condition(exit_cond))
+        mapped_entry = map_condition(entry_cond) if entry_cond else {'operator': 'AND', 'conditions': []}
+        mapped_exit = map_condition(exit_cond) if exit_cond else {'operator': 'AND', 'conditions': []}
+
+        buy_cond = LogicalCondition(**mapped_entry) if mapped_entry.get('conditions') else None
+        sell_cond = LogicalCondition(**mapped_exit) if mapped_exit.get('conditions') else None
+
+        if buy_cond is None and sell_cond is None:
+            print(f"[ERROR] Strategy '{strategy_name}' has no buy or sell conditions configured.")
+            return
     except Exception as e:
         print(f"[ERROR] Failed to parse strategy: {e}")
         return
@@ -410,65 +519,10 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
     from indicator_engine.candles import candle_bucket
     timeframe = strategy.get("timeframe", "1D")
     candle_bucket(datetime.now(), timeframe)  # Validate before starting the feed.
-    def extract_strategy_inds(cond):
-        found = []
-        try:
-            if hasattr(cond, 'conditions'):
-                for c in cond.conditions:
-                    found.extend(extract_strategy_inds(c))
-            elif isinstance(cond, dict) and 'conditions' in cond:
-                for c in cond['conditions']:
-                    found.extend(extract_strategy_inds(c))
-            else:
-                c_dict = cond if isinstance(cond, dict) else (cond.__dict__ if hasattr(cond, '__dict__') else {})
-                
-                # Check for "indicator" as a string
-                if isinstance(c_dict.get('indicator'), str) and c_dict.get('params'):
-                    found.append(f"indicator_{c_dict['indicator'].lower()}_period{int(c_dict.get('params', {}).get('period', 14))}")
-                
-                # Check for static numeric threshold in "value"
-                val = c_dict.get('value')
-                if isinstance(val, (int, float)):
-                    found.append(f"Threshold_{int(val)}")
-                    
-                for side in ['left', 'right', 'indicator']:
-                    val = c_dict.get(side)
-                    if isinstance(val, dict):
-                        if val.get('type') == 'indicator':
-                            found.append(f"indicator_{val.get('name', 'EMA').lower()}_period{int(val.get('period', 14))}")
-                        elif val.get('type') == 'number':
-                            found.append(f"Threshold_{int(val.get('value', 0))}")
-                    elif isinstance(val, str) and c_dict.get('params') and side != 'indicator':
-                        found.append(f"indicator_{val.lower()}_period{int(c_dict.get('params', {}).get('period', 14))}")
-        except Exception:
-            pass
-        return found
+    chart_specs, labels = chart_requests(mapped_entry, mapped_exit, visual_indicators)
+    session.visual_indicators = labels
+    session.timeframe = timeframe
 
-    if not visual_indicators:
-        strat_inds = set(extract_strategy_inds(buy_cond) + extract_strategy_inds(sell_cond))
-        visual_indicators = list(strat_inds)
-
-    session.visual_indicators = visual_indicators or []
-
-    # Keep the requested source mode. Feed availability must not switch simulation to live data.
-
-    # Resolve the WebSocket URI based on the selected mode
-    uri = DATA_SOURCE_URLS.get(mode, DATA_SOURCE_URLS["upstox"])
-    
-    # Parse visual indicators from frontend (e.g. "indicator_ema_period20" -> ("EMA", 20))
-    import re
-    visual_reqs = []
-    for vi in visual_indicators:
-        vi_low = vi.lower()
-        if 'sma' in vi_low: name = 'SMA'
-        elif 'ema' in vi_low: name = 'EMA'
-        elif 'rsi' in vi_low: name = 'RSI'
-        else: continue
-        
-        match = re.search(r'\d+', vi_low)
-        period = int(match.group()) if match else 14
-        visual_reqs.append((name, period))
-    
     print(f"[INFO] Started Live AutoTrading for {symbol} | Mode: {mode.upper()} | Strategy ID: {strategy.get('_id')}")
 
     # --- UPSTOX MODE: resolve symbol via Redis feed service REST API ---
@@ -497,8 +551,8 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
         warmed_up = False
         hist_df_warmed = None
 
-        # Fetch historical data in advance (Yahoo Finance warmup)
-        try:
+        # Load history after the first tick so simulator sessions use minute bars.
+        def load_history(interval):
             import yfinance as yf
             s_up = symbol.upper().replace(".NS", "").replace(".BO", "").strip()
             if symbol.startswith("^"):
@@ -515,12 +569,15 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
                 fetch_sym = f"{symbol}.NS" if not symbol.endswith(".NS") and not symbol.endswith(".BO") else symbol
             ticker = yf.Ticker(fetch_sym)
             intervals={"1m":"1m","5m":"5m","15m":"15m","1h":"1h","1d":"1d","1w":"1wk"}
-            hist_df = ticker.history(period="5d" if timeframe.lower()=="1m" else "1y",
-                                     interval=intervals[timeframe.lower()])
+            hist_df = ticker.history(period={"1m":"5d", "5m":"1mo", "15m":"1mo", "1w":"10y"}.get(interval.lower(), "1y"),
+                                     interval=intervals[interval.lower()])
             if not hist_df.empty:
-                hist_df_warmed = hist_df
-        except Exception as e:
-            print(f"[WARN] Could not fetch warmup data: {e}")
+                prepared = hist_df.dropna(subset=["Close"]).sort_index()
+                index = prepared.index
+                prepared.index = (index.tz_localize("Asia/Kolkata") if index.tz is None
+                                        else index.tz_convert("Asia/Kolkata"))
+                return prepared
+            return None
 
         async for data in _tick_iterator():
             # --- Symbol matching ---
@@ -537,24 +594,41 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
             )
 
             if symbol_match:
-                tick_price = float(data.get('ltp', data.get('price', 0)))
-                session.last_price = tick_price
+                try:
+                    tick_price = float(data.get('ltp', data.get('price', 0)))
+                    # Simulatedata replaces Upstox on the same Redis channel.
+                    # Only tagged simulator ticks may override the candle clock.
+                    simulated = data.get("source") == "paperbull_simulator"
+                    tick_dt = exchange_time(data["market_timestamp"] if simulated else data.get("timestamp"))
+                except (KeyError, ValueError, TypeError, OverflowError):
+                    continue
                 if not math.isfinite(tick_price) or tick_price <= 0:
                     continue
-
-                tick_time = data.get('timestamp')
-                tick_dt = pd.to_datetime(tick_time) if tick_time else datetime.now()
+                session.simulated_feed = simulated
+                if not warmed_up:
+                    timeframe = "1m" if simulated else timeframe
+                    session.timeframe = timeframe
+                    try:
+                        hist_df_warmed = await asyncio.to_thread(load_history, timeframe)
+                    except Exception as e:
+                        print(f"[WARN] Could not fetch warmup data: {e}")
+                tick_dt_parsed = tick_dt.tz_localize(None)
+                candle_minute = candle_bucket(tick_dt_parsed, timeframe)
+                if current_candle and candle_minute < current_candle["date"]:
+                    continue
+                session.last_price = tick_price
+                session.last_tick_ts = to_ist_iso(tick_dt)
+                session.market_speed = data.get("market_speed") if simulated else None
 
                 if not warmed_up:
                     warmed_up = True
                     if hist_df_warmed is not None:
                         try:
-                            t_dt = tick_dt
-                            if t_dt.tzinfo is None and hist_df_warmed.index.tzinfo is not None:
-                                t_dt = t_dt.tz_localize(hist_df_warmed.index.tzinfo)
-
-                            boundary = candle_bucket(t_dt.to_pydatetime(), timeframe)
-                            valid_hist = hist_df_warmed[hist_df_warmed.index < boundary].iloc[-375:]
+                            boundary = candle_minute.tz_localize("Asia/Kolkata")
+                            valid_hist = (hist_df_warmed.iloc[-375:] if simulated else
+                                          hist_df_warmed[hist_df_warmed.index < boundary].iloc[-375:])
+                            if simulated:
+                                valid_hist = align_simulated_history(valid_hist, tick_price, boundary)
                             for idx, row in valid_hist.iterrows():
                                 dt_val = idx.to_pydatetime() if hasattr(idx, 'to_pydatetime') else idx
                                 if getattr(dt_val, 'tzinfo', None):
@@ -569,67 +643,34 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
                                 })
                             print(f"[INFO] Warmed up live feed with {len(history)} historical candles.")
 
-                            try:
-                                def get_inds(conds):
-                                    found = []
-                                    try:
-                                        for c in conds:
-                                            for side in ['left', 'right']:
-                                                if isinstance(c.get(side), dict) and c[side].get('type') == 'indicator':
-                                                    found.append((c[side].get('name'), int(c[side].get('period', 14))))
-                                    except Exception:
-                                        pass
-                                    return found
-
-                                req_inds = set(get_inds(buy_cond) + get_inds(sell_cond) + visual_reqs)
-                                hist_df_send = pd.DataFrame(history)
-                                hist_df_send.set_index('date', inplace=True)
-
+                            if history:
+                                hist_df_send = pd.DataFrame(history).set_index("date")
+                                columns = chart_columns(evaluator.registry, hist_df_send, chart_specs)
                                 for i, (dt_idx, hist_row) in enumerate(hist_df_send.iterrows()):
-                                    slice_df = hist_df_send.iloc[:i+1]
-                                    hist_indicators = {}
-                                    for ind_name, ind_period in req_inds:
-                                        if len(slice_df) > ind_period:
-                                            try:
-                                                hist_indicators[f"{ind_name}_{ind_period}"] = float(
-                                                    evaluator.registry.calculate(ind_name, slice_df, {"period": ind_period}).iloc[-1]
-                                                )
-                                            except Exception:
-                                                pass
-
+                                    hist_indicators = chart_values(columns, i)
                                     payload = {
                                         "symbol": symbol,
                                         "timestamp": to_ist_iso(dt_idx),
                                         "ltp": float(hist_row['close']),
                                         "price": float(hist_row['close']),
                                         "indicators": hist_indicators,
+                                        "timeframe": timeframe,
+                                        "visual_indicators": session.visual_indicators,
+                                        "historical": True,
                                         "candle_minute_ts": to_ist_iso(dt_idx),
                                         "candle_new": True,
                                         "signals": {"BUY": False, "SELL": False}
                                     }
                                     await session.broadcast(payload)
-                            except Exception as e:
-                                print(f"[WARN] Error streaming history: {e}")
-
                         except Exception as e:
                             print(f"[WARN] Warmup truncation error: {e}")
 
-                # Robust time parsing
-                if isinstance(tick_time, (int, float)) or (isinstance(tick_time, str) and tick_time.isdigit()):
-                    tick_dt_parsed = pd.to_datetime(int(tick_time), unit='ms').tz_localize('UTC').tz_convert('Asia/Kolkata').replace(tzinfo=None)
-                else:
-                    if getattr(tick_dt, 'tzinfo', None) is not None:
-                        tick_dt_parsed = tick_dt.tz_convert('Asia/Kolkata').replace(tzinfo=None)
-                    else:
-                        tick_dt_parsed = tick_dt
-
-                candle_minute = candle_bucket(tick_dt_parsed, timeframe)
                 candle_minute_ts = to_ist_iso(candle_minute)
 
                 if current_candle is None or current_candle['date'] != candle_minute:
                     if current_candle is not None:
                         history.append(current_candle)
-                        if len(history) > 500:
+                        if len(history) > 2000:
                             history.pop(0)
                     current_candle = {
                         'date': candle_minute,
@@ -647,43 +688,16 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
                     current_candle['volume'] += float(data.get('volume', 0))
                     candle_new = False
 
-                candles_for_eval = history
-                if not candles_for_eval:
-                    continue
-                df = pd.DataFrame(candles_for_eval)
-                df.set_index('date', inplace=True)
-
-                latest_buy = False
-                latest_sell = False
-                indicators = {}
-
-                indicators = getattr(session, 'last_indicators', {})
-                if candle_new:
+                latest_buy = latest_sell = False
+                if candle_new and history:
+                    # Signals and displayed strategy values use completed bars only.
+                    df = pd.DataFrame(history).set_index("date")
+                    session.last_indicators = chart_values(chart_columns(evaluator.registry, df, chart_specs), -1)
                     try:
-                        buy_eval = evaluator.evaluate(buy_cond, df)
-                        sell_eval = evaluator.evaluate(sell_cond, df)
-                        latest_buy = candle_new and bool(buy_eval['signal'].iloc[-1])
-                        latest_sell = candle_new and bool(sell_eval['signal'].iloc[-1])
-
-                        def get_inds(conds):
-                            found = []
-                            try:
-                                for c in conds:
-                                    for side in ['left', 'right']:
-                                        if isinstance(c.get(side), dict) and c[side].get('type') == 'indicator':
-                                            found.append((c[side].get('name'), int(c[side].get('period', 14))))
-                            except Exception:
-                                pass
-                            return found
-
-                        req_inds = set(get_inds(buy_cond) + get_inds(sell_cond) + visual_reqs)
-                        for name, period in req_inds:
-                            if len(df) > period:
-                                key = f"{name}_{period}"
-                                try:
-                                    indicators[key] = float(evaluator.registry.calculate(name, df, {"period": period}).iloc[-1])
-                                except Exception as e:
-                                    print(f"[DEBUG] Error calculating {key}: {e}")
+                        buy_eval = evaluator.evaluate(buy_cond, df) if buy_cond else None
+                        sell_eval = evaluator.evaluate(sell_cond, df) if sell_cond else None
+                        latest_buy = bool(candle_new and buy_eval is not None and bool(buy_eval['signal'].iloc[-1]))
+                        latest_sell = bool(candle_new and sell_eval is not None and bool(sell_eval['signal'].iloc[-1]))
 
                         buy_str = "YES" if latest_buy else "NO"
                         sell_str = "YES" if latest_sell else "NO"
@@ -691,7 +705,7 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
                     except Exception as e:
                         print(f"[DEBUG] Eval error: {e}")
 
-                    session.last_indicators = indicators
+                indicators = session.last_indicators
 
                 try:
                     trade_executed = None
@@ -720,12 +734,16 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
                             trade_executed = await paper_order(session, "SELL", session.shares_held, reason)
                         elif latest_buy and not session.shares_held and not square_off:
                             budget = min(session.current_capital, session.allocated_capital)
-                            qty = math.floor(budget / tick_price)
+                            # Allow for a quote moving between the tick and order check.
+                            qty = math.floor(budget * .98 / tick_price)
                             trade_executed = await paper_order(session, "BUY", qty, "Strategy BUY Condition Met")
 
                     payload = {
                         "symbol": symbol,
-                        "timestamp": candle_minute_ts,
+                        "timestamp": to_ist_iso(tick_dt),
+                        "market_speed": session.market_speed,
+                        "timeframe": timeframe,
+                        "visual_indicators": session.visual_indicators,
                         "ltp": tick_price,
                         "price": tick_price,
                         "candle_minute_ts": candle_minute_ts,

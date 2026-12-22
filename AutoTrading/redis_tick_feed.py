@@ -36,11 +36,26 @@ TICK_TIMEOUT       = 20   # seconds – raises TimeoutError if no tick arrives
 
 def resolve_symbol_via_rest(symbol: str) -> Optional[str]:
     """
-    Call the upstox-feed REST API to resolve a display symbol → instrument_key.
-    Returns instrument_key string or None.
+    Resolve a display symbol → instrument_key.
+    Checks Redis `ticks:latest` hash first (instant, no REST/CDN needed),
+    then falls back to the upstox-feed REST API.
     """
+    clean = symbol.upper().replace(".NS", "").replace(".BO", "").strip()
+    if REDIS_URL:
+        try:
+            import redis as sync_redis
+            r = sync_redis.from_url(REDIS_URL, decode_responses=True, socket_connect_timeout=3)
+            raw = r.hget("ticks:latest", clean)
+            r.close()
+            if raw:
+                tick = json.loads(raw)
+                key = tick.get("instrument_key")
+                if key:
+                    return key
+        except Exception:
+            pass
     try:
-        url = f"{FEED_API_URL}/api/resolve/{symbol}"
+        url = f"{FEED_API_URL}/api/resolve/{clean}"
         with urllib.request.urlopen(url, timeout=5) as resp:
             data = json.loads(resp.read().decode())
             if data.get("found"):

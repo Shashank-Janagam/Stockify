@@ -178,7 +178,7 @@ router.post("/sell", requireAuth, async (req, res) => {
       return res.status(400).json({ error: "Not enough shares" });
     }
 
-    const { pricePerShare, quoteTime } = await getCurrentPrice(symbol);
+    const { pricePerShare, quoteTime } = await getCurrentPrice(symbol, { simulatorOnly: category === "ALGO" && req.body.simulated === true });
     if (!pricePerShare) {
       await client.query("ROLLBACK");
       return res.status(400).json({ error: "Price unavailable" });

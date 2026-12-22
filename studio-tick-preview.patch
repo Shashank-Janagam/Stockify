@@ -1,0 +1,123 @@
+--- a/AutoTrading/live.py
++++ b/AutoTrading/live.py
+@@ -351,8 +351,13 @@
+         }
+ 
+     async def broadcast(self, payload_dict):
+-        # Cache for replay — keep last 500 candles, skip high-frequency duplicates
+-        if payload_dict.get('candle_new') or payload_dict.get('trade_executed'):
++        # Replace an unfinished bar on each tick, preserving execution events.
++        stamp = payload_dict.get("candle_minute_ts")
++        cached = self.candle_cache[-1] if self.candle_cache else {}
++        if (stamp and stamp == cached.get("candle_minute_ts")
++                and not cached.get("trade_executed") and not payload_dict.get("trade_executed")):
++            self.candle_cache[-1] = {**payload_dict, "candle_new": cached.get("candle_new", False)}
++        elif stamp or payload_dict.get("trade_executed"):
+             self.candle_cache.append(payload_dict)
+             if len(self.candle_cache) > 500:
+                 self.candle_cache = self.candle_cache[-500:]
+@@ -404,6 +409,7 @@
+                     "candle_minute_ts": last_ts,
+                     "signals": {"BUY": False, "SELL": False},
+                     "indicators": self.last_indicators,
++                    "indicator_preview": True,
+                     "timeframe": self.timeframe,
+                     "visual_indicators": self.visual_indicators,
+                     "session_state": {
+@@ -640,9 +646,8 @@
+ 
+                 latest_buy = latest_sell = False
+                 if candle_new and history:
+-                    # Signals and displayed strategy values use completed bars only.
++                    # Only completed bars can produce strategy orders.
+                     df = pd.DataFrame(history).set_index("date")
+-                    session.last_indicators = chart_values(chart_columns(evaluator.registry, df, chart_specs), -1)
+                     try:
+                         buy_eval = evaluator.evaluate(buy_cond, df) if buy_cond else None
+                         sell_eval = evaluator.evaluate(sell_cond, df) if sell_cond else None
+@@ -655,7 +660,6 @@
+                     except Exception as e:
+                         print(f"[DEBUG] Eval error: {e}")
+ 
+-                indicators = session.last_indicators
+ 
+                 try:
+                     trade_executed = None
+@@ -687,6 +691,16 @@
+                             qty = math.floor(budget / tick_price)
+                             trade_executed = await paper_order(session, "BUY", qty, "Strategy BUY Condition Met")
+ 
++                    # Rebuild the final sample, never append individual ticks to history.
++                    # Keep preview failures independent of fills and risk checks.
++                    indicators = {}
++                    if chart_specs:
++                        try:
++                            preview = pd.DataFrame([*history, current_candle]).set_index("date")
++                            indicators = chart_values(chart_columns(evaluator.registry, preview, chart_specs), -1)
++                        except Exception as exc:
++                            print(f"[WARN] Indicator preview unavailable for {symbol}: {exc}")
++                    session.last_indicators = indicators
+                     payload = {
+                         "symbol": symbol,
+                         "timestamp": to_ist_iso(tick_dt),
+@@ -697,7 +711,8 @@
+                         "candle_minute_ts": candle_minute_ts,
+                         "candle_new": candle_new,
+                         "signals": {"BUY": latest_buy, "SELL": latest_sell},
+-                        "indicators": indicators
++                        "indicators": indicators,
++                        "indicator_preview": True
+                     }
+                     if trade_executed:
+                         payload["trade_executed"] = trade_executed
+--- a/AutoTrading/indicator_engine/tests/test_live_chart.py
++++ b/AutoTrading/indicator_engine/tests/test_live_chart.py
+@@ -47,9 +47,13 @@
+     first, last, replay = frames[90], frames[91], frames[-1]
+     assert first["candle_new"] and not last["candle_new"]
+     assert last["ltp"] == replay["ltp"] == 1112.9
+-    assert last["indicators"] == replay["indicators"] == frames[89]["indicators"]
++    assert last["indicators"] == replay["indicators"] == frames[-2]["indicators"]
++    assert frames[-3]["indicators"] == frames[89]["indicators"]
++    assert last["indicator_preview"]
++    assert first["indicators"]["RSI_14"] != last["indicators"]["RSI_14"]
++    assert first["indicators"]["EMA_20"] != last["indicators"]["EMA_20"]
+     assert len(last["indicators"]) == 6
+-    assert last["indicators"]["EMA_50"] == history.Close.ewm(span=50, adjust=False).mean().iloc[-1]
++    assert last["indicators"]["EMA_50"] == pd.Series(prices + [1112.9]).ewm(span=50, adjust=False).mean().iloc[-1]
+     assert "Threshold_30" in last["visual_indicators"]
+     assert sum("EMA_50" in f["indicators"] for f in frames[:90]) == 41
+     json.dumps(frames, allow_nan=False)
+@@ -75,3 +79,32 @@
+     order.assert_not_awaited()
+     assert session.candle_cache[0]["ltp"] == 1112.9
+     assert session.candle_cache[0]["indicators"] == {}
++
++
++def test_redis_simulator_preview_does_not_trade_before_close():
++    session = live.TradingSession("preview", "demo", "INFY", "test", 50000, "upstox")
++    strategy = {"timeframe":"1m", "buyDsl":{"operator":"AND", "conditions":[
++        {"indicator":"SMA", "params":{"period":2}, "comparison":">", "value":105}
++    ]}}
++    order = AsyncMock(return_value=None)
++
++    async def ticks(*args):
++        for stamp, price in [("16:50:00", 100), ("16:51:00", 102), ("16:51:10", 120), ("16:52:00", 90)]:
++            yield {"symbol":"INFY", "symbolNS":"INFY.NS", "ltp":price,
++                   "timestamp":f"2026-12-21T{stamp}+05:30"}
++            if stamp == "16:51:10":
++                assert session.last_indicators["SMA_2"] == 110
++                order.assert_not_awaited()
++        session.session_ended = True
++
++    with patch.dict(live.active_sessions, preview=session), \
++         patch.object(live, "get_latest_strategy", return_value=strategy), \
++         patch.object(live, "resolve_symbol_via_rest", return_value="INFY"), \
++         patch.object(live, "redis_tick_stream", ticks), \
++         patch.object(live, "paper_order", order), \
++         patch("yfinance.Ticker.history", return_value=pd.DataFrame()):
++        asyncio.run(live.connect_data_feed("preview", "INFY"))
++    order.assert_awaited_once()
++    assert order.await_args.args[1] == "BUY"
++    assert session.last_indicators["SMA_2"] == 105
++    assert session.candle_cache[-2]["indicators"]["SMA_2"] == 110

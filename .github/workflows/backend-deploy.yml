@@ -88,7 +88,8 @@ jobs:
             done
 
             # ── Ensure required env files exist (even if never had a value) ──
-            echo "Ensuring required env files exist..."
+            echo "Ensuring required env files 
+            exist..."
             for dir in AlgoTrading AutoTrading MultiAgent/PressRelease Upstox-Backend Notification_Service mcp Aegis Monitor; do
               mkdir -p "./$dir"
               touch "./$dir/.env"
@@ -150,6 +151,6 @@ jobs:
             docker compose up -d --no-build
 
             echo "Removing unused images..."
-            docker image prune -f
+            docker image prune -f  
 
             echo "Deployment completed."

@@ -20,6 +20,7 @@ Usage
         df = buf.to_dataframe()            # pass this to indicator_engine
 """
 
+import os
 import time
 import logging
 import asyncio
@@ -48,8 +49,9 @@ def _fetch_yahoo_history(symbol: str, warmup_candles: int = 60, interval: str = 
     target_count = max(warmup_candles, 60)
 
     # ── Tier 1: Stockify-Backend API (/api/stocks/:symbol/history) ────────────
+    backend_url = os.getenv("BACKEND_URL", "http://localhost:4000").rstrip("/")
     try:
-        url = f"http://localhost:4000/api/stocks/{clean_sym}/history?days=2"
+        url = f"{backend_url}/api/stocks/{clean_sym}/history?days=2"
         req = urllib.request.Request(url, headers={"User-Agent": "PaperBull-Monitor"})
         with urllib.request.urlopen(req, timeout=4) as resp:
             if resp.status == 200:
@@ -111,7 +113,7 @@ def _fetch_yahoo_history(symbol: str, warmup_candles: int = 60, interval: str = 
     # ── Tier 3: Fetch Quote from Backend & Synthesize Baseline ────────────────
     ref_price = 1000.0
     try:
-        quote_url = f"http://localhost:4000/api/stocks/{clean_sym}/quote"
+        quote_url = f"{backend_url}/api/stocks/{clean_sym}/quote"
         req = urllib.request.Request(quote_url, headers={"User-Agent": "PaperBull-Monitor"})
         with urllib.request.urlopen(req, timeout=3) as resp:
             if resp.status == 200:
