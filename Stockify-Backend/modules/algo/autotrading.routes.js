@@ -10,17 +10,19 @@ async function forwardToAutoTrading(req, res, subPath) {
     delete headers.host;
     delete headers.connection;
     delete headers['content-length'];
+    delete headers['transfer-encoding'];
+    delete headers['content-type'];
 
     const options = {
       method: req.method,
       headers: {
-        'Content-Type': req.headers['content-type'] || 'application/json',
         ...headers,
+        'Content-Type': 'application/json',
       },
     };
 
-    if (req.method !== 'GET' && req.method !== 'HEAD' && req.body) {
-      options.body = JSON.stringify(req.body);
+    if (req.method !== 'GET' && req.method !== 'HEAD' && req.body !== undefined) {
+      options.body = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
     }
 
     const response = await fetch(url, options);
