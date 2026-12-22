@@ -86,6 +86,14 @@ function MarketChart({ symbol }: { symbol: string }) {
     return <div className="mkt-chart-sk" />;
   }
 
+  if (!chartData || chartData.length === 0) {
+    return (
+      <div className="mkt-chart-empty" style={{ height: 110, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--pb-muted, #94a3b8)", fontSize: 13 }}>
+        No chart data available
+      </div>
+    );
+  }
+
   const W = 420, H = 110;
 
   // Fixed IST intraday session window: 09:15 to 15:30 IST
@@ -266,6 +274,14 @@ function PortfolioPnLChart({
 
   if (loading && points.length === 0) {
     return <div className="mkt-chart-sk" />;
+  }
+
+  if (!points || points.length === 0) {
+    return (
+      <div className="mkt-chart-empty" style={{ height: 110, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--pb-muted, #94a3b8)", fontSize: 13 }}>
+        No P&amp;L history yet
+      </div>
+    );
   }
 
   const W = 420, H = 110;
@@ -679,6 +695,7 @@ export default function Explore() {
   // Fetch initial quotes for indices on mount so prices show immediately
   useEffect(() => {
     INDEX_CONFIGS.forEach((cfg) => {
+      if (cfg.symbol === "MY_PNL") return;
       fetch(`${HOST}/api/stocks/${encodeURIComponent(cfg.symbol)}/quote`)
         .then((res) => (res.ok ? res.json() : null))
         .then((q) => {

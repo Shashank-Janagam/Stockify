@@ -1,0 +1,3541 @@
+{
+  "case": {
+    "id": "S02",
+    "category": "indicator",
+    "prompt": "TCS daily: buy RSI(7) below 25, sell above 75; capital 100000, no stop.",
+    "expected": {
+      "name": "Fixture",
+      "tickers": [
+        "TCS.NS"
+      ],
+      "capital": 100000,
+      "timeframe": "1D",
+      "startDate": "2026-01-01",
+      "endDate": "2026-10-07",
+      "buyDsl": {
+        "operator": "AND",
+        "conditions": [
+          {
+            "indicator": "RSI",
+            "params": {
+              "period": 7
+            },
+            "comparison": "<",
+            "value": 25
+          }
+        ]
+      },
+      "sellDsl": {
+        "operator": "AND",
+        "conditions": [
+          {
+            "indicator": "RSI",
+            "params": {
+              "period": 7
+            },
+            "comparison": ">",
+            "value": 75
+          }
+        ]
+      },
+      "stopLossType": "none",
+      "stopLossPct": 0
+    },
+    "expect_rejection": false
+  },
+  "expectation": {
+    "buy": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "sell": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "paper_trades": [
+      [
+        26,
+        "BUY",
+        971
+      ],
+      [
+        53,
+        "SELL",
+        971
+      ],
+      [
+        70,
+        "BUY",
+        948
+      ],
+      [
+        96,
+        "SELL",
+        948
+      ],
+      [
+        123,
+        "BUY",
+        895
+      ],
+      [
+        150,
+        "SELL",
+        895
+      ],
+      [
+        177,
+        "BUY",
+        860
+      ],
+      [
+        204,
+        "SELL",
+        860
+      ],
+      [
+        221,
+        "BUY",
+        839
+      ],
+      [
+        247,
+        "SELL",
+        839
+      ],
+      [
+        274,
+        "BUY",
+        795
+      ]
+    ]
+  },
+  "llm_calls": 0,
+  "provider_tokens": null,
+  "validated": {
+    "name": "Fixture",
+    "tickers": [
+      "TCS.NS"
+    ],
+    "capital": 100000.0,
+    "timeframe": "1D",
+    "startDate": "2026-01-01",
+    "endDate": "2026-10-07",
+    "startTime": "09:15",
+    "endTime": "15:30",
+    "stopLossType": "none",
+    "stopLossPct": 0,
+    "buyDsl": {
+      "operator": "AND",
+      "conditions": [
+        {
+          "indicator": "RSI",
+          "params": {
+            "period": 7
+          },
+          "comparison": "<",
+          "value": 25
+        }
+      ]
+    },
+    "sellDsl": {
+      "operator": "AND",
+      "conditions": [
+        {
+          "indicator": "RSI",
+          "params": {
+            "period": 7
+          },
+          "comparison": ">",
+          "value": 75
+        }
+      ]
+    }
+  },
+  "normalized": {
+    "buy": {
+      "operator": "AND",
+      "conditions": [
+        {
+          "indicator": "RSI",
+          "params": {
+            "period": 7
+          },
+          "comparison": "<",
+          "value": 25
+        }
+      ]
+    },
+    "sell": {
+      "operator": "AND",
+      "conditions": [
+        {
+          "indicator": "RSI",
+          "params": {
+            "period": 7
+          },
+          "comparison": ">",
+          "value": 75
+        }
+      ]
+    }
+  },
+  "actual_signals": {
+    "buy": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "sell": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "signal_mismatches": {
+    "buy": [],
+    "sell": []
+  },
+  "paper_actual": [
+    [
+      26,
+      "BUY",
+      951
+    ],
+    [
+      53,
+      "SELL",
+      951
+    ],
+    [
+      70,
+      "BUY",
+      929
+    ],
+    [
+      96,
+      "SELL",
+      929
+    ],
+    [
+      123,
+      "BUY",
+      878
+    ],
+    [
+      150,
+      "SELL",
+      878
+    ],
+    [
+      177,
+      "BUY",
+      845
+    ],
+    [
+      204,
+      "SELL",
+      845
+    ],
+    [
+      221,
+      "BUY",
+      825
+    ],
+    [
+      247,
+      "SELL",
+      825
+    ],
+    [
+      274,
+      "BUY",
+      783
+    ]
+  ],
+  "paper_with_oracle_signals": [
+    [
+      26,
+      "BUY",
+      951
+    ],
+    [
+      53,
+      "SELL",
+      951
+    ],
+    [
+      70,
+      "BUY",
+      929
+    ],
+    [
+      96,
+      "SELL",
+      929
+    ],
+    [
+      123,
+      "BUY",
+      878
+    ],
+    [
+      150,
+      "SELL",
+      878
+    ],
+    [
+      177,
+      "BUY",
+      845
+    ],
+    [
+      204,
+      "SELL",
+      845
+    ],
+    [
+      221,
+      "BUY",
+      825
+    ],
+    [
+      247,
+      "SELL",
+      825
+    ],
+    [
+      274,
+      "BUY",
+      783
+    ]
+  ],
+  "backtest": {
+    "success": true,
+    "portfolio_summary": {
+      "tickers": "TCS.NS",
+      "trades": 6,
+      "initial_capital": 100000.0,
+      "final_capital": 72517.54,
+      "total_pnl": -27482.46,
+      "roi": -27.48,
+      "max_drawdown": -29.48
+    },
+    "stock_reports": [
+      {
+        "ticker": "TCS.NS",
+        "summary": {
+          "trades": 6,
+          "initial_capital": 100000.0,
+          "final_capital": 72517.54,
+          "total_pnl": -27482.46,
+          "roi": -27.48,
+          "max_drawdown": -29.48
+        },
+        "trade_log": [
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-01-27 00:00:00",
+            "price": 102.95,
+            "shares": 971,
+            "cost": 99967.87,
+            "reason": "RSI(period=7)=22.16 < 25"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-02-23 00:00:00",
+            "price": 99.59,
+            "shares": 971,
+            "pnl": -3270.49,
+            "capital": 96729.51,
+            "reason": "RSI(period=7)=82.36 > 75"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-03-12 00:00:00",
+            "price": 102.01,
+            "shares": 948,
+            "cost": 96709.92,
+            "reason": "RSI(period=7)=22.71 < 25"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-04-07 00:00:00",
+            "price": 96.86,
+            "shares": 948,
+            "pnl": -4888.67,
+            "capital": 91840.84,
+            "reason": "RSI(period=7)=75.84 > 75"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-05-04 00:00:00",
+            "price": 102.59,
+            "shares": 895,
+            "cost": 91818.88,
+            "reason": "RSI(period=7)=21.62 < 25"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-05-31 00:00:00",
+            "price": 97.35,
+            "shares": 895,
+            "pnl": -4687.32,
+            "capital": 87153.51,
+            "reason": "RSI(period=7)=77.54 > 75"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-06-27 00:00:00",
+            "price": 101.27,
+            "shares": 860,
+            "cost": 87090.65,
+            "reason": "RSI(period=7)=21.21 < 25"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-07-24 00:00:00",
+            "price": 99.89,
+            "shares": 860,
+            "pnl": -1186.08,
+            "capital": 85967.44,
+            "reason": "RSI(period=7)=76.0 > 75"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-08-10 00:00:00",
+            "price": 102.35,
+            "shares": 839,
+            "cost": 85869.11,
+            "reason": "RSI(period=7)=24.13 < 25"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-09-05 00:00:00",
+            "price": 96.76,
+            "shares": 839,
+            "pnl": -4684.61,
+            "capital": 81282.83,
+            "reason": "RSI(period=7)=75.13 > 75"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-10-02 00:00:00",
+            "price": 102.16,
+            "shares": 795,
+            "cost": 81217.0,
+            "reason": "RSI(period=7)=21.57 < 25"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "AUTO_CLOSE",
+            "date": "2026-10-07 00:00:00",
+            "price": 91.13,
+            "shares": 795,
+            "pnl": -8765.29,
+            "capital": 72517.54,
+            "reason": "Backtest Period Ended"
+          }
+        ],
+        "price_history": [
+          {
+            "date": "2026-01-01 00:00:00",
+            "price": 100.79,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-02 00:00:00",
+            "price": 103.62,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-03 00:00:00",
+            "price": 105.67,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-04 00:00:00",
+            "price": 108.17,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-05 00:00:00",
+            "price": 110.4,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-06 00:00:00",
+            "price": 110.91,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-07 00:00:00",
+            "price": 111.71,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-08 00:00:00",
+            "price": 111.84,
+            "RSI_period7": 100.0,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-09 00:00:00",
+            "price": 112.13,
+            "RSI_period7": 100.0,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-10 00:00:00",
+            "price": 110.16,
+            "RSI_period7": 80.96,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-11 00:00:00",
+            "price": 110.01,
+            "RSI_period7": 79.61,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-12 00:00:00",
+            "price": 107.73,
+            "RSI_period7": 61.46,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-13 00:00:00",
+            "price": 107.56,
+            "RSI_period7": 60.23,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-14 00:00:00",
+            "price": 106.34,
+            "RSI_period7": 51.8,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-15 00:00:00",
+            "price": 106.01,
+            "RSI_period7": 49.62,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-16 00:00:00",
+            "price": 105.49,
+            "RSI_period7": 46.06,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-17 00:00:00",
+            "price": 105.7,
+            "RSI_period7": 47.83,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-18 00:00:00",
+            "price": 106.76,
+            "RSI_period7": 56.29,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-19 00:00:00",
+            "price": 107.58,
+            "RSI_period7": 61.86,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-20 00:00:00",
+            "price": 108.08,
+            "RSI_period7": 65.02,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-21 00:00:00",
+            "price": 108.53,
+            "RSI_period7": 67.87,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-22 00:00:00",
+            "price": 108.56,
+            "RSI_period7": 68.07,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-23 00:00:00",
+            "price": 107.83,
+            "RSI_period7": 57.79,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-24 00:00:00",
+            "price": 107.09,
+            "RSI_period7": 49.17,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-25 00:00:00",
+            "price": 107.12,
+            "RSI_period7": 49.49,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-26 00:00:00",
+            "price": 104.79,
+            "RSI_period7": 30.12,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-27 00:00:00",
+            "price": 102.95,
+            "RSI_period7": 22.16,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-28 00:00:00",
+            "price": 100.28,
+            "RSI_period7": 15.3,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-29 00:00:00",
+            "price": 97.27,
+            "RSI_period7": 10.87,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-30 00:00:00",
+            "price": 94.32,
+            "RSI_period7": 8.17,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-01-31 00:00:00",
+            "price": 91.16,
+            "RSI_period7": 6.23,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-02-01 00:00:00",
+            "price": 89.41,
+            "RSI_period7": 5.4,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-02-02 00:00:00",
+            "price": 87.69,
+            "RSI_period7": 4.69,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-02-03 00:00:00",
+            "price": 85.61,
+            "RSI_period7": 3.95,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-02-04 00:00:00",
+            "price": 86.16,
+            "RSI_period7": 8.42,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-02-05 00:00:00",
+            "price": 85.81,
+            "RSI_period7": 8.14,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-02-06 00:00:00",
+            "price": 86.68,
+            "RSI_period7": 16.21,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-02-07 00:00:00",
+            "price": 88.64,
+            "RSI_period7": 31.89,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-02-08 00:00:00",
+            "price": 89.44,
+            "RSI_period7": 37.49,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-02-09 00:00:00",
+            "price": 91.98,
+            "RSI_period7": 52.02,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-02-10 00:00:00",
+            "price": 92.89,
+            "RSI_period7": 56.29,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-02-11 00:00:00",
+            "price": 94.3,
+            "RSI_period7": 62.33,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-02-12 00:00:00",
+            "price": 95.08,
+            "RSI_period7": 65.41,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-02-13 00:00:00",
+            "price": 95.87,
+            "RSI_period7": 68.49,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-02-14 00:00:00",
+            "price": 95.93,
+            "RSI_period7": 68.73,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-02-15 00:00:00",
+            "price": 96.06,
+            "RSI_period7": 69.32,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-02-16 00:00:00",
+            "price": 96.17,
+            "RSI_period7": 69.89,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-02-17 00:00:00",
+            "price": 96.57,
+            "RSI_period7": 72.07,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-02-18 00:00:00",
+            "price": 95.43,
+            "RSI_period7": 58.0,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-02-19 00:00:00",
+            "price": 95.66,
+            "RSI_period7": 59.88,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-02-20 00:00:00",
+            "price": 96.13,
+            "RSI_period7": 63.69,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-02-21 00:00:00",
+            "price": 96.44,
+            "RSI_period7": 66.12,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-02-22 00:00:00",
+            "price": 97.01,
+            "RSI_period7": 70.48,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-02-23 00:00:00",
+            "price": 99.59,
+            "RSI_period7": 82.36,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-02-24 00:00:00",
+            "price": 101.88,
+            "RSI_period7": 87.56,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-02-25 00:00:00",
+            "price": 103.59,
+            "RSI_period7": 90.09,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-02-26 00:00:00",
+            "price": 106.04,
+            "RSI_period7": 92.62,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-02-27 00:00:00",
+            "price": 108.25,
+            "RSI_period7": 94.18,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-02-28 00:00:00",
+            "price": 111.41,
+            "RSI_period7": 95.69,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-01 00:00:00",
+            "price": 114.11,
+            "RSI_period7": 96.58,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-02 00:00:00",
+            "price": 114.16,
+            "RSI_period7": 96.6,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-03 00:00:00",
+            "price": 115.49,
+            "RSI_period7": 97.01,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-04 00:00:00",
+            "price": 115.27,
+            "RSI_period7": 94.82,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-05 00:00:00",
+            "price": 115.31,
+            "RSI_period7": 94.85,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-06 00:00:00",
+            "price": 114.28,
+            "RSI_period7": 82.83,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-07 00:00:00",
+            "price": 112.29,
+            "RSI_period7": 64.46,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-08 00:00:00",
+            "price": 110.03,
+            "RSI_period7": 49.83,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-09 00:00:00",
+            "price": 107.34,
+            "RSI_period7": 37.9,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-10 00:00:00",
+            "price": 106.02,
+            "RSI_period7": 33.32,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-11 00:00:00",
+            "price": 104.28,
+            "RSI_period7": 28.11,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-12 00:00:00",
+            "price": 102.01,
+            "RSI_period7": 22.71,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-13 00:00:00",
+            "price": 100.79,
+            "RSI_period7": 20.25,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-14 00:00:00",
+            "price": 100.08,
+            "RSI_period7": 18.87,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-15 00:00:00",
+            "price": 99.98,
+            "RSI_period7": 18.66,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-16 00:00:00",
+            "price": 99.93,
+            "RSI_period7": 18.55,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-17 00:00:00",
+            "price": 99.51,
+            "RSI_period7": 17.44,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-18 00:00:00",
+            "price": 100.52,
+            "RSI_period7": 29.19,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-19 00:00:00",
+            "price": 99.72,
+            "RSI_period7": 25.79,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-20 00:00:00",
+            "price": 100.85,
+            "RSI_period7": 37.71,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-21 00:00:00",
+            "price": 100.24,
+            "RSI_period7": 34.27,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-22 00:00:00",
+            "price": 98.66,
+            "RSI_period7": 26.83,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-23 00:00:00",
+            "price": 96.92,
+            "RSI_period7": 20.98,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-24 00:00:00",
+            "price": 95.59,
+            "RSI_period7": 17.54,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-25 00:00:00",
+            "price": 94.28,
+            "RSI_period7": 14.78,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-26 00:00:00",
+            "price": 91.17,
+            "RSI_period7": 10.28,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-27 00:00:00",
+            "price": 89.66,
+            "RSI_period7": 8.77,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-28 00:00:00",
+            "price": 87.06,
+            "RSI_period7": 6.77,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-29 00:00:00",
+            "price": 85.27,
+            "RSI_period7": 5.72,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-30 00:00:00",
+            "price": 83.98,
+            "RSI_period7": 5.07,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-03-31 00:00:00",
+            "price": 84.13,
+            "RSI_period7": 6.47,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-01 00:00:00",
+            "price": 84.71,
+            "RSI_period7": 12.56,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-02 00:00:00",
+            "price": 86.12,
+            "RSI_period7": 26.17,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-03 00:00:00",
+            "price": 87.69,
+            "RSI_period7": 38.59,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-04 00:00:00",
+            "price": 88.76,
+            "RSI_period7": 45.82,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-05 00:00:00",
+            "price": 91.39,
+            "RSI_period7": 59.5,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-06 00:00:00",
+            "price": 93.43,
+            "RSI_period7": 67.03,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-07 00:00:00",
+            "price": 96.86,
+            "RSI_period7": 75.84,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-08 00:00:00",
+            "price": 99.58,
+            "RSI_period7": 80.63,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-09 00:00:00",
+            "price": 100.71,
+            "RSI_period7": 82.34,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-10 00:00:00",
+            "price": 103.28,
+            "RSI_period7": 85.67,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-11 00:00:00",
+            "price": 103.46,
+            "RSI_period7": 85.89,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-12 00:00:00",
+            "price": 104.19,
+            "RSI_period7": 86.83,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-13 00:00:00",
+            "price": 104.26,
+            "RSI_period7": 86.94,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-14 00:00:00",
+            "price": 104.6,
+            "RSI_period7": 87.45,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-15 00:00:00",
+            "price": 104.68,
+            "RSI_period7": 87.59,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-16 00:00:00",
+            "price": 104.28,
+            "RSI_period7": 82.36,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-17 00:00:00",
+            "price": 103.92,
+            "RSI_period7": 77.43,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-18 00:00:00",
+            "price": 103.68,
+            "RSI_period7": 74.1,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-19 00:00:00",
+            "price": 104.57,
+            "RSI_period7": 78.27,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-20 00:00:00",
+            "price": 104.45,
+            "RSI_period7": 76.25,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-21 00:00:00",
+            "price": 106.24,
+            "RSI_period7": 83.38,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-22 00:00:00",
+            "price": 107.76,
+            "RSI_period7": 87.2,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-23 00:00:00",
+            "price": 109.73,
+            "RSI_period7": 90.48,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-24 00:00:00",
+            "price": 111.42,
+            "RSI_period7": 92.44,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-25 00:00:00",
+            "price": 112.96,
+            "RSI_period7": 93.79,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-26 00:00:00",
+            "price": 114.2,
+            "RSI_period7": 94.68,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-27 00:00:00",
+            "price": 114.7,
+            "RSI_period7": 95.02,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-28 00:00:00",
+            "price": 114.87,
+            "RSI_period7": 95.14,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-29 00:00:00",
+            "price": 113.28,
+            "RSI_period7": 75.01,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-04-30 00:00:00",
+            "price": 113.44,
+            "RSI_period7": 75.64,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-01 00:00:00",
+            "price": 111.59,
+            "RSI_period7": 57.0,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-02 00:00:00",
+            "price": 109.17,
+            "RSI_period7": 41.48,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-03 00:00:00",
+            "price": 105.1,
+            "RSI_period7": 27.04,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-04 00:00:00",
+            "price": 102.59,
+            "RSI_period7": 21.62,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-05 00:00:00",
+            "price": 100.31,
+            "RSI_period7": 17.83,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-06 00:00:00",
+            "price": 97.71,
+            "RSI_period7": 14.47,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-07 00:00:00",
+            "price": 94.53,
+            "RSI_period7": 11.39,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-08 00:00:00",
+            "price": 93.25,
+            "RSI_period7": 10.36,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-09 00:00:00",
+            "price": 92.22,
+            "RSI_period7": 9.55,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-10 00:00:00",
+            "price": 91.66,
+            "RSI_period7": 9.09,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-11 00:00:00",
+            "price": 91.38,
+            "RSI_period7": 8.84,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-12 00:00:00",
+            "price": 92.31,
+            "RSI_period7": 17.46,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-13 00:00:00",
+            "price": 92.56,
+            "RSI_period7": 19.84,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-14 00:00:00",
+            "price": 93.46,
+            "RSI_period7": 28.53,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-15 00:00:00",
+            "price": 94.03,
+            "RSI_period7": 33.77,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-16 00:00:00",
+            "price": 94.09,
+            "RSI_period7": 34.35,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-17 00:00:00",
+            "price": 94.83,
+            "RSI_period7": 41.89,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-18 00:00:00",
+            "price": 94.79,
+            "RSI_period7": 41.55,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-19 00:00:00",
+            "price": 92.89,
+            "RSI_period7": 29.79,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-20 00:00:00",
+            "price": 92.86,
+            "RSI_period7": 29.64,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-21 00:00:00",
+            "price": 92.11,
+            "RSI_period7": 25.69,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-22 00:00:00",
+            "price": 90.71,
+            "RSI_period7": 20.0,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-23 00:00:00",
+            "price": 89.3,
+            "RSI_period7": 15.82,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-24 00:00:00",
+            "price": 87.75,
+            "RSI_period7": 12.51,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-25 00:00:00",
+            "price": 88.13,
+            "RSI_period7": 17.49,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-26 00:00:00",
+            "price": 87.72,
+            "RSI_period7": 16.31,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-27 00:00:00",
+            "price": 88.81,
+            "RSI_period7": 30.7,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-28 00:00:00",
+            "price": 89.55,
+            "RSI_period7": 38.9,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-29 00:00:00",
+            "price": 92.31,
+            "RSI_period7": 59.81,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-30 00:00:00",
+            "price": 94.81,
+            "RSI_period7": 70.49,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-05-31 00:00:00",
+            "price": 97.35,
+            "RSI_period7": 77.54,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-01 00:00:00",
+            "price": 100.46,
+            "RSI_period7": 83.26,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-02 00:00:00",
+            "price": 103.81,
+            "RSI_period7": 87.32,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-03 00:00:00",
+            "price": 106.28,
+            "RSI_period7": 89.5,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-04 00:00:00",
+            "price": 108.87,
+            "RSI_period7": 91.33,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-05 00:00:00",
+            "price": 110.49,
+            "RSI_period7": 92.31,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-06 00:00:00",
+            "price": 112.15,
+            "RSI_period7": 93.23,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-07 00:00:00",
+            "price": 112.76,
+            "RSI_period7": 93.55,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-08 00:00:00",
+            "price": 112.15,
+            "RSI_period7": 88.58,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-09 00:00:00",
+            "price": 111.39,
+            "RSI_period7": 82.13,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-10 00:00:00",
+            "price": 110.28,
+            "RSI_period7": 73.15,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-11 00:00:00",
+            "price": 109.02,
+            "RSI_period7": 63.9,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-12 00:00:00",
+            "price": 108.12,
+            "RSI_period7": 57.79,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-13 00:00:00",
+            "price": 107.72,
+            "RSI_period7": 55.09,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-14 00:00:00",
+            "price": 106.56,
+            "RSI_period7": 47.47,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-15 00:00:00",
+            "price": 106.22,
+            "RSI_period7": 45.33,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-16 00:00:00",
+            "price": 106.44,
+            "RSI_period7": 47.16,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-17 00:00:00",
+            "price": 105.77,
+            "RSI_period7": 42.23,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-18 00:00:00",
+            "price": 106.42,
+            "RSI_period7": 48.35,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-19 00:00:00",
+            "price": 106.81,
+            "RSI_period7": 51.91,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-20 00:00:00",
+            "price": 108.7,
+            "RSI_period7": 65.35,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-21 00:00:00",
+            "price": 108.12,
+            "RSI_period7": 59.36,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-22 00:00:00",
+            "price": 109.44,
+            "RSI_period7": 67.3,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-23 00:00:00",
+            "price": 109.01,
+            "RSI_period7": 62.61,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-24 00:00:00",
+            "price": 108.28,
+            "RSI_period7": 55.12,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-25 00:00:00",
+            "price": 106.01,
+            "RSI_period7": 38.39,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-26 00:00:00",
+            "price": 104.0,
+            "RSI_period7": 29.23,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-27 00:00:00",
+            "price": 101.27,
+            "RSI_period7": 21.21,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-28 00:00:00",
+            "price": 99.22,
+            "RSI_period7": 17.11,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-29 00:00:00",
+            "price": 95.92,
+            "RSI_period7": 12.54,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-06-30 00:00:00",
+            "price": 92.42,
+            "RSI_period7": 9.43,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-01 00:00:00",
+            "price": 90.91,
+            "RSI_period7": 8.38,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-02 00:00:00",
+            "price": 88.69,
+            "RSI_period7": 7.04,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-03 00:00:00",
+            "price": 86.72,
+            "RSI_period7": 6.04,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-04 00:00:00",
+            "price": 85.7,
+            "RSI_period7": 5.56,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-05 00:00:00",
+            "price": 85.97,
+            "RSI_period7": 7.78,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-06 00:00:00",
+            "price": 85.65,
+            "RSI_period7": 7.53,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-07 00:00:00",
+            "price": 86.62,
+            "RSI_period7": 16.92,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-08 00:00:00",
+            "price": 88.08,
+            "RSI_period7": 29.48,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-09 00:00:00",
+            "price": 90.11,
+            "RSI_period7": 43.35,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-10 00:00:00",
+            "price": 92.28,
+            "RSI_period7": 54.54,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-11 00:00:00",
+            "price": 93.78,
+            "RSI_period7": 60.78,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-12 00:00:00",
+            "price": 95.24,
+            "RSI_period7": 66.05,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-13 00:00:00",
+            "price": 95.46,
+            "RSI_period7": 66.84,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-14 00:00:00",
+            "price": 97.09,
+            "RSI_period7": 72.39,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-15 00:00:00",
+            "price": 96.36,
+            "RSI_period7": 66.58,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-16 00:00:00",
+            "price": 96.22,
+            "RSI_period7": 65.41,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-17 00:00:00",
+            "price": 95.51,
+            "RSI_period7": 59.2,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-18 00:00:00",
+            "price": 95.94,
+            "RSI_period7": 61.76,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-19 00:00:00",
+            "price": 95.64,
+            "RSI_period7": 58.75,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-20 00:00:00",
+            "price": 96.14,
+            "RSI_period7": 62.33,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-21 00:00:00",
+            "price": 94.93,
+            "RSI_period7": 50.16,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-22 00:00:00",
+            "price": 97.09,
+            "RSI_period7": 64.54,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-23 00:00:00",
+            "price": 98.33,
+            "RSI_period7": 70.3,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-24 00:00:00",
+            "price": 99.89,
+            "RSI_period7": 76.0,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-25 00:00:00",
+            "price": 101.63,
+            "RSI_period7": 80.81,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-26 00:00:00",
+            "price": 104.74,
+            "RSI_period7": 86.45,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-27 00:00:00",
+            "price": 106.48,
+            "RSI_period7": 88.64,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-28 00:00:00",
+            "price": 110.2,
+            "RSI_period7": 91.89,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-29 00:00:00",
+            "price": 112.48,
+            "RSI_period7": 93.28,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-30 00:00:00",
+            "price": 114.15,
+            "RSI_period7": 94.13,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-07-31 00:00:00",
+            "price": 115.6,
+            "RSI_period7": 94.8,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-01 00:00:00",
+            "price": 116.52,
+            "RSI_period7": 95.2,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-02 00:00:00",
+            "price": 115.76,
+            "RSI_period7": 88.58,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-03 00:00:00",
+            "price": 114.65,
+            "RSI_period7": 79.16,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-04 00:00:00",
+            "price": 114.3,
+            "RSI_period7": 76.18,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-05 00:00:00",
+            "price": 112.03,
+            "RSI_period7": 59.32,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-06 00:00:00",
+            "price": 110.1,
+            "RSI_period7": 48.64,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-07 00:00:00",
+            "price": 107.08,
+            "RSI_period7": 36.6,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-08 00:00:00",
+            "price": 104.67,
+            "RSI_period7": 29.74,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-09 00:00:00",
+            "price": 103.79,
+            "RSI_period7": 27.54,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-10 00:00:00",
+            "price": 102.35,
+            "RSI_period7": 24.13,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-11 00:00:00",
+            "price": 100.26,
+            "RSI_period7": 19.95,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-12 00:00:00",
+            "price": 100.53,
+            "RSI_period7": 21.99,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-13 00:00:00",
+            "price": 99.09,
+            "RSI_period7": 18.99,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-14 00:00:00",
+            "price": 99.23,
+            "RSI_period7": 20.25,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-15 00:00:00",
+            "price": 99.59,
+            "RSI_period7": 23.77,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-16 00:00:00",
+            "price": 99.57,
+            "RSI_period7": 23.7,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-17 00:00:00",
+            "price": 99.59,
+            "RSI_period7": 23.92,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-18 00:00:00",
+            "price": 100.09,
+            "RSI_period7": 30.55,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-19 00:00:00",
+            "price": 99.89,
+            "RSI_period7": 29.36,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-20 00:00:00",
+            "price": 98.98,
+            "RSI_period7": 24.31,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-21 00:00:00",
+            "price": 97.26,
+            "RSI_period7": 17.61,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-22 00:00:00",
+            "price": 94.8,
+            "RSI_period7": 12.05,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-23 00:00:00",
+            "price": 93.41,
+            "RSI_period7": 9.98,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-24 00:00:00",
+            "price": 91.65,
+            "RSI_period7": 7.96,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-25 00:00:00",
+            "price": 89.46,
+            "RSI_period7": 6.15,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-26 00:00:00",
+            "price": 86.35,
+            "RSI_period7": 4.47,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-27 00:00:00",
+            "price": 84.82,
+            "RSI_period7": 3.87,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-28 00:00:00",
+            "price": 83.93,
+            "RSI_period7": 3.54,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-29 00:00:00",
+            "price": 84.26,
+            "RSI_period7": 6.92,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-30 00:00:00",
+            "price": 85.26,
+            "RSI_period7": 17.2,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-08-31 00:00:00",
+            "price": 86.26,
+            "RSI_period7": 26.69,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-01 00:00:00",
+            "price": 87.34,
+            "RSI_period7": 35.93,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-02 00:00:00",
+            "price": 90.13,
+            "RSI_period7": 53.53,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-03 00:00:00",
+            "price": 92.84,
+            "RSI_period7": 64.59,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-04 00:00:00",
+            "price": 95.46,
+            "RSI_period7": 72.07,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-05 00:00:00",
+            "price": 96.76,
+            "RSI_period7": 75.13,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-06 00:00:00",
+            "price": 100.47,
+            "RSI_period7": 81.75,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-07 00:00:00",
+            "price": 102.01,
+            "RSI_period7": 83.84,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-08 00:00:00",
+            "price": 102.47,
+            "RSI_period7": 84.45,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-09 00:00:00",
+            "price": 104.9,
+            "RSI_period7": 87.42,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-10 00:00:00",
+            "price": 104.36,
+            "RSI_period7": 83.27,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-11 00:00:00",
+            "price": 104.16,
+            "RSI_period7": 81.65,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-12 00:00:00",
+            "price": 104.36,
+            "RSI_period7": 82.06,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-13 00:00:00",
+            "price": 104.67,
+            "RSI_period7": 82.78,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-14 00:00:00",
+            "price": 103.65,
+            "RSI_period7": 71.88,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-15 00:00:00",
+            "price": 103.91,
+            "RSI_period7": 72.94,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-16 00:00:00",
+            "price": 103.4,
+            "RSI_period7": 67.11,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-17 00:00:00",
+            "price": 103.63,
+            "RSI_period7": 68.41,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-18 00:00:00",
+            "price": 105.27,
+            "RSI_period7": 76.34,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-19 00:00:00",
+            "price": 106.08,
+            "RSI_period7": 79.31,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-20 00:00:00",
+            "price": 107.83,
+            "RSI_period7": 84.3,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-21 00:00:00",
+            "price": 109.23,
+            "RSI_period7": 87.18,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-22 00:00:00",
+            "price": 111.15,
+            "RSI_period7": 90.09,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-23 00:00:00",
+            "price": 112.36,
+            "RSI_period7": 91.52,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-24 00:00:00",
+            "price": 113.4,
+            "RSI_period7": 92.58,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-25 00:00:00",
+            "price": 113.99,
+            "RSI_period7": 93.15,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-26 00:00:00",
+            "price": 113.89,
+            "RSI_period7": 91.71,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-27 00:00:00",
+            "price": 114.43,
+            "RSI_period7": 92.42,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-28 00:00:00",
+            "price": 112.19,
+            "RSI_period7": 65.33,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-29 00:00:00",
+            "price": 110.27,
+            "RSI_period7": 50.43,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-09-30 00:00:00",
+            "price": 108.23,
+            "RSI_period7": 39.39,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-10-01 00:00:00",
+            "price": 105.11,
+            "RSI_period7": 28.29,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-10-02 00:00:00",
+            "price": 102.16,
+            "RSI_period7": 21.57,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-10-03 00:00:00",
+            "price": 99.48,
+            "RSI_period7": 17.24,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-10-04 00:00:00",
+            "price": 96.41,
+            "RSI_period7": 13.6,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-10-05 00:00:00",
+            "price": 93.77,
+            "RSI_period7": 11.21,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-10-06 00:00:00",
+            "price": 93.14,
+            "RSI_period7": 10.69,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          },
+          {
+            "date": "2026-10-07 00:00:00",
+            "price": 91.13,
+            "RSI_period7": 9.12,
+            "Threshold_25": 25.0,
+            "Threshold_75": 75.0
+          }
+        ]
+      }
+    ]
+  },
+  "backtest_stdout": "",
+  "metrics": {
+    "id": "S02",
+    "category": "indicator",
+    "expect_rejection": false,
+    "generation_correctness": "not_measured",
+    "parameter_accuracy": "not_measured",
+    "provider_tokens": null,
+    "validator_accepts": true,
+    "validator_contract_pass": true,
+    "normalization_preserves_rules": true,
+    "signal_agreement": 1.0,
+    "exact_signal_match": true,
+    "paper_decision_match": false,
+    "paper_end_to_end_match": false,
+    "backtest_ms": 59.111100003065076,
+    "backtest_success": true,
+    "backtest_contract_pass": true,
+    "offline_ms": 79.14780000282917,
+    "prompt_content_tokens": 27,
+    "expected_spec_tokens": 117
+  }
+}

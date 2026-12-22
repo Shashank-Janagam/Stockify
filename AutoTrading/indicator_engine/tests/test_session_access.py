@@ -68,3 +68,18 @@ def test_paper_fills_and_pending_retry():
             assert await live.close_position(session,"stop")
             assert session.current_capital == 1010 and session.shares_held == 0 and len(session.trades) == 2
     asyncio.run(run())
+
+
+def test_buy_resizes_after_quote_rises():
+    session = live.TradingSession("s", "alice", "TCS", "a", 1000, "upstox")
+    rejected = SimpleNamespace(status_code=409, json=lambda: {"pricePerShare": 105})
+    accepted = SimpleNamespace(status_code=200)
+    filled = SimpleNamespace(ok=True, json=lambda: dict(id=2, status="EXECUTED",
+        symbol="TCS.NS", side="BUY", price=105, quantity=9))
+    with patch.object(live.requests, "post", side_effect=[rejected, accepted]) as post, \
+         patch.object(live.requests, "get", return_value=filled):
+        asyncio.run(live.paper_order(session, "BUY", 10))
+    assert [call.kwargs["json"]["quantity"] for call in post.call_args_list] == [10, 9]
+    assert post.call_args_list[0].kwargs["json"]["idempotencyKey"] == post.call_args_list[1].kwargs["json"]["idempotencyKey"]
+    assert session.current_capital == 55
+    assert session.shares_held == 9

@@ -1,0 +1,4006 @@
+{
+  "case": {
+    "id": "S27",
+    "category": "risk",
+    "prompt": "TCS: buy close below 98, sell above 108; 2% trailing stop; capital 100000.",
+    "expected": {
+      "name": "Fixture",
+      "tickers": [
+        "TCS.NS"
+      ],
+      "capital": 100000,
+      "timeframe": "1D",
+      "startDate": "2026-01-01",
+      "endDate": "2026-10-07",
+      "buyDsl": {
+        "operator": "AND",
+        "conditions": [
+          {
+            "indicator": "Close",
+            "params": {},
+            "comparison": "<",
+            "value": 98
+          }
+        ]
+      },
+      "sellDsl": {
+        "operator": "AND",
+        "conditions": [
+          {
+            "indicator": "Close",
+            "params": {},
+            "comparison": ">",
+            "value": 108
+          }
+        ]
+      },
+      "stopLossType": "trailing",
+      "stopLossPct": 2
+    },
+    "expect_rejection": false
+  },
+  "expectation": {
+    "buy": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true
+    ],
+    "sell": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "paper_trades": [
+      [
+        28,
+        "BUY",
+        1028
+      ],
+      [
+        29,
+        "SELL",
+        1028
+      ],
+      [
+        30,
+        "BUY",
+        1063
+      ],
+      [
+        32,
+        "SELL",
+        1063
+      ],
+      [
+        33,
+        "BUY",
+        1089
+      ],
+      [
+        57,
+        "SELL",
+        1089
+      ],
+      [
+        81,
+        "BUY",
+        1216
+      ],
+      [
+        83,
+        "SELL",
+        1216
+      ],
+      [
+        84,
+        "BUY",
+        1258
+      ],
+      [
+        86,
+        "SELL",
+        1258
+      ],
+      [
+        87,
+        "BUY",
+        1284
+      ],
+      [
+        112,
+        "SELL",
+        1284
+      ],
+      [
+        125,
+        "BUY",
+        1442
+      ],
+      [
+        126,
+        "SELL",
+        1442
+      ],
+      [
+        127,
+        "BUY",
+        1462
+      ],
+      [
+        130,
+        "SELL",
+        1462
+      ],
+      [
+        131,
+        "BUY",
+        1447
+      ],
+      [
+        138,
+        "SELL",
+        1447
+      ],
+      [
+        139,
+        "BUY",
+        1447
+      ],
+      [
+        141,
+        "SELL",
+        1447
+      ],
+      [
+        142,
+        "BUY",
+        1471
+      ],
+      [
+        154,
+        "SELL",
+        1471
+      ],
+      [
+        179,
+        "BUY",
+        1669
+      ],
+      [
+        180,
+        "SELL",
+        1669
+      ],
+      [
+        181,
+        "BUY",
+        1697
+      ],
+      [
+        182,
+        "SELL",
+        1697
+      ],
+      [
+        183,
+        "BUY",
+        1735
+      ],
+      [
+        201,
+        "SELL",
+        1735
+      ],
+      [
+        202,
+        "BUY",
+        1697
+      ],
+      [
+        208,
+        "SELL",
+        1697
+      ],
+      [
+        232,
+        "BUY",
+        1922
+      ],
+      [
+        233,
+        "SELL",
+        1922
+      ],
+      [
+        234,
+        "BUY",
+        1951
+      ],
+      [
+        236,
+        "SELL",
+        1951
+      ],
+      [
+        237,
+        "BUY",
+        2021
+      ],
+      [
+        239,
+        "SELL",
+        2021
+      ],
+      [
+        240,
+        "BUY",
+        2014
+      ],
+      [
+        263,
+        "SELL",
+        2014
+      ],
+      [
+        276,
+        "BUY",
+        2281
+      ],
+      [
+        277,
+        "SELL",
+        2281
+      ],
+      [
+        278,
+        "BUY",
+        2297
+      ],
+      [
+        279,
+        "SELL",
+        2297
+      ]
+    ]
+  },
+  "llm_calls": 0,
+  "provider_tokens": null,
+  "validated": {
+    "name": "Fixture",
+    "tickers": [
+      "TCS.NS"
+    ],
+    "capital": 100000.0,
+    "timeframe": "1D",
+    "startDate": "2026-01-01",
+    "endDate": "2026-10-07",
+    "startTime": "09:15",
+    "endTime": "15:30",
+    "stopLossType": "trailing",
+    "stopLossPct": 2.0,
+    "buyDsl": {
+      "operator": "AND",
+      "conditions": [
+        {
+          "indicator": "Close",
+          "params": {},
+          "comparison": "<",
+          "value": 98
+        }
+      ]
+    },
+    "sellDsl": {
+      "operator": "AND",
+      "conditions": [
+        {
+          "indicator": "Close",
+          "params": {},
+          "comparison": ">",
+          "value": 108
+        }
+      ]
+    }
+  },
+  "normalized": {
+    "buy": {
+      "operator": "AND",
+      "conditions": [
+        {
+          "indicator": "Close",
+          "params": {},
+          "comparison": "<",
+          "value": 98
+        }
+      ]
+    },
+    "sell": {
+      "operator": "AND",
+      "conditions": [
+        {
+          "indicator": "Close",
+          "params": {},
+          "comparison": ">",
+          "value": 108
+        }
+      ]
+    }
+  },
+  "actual_signals": {
+    "buy": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true
+    ],
+    "sell": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "signal_mismatches": {
+    "buy": [],
+    "sell": []
+  },
+  "paper_actual": [
+    [
+      28,
+      "BUY",
+      1028
+    ],
+    [
+      29,
+      "SELL",
+      1028
+    ],
+    [
+      30,
+      "BUY",
+      1063
+    ],
+    [
+      32,
+      "SELL",
+      1063
+    ],
+    [
+      33,
+      "BUY",
+      1089
+    ],
+    [
+      57,
+      "SELL",
+      1089
+    ],
+    [
+      81,
+      "BUY",
+      1216
+    ],
+    [
+      83,
+      "SELL",
+      1216
+    ],
+    [
+      84,
+      "BUY",
+      1258
+    ],
+    [
+      86,
+      "SELL",
+      1258
+    ],
+    [
+      87,
+      "BUY",
+      1284
+    ],
+    [
+      112,
+      "SELL",
+      1284
+    ],
+    [
+      125,
+      "BUY",
+      1442
+    ],
+    [
+      126,
+      "SELL",
+      1442
+    ],
+    [
+      127,
+      "BUY",
+      1462
+    ],
+    [
+      130,
+      "SELL",
+      1462
+    ],
+    [
+      131,
+      "BUY",
+      1447
+    ],
+    [
+      138,
+      "SELL",
+      1447
+    ],
+    [
+      139,
+      "BUY",
+      1447
+    ],
+    [
+      141,
+      "SELL",
+      1447
+    ],
+    [
+      142,
+      "BUY",
+      1471
+    ],
+    [
+      154,
+      "SELL",
+      1471
+    ],
+    [
+      179,
+      "BUY",
+      1669
+    ],
+    [
+      180,
+      "SELL",
+      1669
+    ],
+    [
+      181,
+      "BUY",
+      1697
+    ],
+    [
+      182,
+      "SELL",
+      1697
+    ],
+    [
+      183,
+      "BUY",
+      1735
+    ],
+    [
+      201,
+      "SELL",
+      1735
+    ],
+    [
+      202,
+      "BUY",
+      1697
+    ],
+    [
+      208,
+      "SELL",
+      1697
+    ],
+    [
+      232,
+      "BUY",
+      1922
+    ],
+    [
+      233,
+      "SELL",
+      1922
+    ],
+    [
+      234,
+      "BUY",
+      1951
+    ],
+    [
+      236,
+      "SELL",
+      1951
+    ],
+    [
+      237,
+      "BUY",
+      2021
+    ],
+    [
+      239,
+      "SELL",
+      2021
+    ],
+    [
+      240,
+      "BUY",
+      2014
+    ],
+    [
+      263,
+      "SELL",
+      2014
+    ],
+    [
+      276,
+      "BUY",
+      2281
+    ],
+    [
+      277,
+      "SELL",
+      2281
+    ],
+    [
+      278,
+      "BUY",
+      2297
+    ],
+    [
+      279,
+      "SELL",
+      2297
+    ]
+  ],
+  "paper_with_oracle_signals": [
+    [
+      28,
+      "BUY",
+      1028
+    ],
+    [
+      29,
+      "SELL",
+      1028
+    ],
+    [
+      30,
+      "BUY",
+      1063
+    ],
+    [
+      32,
+      "SELL",
+      1063
+    ],
+    [
+      33,
+      "BUY",
+      1089
+    ],
+    [
+      57,
+      "SELL",
+      1089
+    ],
+    [
+      81,
+      "BUY",
+      1216
+    ],
+    [
+      83,
+      "SELL",
+      1216
+    ],
+    [
+      84,
+      "BUY",
+      1258
+    ],
+    [
+      86,
+      "SELL",
+      1258
+    ],
+    [
+      87,
+      "BUY",
+      1284
+    ],
+    [
+      112,
+      "SELL",
+      1284
+    ],
+    [
+      125,
+      "BUY",
+      1442
+    ],
+    [
+      126,
+      "SELL",
+      1442
+    ],
+    [
+      127,
+      "BUY",
+      1462
+    ],
+    [
+      130,
+      "SELL",
+      1462
+    ],
+    [
+      131,
+      "BUY",
+      1447
+    ],
+    [
+      138,
+      "SELL",
+      1447
+    ],
+    [
+      139,
+      "BUY",
+      1447
+    ],
+    [
+      141,
+      "SELL",
+      1447
+    ],
+    [
+      142,
+      "BUY",
+      1471
+    ],
+    [
+      154,
+      "SELL",
+      1471
+    ],
+    [
+      179,
+      "BUY",
+      1669
+    ],
+    [
+      180,
+      "SELL",
+      1669
+    ],
+    [
+      181,
+      "BUY",
+      1697
+    ],
+    [
+      182,
+      "SELL",
+      1697
+    ],
+    [
+      183,
+      "BUY",
+      1735
+    ],
+    [
+      201,
+      "SELL",
+      1735
+    ],
+    [
+      202,
+      "BUY",
+      1697
+    ],
+    [
+      208,
+      "SELL",
+      1697
+    ],
+    [
+      232,
+      "BUY",
+      1922
+    ],
+    [
+      233,
+      "SELL",
+      1922
+    ],
+    [
+      234,
+      "BUY",
+      1951
+    ],
+    [
+      236,
+      "SELL",
+      1951
+    ],
+    [
+      237,
+      "BUY",
+      2021
+    ],
+    [
+      239,
+      "SELL",
+      2021
+    ],
+    [
+      240,
+      "BUY",
+      2014
+    ],
+    [
+      263,
+      "SELL",
+      2014
+    ],
+    [
+      276,
+      "BUY",
+      2281
+    ],
+    [
+      277,
+      "SELL",
+      2281
+    ],
+    [
+      278,
+      "BUY",
+      2297
+    ],
+    [
+      279,
+      "SELL",
+      2297
+    ]
+  ],
+  "backtest": {
+    "success": true,
+    "portfolio_summary": {
+      "tickers": "TCS.NS",
+      "trades": 21,
+      "initial_capital": 100000.0,
+      "final_capital": 209347.08,
+      "total_pnl": 109347.08,
+      "roi": 109.35,
+      "max_drawdown": -9.26
+    },
+    "stock_reports": [
+      {
+        "ticker": "TCS.NS",
+        "summary": {
+          "trades": 21,
+          "initial_capital": 100000.0,
+          "final_capital": 209347.08,
+          "total_pnl": 109347.08,
+          "roi": 109.35,
+          "max_drawdown": -9.26
+        },
+        "trade_log": [
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-01-29 00:00:00",
+            "price": 97.27,
+            "shares": 1028,
+            "cost": 99996.82,
+            "reason": "Close()=97.27 < 98"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "STOP_LOSS",
+            "date": "2026-01-30 00:00:00",
+            "price": 94.32,
+            "shares": 1028,
+            "pnl": -3034.18,
+            "capital": 96965.82,
+            "reason": "Trailing Stop Hit (-2.0%)"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-01-31 00:00:00",
+            "price": 91.16,
+            "shares": 1063,
+            "cost": 96908.22,
+            "reason": "Close()=91.16 < 98"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "STOP_LOSS",
+            "date": "2026-02-02 00:00:00",
+            "price": 87.69,
+            "shares": 1063,
+            "pnl": -3696.82,
+            "capital": 93269.0,
+            "reason": "Trailing Stop Hit (-2.0%)"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-02-03 00:00:00",
+            "price": 85.61,
+            "shares": 1089,
+            "cost": 93224.41,
+            "reason": "Close()=85.61 < 98"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-02-27 00:00:00",
+            "price": 108.25,
+            "shares": 1089,
+            "pnl": 24656.73,
+            "capital": 117925.73,
+            "reason": "Close()=108.25 > 108"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-03-23 00:00:00",
+            "price": 96.92,
+            "shares": 1216,
+            "cost": 117860.44,
+            "reason": "Close()=96.92 < 98"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "STOP_LOSS",
+            "date": "2026-03-25 00:00:00",
+            "price": 94.28,
+            "shares": 1216,
+            "pnl": -3212.52,
+            "capital": 114713.21,
+            "reason": "Trailing Stop Hit (-2.0%)"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-03-26 00:00:00",
+            "price": 91.17,
+            "shares": 1258,
+            "cost": 114690.52,
+            "reason": "Close()=91.17 < 98"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "STOP_LOSS",
+            "date": "2026-03-28 00:00:00",
+            "price": 87.06,
+            "shares": 1258,
+            "pnl": -5173.27,
+            "capital": 109539.94,
+            "reason": "Trailing Stop Hit (-2.0%)"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-03-29 00:00:00",
+            "price": 85.27,
+            "shares": 1284,
+            "cost": 109481.1,
+            "reason": "Close()=85.27 < 98"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-04-23 00:00:00",
+            "price": 109.73,
+            "shares": 1284,
+            "pnl": 31406.32,
+            "capital": 140946.26,
+            "reason": "Close()=109.73 > 108"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-05-06 00:00:00",
+            "price": 97.71,
+            "shares": 1442,
+            "cost": 140903.05,
+            "reason": "Close()=97.71 < 98"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "STOP_LOSS",
+            "date": "2026-05-07 00:00:00",
+            "price": 94.53,
+            "shares": 1442,
+            "pnl": -4589.06,
+            "capital": 136357.19,
+            "reason": "Trailing Stop Hit (-2.0%)"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-05-08 00:00:00",
+            "price": 93.25,
+            "shares": 1462,
+            "cost": 136329.6,
+            "reason": "Close()=93.25 < 98"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "STOP_LOSS",
+            "date": "2026-05-11 00:00:00",
+            "price": 91.38,
+            "shares": 1462,
+            "pnl": -2739.11,
+            "capital": 133618.08,
+            "reason": "Trailing Stop Hit (-2.0%)"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-05-12 00:00:00",
+            "price": 92.31,
+            "shares": 1447,
+            "cost": 133567.43,
+            "reason": "Close()=92.31 < 98"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "STOP_LOSS",
+            "date": "2026-05-19 00:00:00",
+            "price": 92.89,
+            "shares": 1447,
+            "pnl": 849.95,
+            "capital": 134468.04,
+            "reason": "Trailing Stop Hit (-2.0%)"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-05-20 00:00:00",
+            "price": 92.86,
+            "shares": 1447,
+            "cost": 134375.34,
+            "reason": "Close()=92.86 < 98"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "STOP_LOSS",
+            "date": "2026-05-22 00:00:00",
+            "price": 90.71,
+            "shares": 1447,
+            "pnl": -3111.34,
+            "capital": 131356.7,
+            "reason": "Trailing Stop Hit (-2.0%)"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-05-23 00:00:00",
+            "price": 89.3,
+            "shares": 1471,
+            "cost": 131353.54,
+            "reason": "Close()=89.3 < 98"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-06-04 00:00:00",
+            "price": 108.87,
+            "shares": 1471,
+            "pnl": 28794.91,
+            "capital": 160151.61,
+            "reason": "Close()=108.87 > 108"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-06-29 00:00:00",
+            "price": 95.92,
+            "shares": 1669,
+            "cost": 160097.13,
+            "reason": "Close()=95.92 < 98"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "STOP_LOSS",
+            "date": "2026-06-30 00:00:00",
+            "price": 92.42,
+            "shares": 1669,
+            "pnl": -5843.37,
+            "capital": 154308.24,
+            "reason": "Trailing Stop Hit (-2.0%)"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-07-01 00:00:00",
+            "price": 90.91,
+            "shares": 1697,
+            "cost": 154282.22,
+            "reason": "Close()=90.91 < 98"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "STOP_LOSS",
+            "date": "2026-07-02 00:00:00",
+            "price": 88.69,
+            "shares": 1697,
+            "pnl": -3780.59,
+            "capital": 150527.65,
+            "reason": "Trailing Stop Hit (-2.0%)"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-07-03 00:00:00",
+            "price": 86.72,
+            "shares": 1735,
+            "cost": 150453.97,
+            "reason": "Close()=86.72 < 98"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "STOP_LOSS",
+            "date": "2026-07-21 00:00:00",
+            "price": 94.93,
+            "shares": 1735,
+            "pnl": 14252.04,
+            "capital": 164779.69,
+            "reason": "Trailing Stop Hit (-2.0%)"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-07-22 00:00:00",
+            "price": 97.09,
+            "shares": 1697,
+            "cost": 164758.89,
+            "reason": "Close()=97.09 < 98"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-07-28 00:00:00",
+            "price": 110.2,
+            "shares": 1697,
+            "pnl": 22246.12,
+            "capital": 187025.81,
+            "reason": "Close()=110.2 > 108"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-08-21 00:00:00",
+            "price": 97.26,
+            "shares": 1922,
+            "cost": 186938.71,
+            "reason": "Close()=97.26 < 98"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "STOP_LOSS",
+            "date": "2026-08-22 00:00:00",
+            "price": 94.8,
+            "shares": 1922,
+            "pnl": -4736.69,
+            "capital": 182289.12,
+            "reason": "Trailing Stop Hit (-2.0%)"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-08-23 00:00:00",
+            "price": 93.41,
+            "shares": 1951,
+            "cost": 182240.26,
+            "reason": "Close()=93.41 < 98"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "STOP_LOSS",
+            "date": "2026-08-25 00:00:00",
+            "price": 89.46,
+            "shares": 1951,
+            "pnl": -7704.73,
+            "capital": 174584.4,
+            "reason": "Trailing Stop Hit (-2.0%)"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-08-26 00:00:00",
+            "price": 86.35,
+            "shares": 2021,
+            "cost": 174510.09,
+            "reason": "Close()=86.35 < 98"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "STOP_LOSS",
+            "date": "2026-08-28 00:00:00",
+            "price": 83.93,
+            "shares": 2021,
+            "pnl": -4883.05,
+            "capital": 169701.34,
+            "reason": "Trailing Stop Hit (-2.0%)"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-08-29 00:00:00",
+            "price": 84.26,
+            "shares": 2014,
+            "cost": 169701.34,
+            "reason": "Close()=84.26 < 98"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "SELL",
+            "date": "2026-09-21 00:00:00",
+            "price": 109.23,
+            "shares": 2014,
+            "pnl": 50284.27,
+            "capital": 219985.61,
+            "reason": "Close()=109.23 > 108"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-10-04 00:00:00",
+            "price": 96.41,
+            "shares": 2281,
+            "cost": 219922.45,
+            "reason": "Close()=96.41 < 98"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "STOP_LOSS",
+            "date": "2026-10-05 00:00:00",
+            "price": 93.77,
+            "shares": 2281,
+            "pnl": -6030.3,
+            "capital": 213955.31,
+            "reason": "Trailing Stop Hit (-2.0%)"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "BUY",
+            "date": "2026-10-06 00:00:00",
+            "price": 93.14,
+            "shares": 2297,
+            "cost": 213943.55,
+            "reason": "Close()=93.14 < 98"
+          },
+          {
+            "ticker": "TCS.NS",
+            "type": "STOP_LOSS",
+            "date": "2026-10-07 00:00:00",
+            "price": 91.13,
+            "shares": 2297,
+            "pnl": -4608.24,
+            "capital": 209347.08,
+            "reason": "Trailing Stop Hit (-2.0%)"
+          }
+        ],
+        "price_history": [
+          {
+            "date": "2026-01-01 00:00:00",
+            "price": 100.79,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-02 00:00:00",
+            "price": 103.62,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-03 00:00:00",
+            "price": 105.67,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-04 00:00:00",
+            "price": 108.17,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-05 00:00:00",
+            "price": 110.4,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-06 00:00:00",
+            "price": 110.91,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-07 00:00:00",
+            "price": 111.71,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-08 00:00:00",
+            "price": 111.84,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-09 00:00:00",
+            "price": 112.13,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-10 00:00:00",
+            "price": 110.16,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-11 00:00:00",
+            "price": 110.01,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-12 00:00:00",
+            "price": 107.73,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-13 00:00:00",
+            "price": 107.56,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-14 00:00:00",
+            "price": 106.34,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-15 00:00:00",
+            "price": 106.01,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-16 00:00:00",
+            "price": 105.49,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-17 00:00:00",
+            "price": 105.7,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-18 00:00:00",
+            "price": 106.76,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-19 00:00:00",
+            "price": 107.58,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-20 00:00:00",
+            "price": 108.08,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-21 00:00:00",
+            "price": 108.53,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-22 00:00:00",
+            "price": 108.56,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-23 00:00:00",
+            "price": 107.83,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-24 00:00:00",
+            "price": 107.09,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-25 00:00:00",
+            "price": 107.12,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-26 00:00:00",
+            "price": 104.79,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-27 00:00:00",
+            "price": 102.95,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-28 00:00:00",
+            "price": 100.28,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-29 00:00:00",
+            "price": 97.27,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-30 00:00:00",
+            "price": 94.32,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-01-31 00:00:00",
+            "price": 91.16,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-02-01 00:00:00",
+            "price": 89.41,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-02-02 00:00:00",
+            "price": 87.69,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-02-03 00:00:00",
+            "price": 85.61,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-02-04 00:00:00",
+            "price": 86.16,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-02-05 00:00:00",
+            "price": 85.81,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-02-06 00:00:00",
+            "price": 86.68,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-02-07 00:00:00",
+            "price": 88.64,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-02-08 00:00:00",
+            "price": 89.44,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-02-09 00:00:00",
+            "price": 91.98,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-02-10 00:00:00",
+            "price": 92.89,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-02-11 00:00:00",
+            "price": 94.3,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-02-12 00:00:00",
+            "price": 95.08,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-02-13 00:00:00",
+            "price": 95.87,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-02-14 00:00:00",
+            "price": 95.93,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-02-15 00:00:00",
+            "price": 96.06,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-02-16 00:00:00",
+            "price": 96.17,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-02-17 00:00:00",
+            "price": 96.57,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-02-18 00:00:00",
+            "price": 95.43,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-02-19 00:00:00",
+            "price": 95.66,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-02-20 00:00:00",
+            "price": 96.13,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-02-21 00:00:00",
+            "price": 96.44,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-02-22 00:00:00",
+            "price": 97.01,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-02-23 00:00:00",
+            "price": 99.59,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-02-24 00:00:00",
+            "price": 101.88,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-02-25 00:00:00",
+            "price": 103.59,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-02-26 00:00:00",
+            "price": 106.04,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-02-27 00:00:00",
+            "price": 108.25,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-02-28 00:00:00",
+            "price": 111.41,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-01 00:00:00",
+            "price": 114.11,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-02 00:00:00",
+            "price": 114.16,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-03 00:00:00",
+            "price": 115.49,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-04 00:00:00",
+            "price": 115.27,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-05 00:00:00",
+            "price": 115.31,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-06 00:00:00",
+            "price": 114.28,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-07 00:00:00",
+            "price": 112.29,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-08 00:00:00",
+            "price": 110.03,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-09 00:00:00",
+            "price": 107.34,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-10 00:00:00",
+            "price": 106.02,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-11 00:00:00",
+            "price": 104.28,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-12 00:00:00",
+            "price": 102.01,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-13 00:00:00",
+            "price": 100.79,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-14 00:00:00",
+            "price": 100.08,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-15 00:00:00",
+            "price": 99.98,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-16 00:00:00",
+            "price": 99.93,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-17 00:00:00",
+            "price": 99.51,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-18 00:00:00",
+            "price": 100.52,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-19 00:00:00",
+            "price": 99.72,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-20 00:00:00",
+            "price": 100.85,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-21 00:00:00",
+            "price": 100.24,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-22 00:00:00",
+            "price": 98.66,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-23 00:00:00",
+            "price": 96.92,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-24 00:00:00",
+            "price": 95.59,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-25 00:00:00",
+            "price": 94.28,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-26 00:00:00",
+            "price": 91.17,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-27 00:00:00",
+            "price": 89.66,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-28 00:00:00",
+            "price": 87.06,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-29 00:00:00",
+            "price": 85.27,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-30 00:00:00",
+            "price": 83.98,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-03-31 00:00:00",
+            "price": 84.13,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-01 00:00:00",
+            "price": 84.71,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-02 00:00:00",
+            "price": 86.12,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-03 00:00:00",
+            "price": 87.69,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-04 00:00:00",
+            "price": 88.76,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-05 00:00:00",
+            "price": 91.39,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-06 00:00:00",
+            "price": 93.43,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-07 00:00:00",
+            "price": 96.86,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-08 00:00:00",
+            "price": 99.58,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-09 00:00:00",
+            "price": 100.71,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-10 00:00:00",
+            "price": 103.28,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-11 00:00:00",
+            "price": 103.46,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-12 00:00:00",
+            "price": 104.19,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-13 00:00:00",
+            "price": 104.26,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-14 00:00:00",
+            "price": 104.6,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-15 00:00:00",
+            "price": 104.68,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-16 00:00:00",
+            "price": 104.28,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-17 00:00:00",
+            "price": 103.92,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-18 00:00:00",
+            "price": 103.68,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-19 00:00:00",
+            "price": 104.57,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-20 00:00:00",
+            "price": 104.45,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-21 00:00:00",
+            "price": 106.24,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-22 00:00:00",
+            "price": 107.76,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-23 00:00:00",
+            "price": 109.73,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-24 00:00:00",
+            "price": 111.42,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-25 00:00:00",
+            "price": 112.96,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-26 00:00:00",
+            "price": 114.2,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-27 00:00:00",
+            "price": 114.7,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-28 00:00:00",
+            "price": 114.87,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-29 00:00:00",
+            "price": 113.28,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-04-30 00:00:00",
+            "price": 113.44,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-01 00:00:00",
+            "price": 111.59,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-02 00:00:00",
+            "price": 109.17,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-03 00:00:00",
+            "price": 105.1,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-04 00:00:00",
+            "price": 102.59,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-05 00:00:00",
+            "price": 100.31,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-06 00:00:00",
+            "price": 97.71,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-07 00:00:00",
+            "price": 94.53,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-08 00:00:00",
+            "price": 93.25,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-09 00:00:00",
+            "price": 92.22,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-10 00:00:00",
+            "price": 91.66,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-11 00:00:00",
+            "price": 91.38,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-12 00:00:00",
+            "price": 92.31,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-13 00:00:00",
+            "price": 92.56,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-14 00:00:00",
+            "price": 93.46,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-15 00:00:00",
+            "price": 94.03,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-16 00:00:00",
+            "price": 94.09,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-17 00:00:00",
+            "price": 94.83,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-18 00:00:00",
+            "price": 94.79,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-19 00:00:00",
+            "price": 92.89,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-20 00:00:00",
+            "price": 92.86,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-21 00:00:00",
+            "price": 92.11,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-22 00:00:00",
+            "price": 90.71,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-23 00:00:00",
+            "price": 89.3,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-24 00:00:00",
+            "price": 87.75,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-25 00:00:00",
+            "price": 88.13,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-26 00:00:00",
+            "price": 87.72,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-27 00:00:00",
+            "price": 88.81,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-28 00:00:00",
+            "price": 89.55,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-29 00:00:00",
+            "price": 92.31,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-30 00:00:00",
+            "price": 94.81,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-05-31 00:00:00",
+            "price": 97.35,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-01 00:00:00",
+            "price": 100.46,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-02 00:00:00",
+            "price": 103.81,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-03 00:00:00",
+            "price": 106.28,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-04 00:00:00",
+            "price": 108.87,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-05 00:00:00",
+            "price": 110.49,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-06 00:00:00",
+            "price": 112.15,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-07 00:00:00",
+            "price": 112.76,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-08 00:00:00",
+            "price": 112.15,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-09 00:00:00",
+            "price": 111.39,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-10 00:00:00",
+            "price": 110.28,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-11 00:00:00",
+            "price": 109.02,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-12 00:00:00",
+            "price": 108.12,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-13 00:00:00",
+            "price": 107.72,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-14 00:00:00",
+            "price": 106.56,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-15 00:00:00",
+            "price": 106.22,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-16 00:00:00",
+            "price": 106.44,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-17 00:00:00",
+            "price": 105.77,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-18 00:00:00",
+            "price": 106.42,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-19 00:00:00",
+            "price": 106.81,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-20 00:00:00",
+            "price": 108.7,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-21 00:00:00",
+            "price": 108.12,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-22 00:00:00",
+            "price": 109.44,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-23 00:00:00",
+            "price": 109.01,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-24 00:00:00",
+            "price": 108.28,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-25 00:00:00",
+            "price": 106.01,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-26 00:00:00",
+            "price": 104.0,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-27 00:00:00",
+            "price": 101.27,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-28 00:00:00",
+            "price": 99.22,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-29 00:00:00",
+            "price": 95.92,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-06-30 00:00:00",
+            "price": 92.42,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-01 00:00:00",
+            "price": 90.91,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-02 00:00:00",
+            "price": 88.69,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-03 00:00:00",
+            "price": 86.72,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-04 00:00:00",
+            "price": 85.7,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-05 00:00:00",
+            "price": 85.97,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-06 00:00:00",
+            "price": 85.65,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-07 00:00:00",
+            "price": 86.62,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-08 00:00:00",
+            "price": 88.08,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-09 00:00:00",
+            "price": 90.11,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-10 00:00:00",
+            "price": 92.28,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-11 00:00:00",
+            "price": 93.78,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-12 00:00:00",
+            "price": 95.24,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-13 00:00:00",
+            "price": 95.46,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-14 00:00:00",
+            "price": 97.09,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-15 00:00:00",
+            "price": 96.36,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-16 00:00:00",
+            "price": 96.22,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-17 00:00:00",
+            "price": 95.51,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-18 00:00:00",
+            "price": 95.94,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-19 00:00:00",
+            "price": 95.64,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-20 00:00:00",
+            "price": 96.14,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-21 00:00:00",
+            "price": 94.93,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-22 00:00:00",
+            "price": 97.09,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-23 00:00:00",
+            "price": 98.33,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-24 00:00:00",
+            "price": 99.89,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-25 00:00:00",
+            "price": 101.63,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-26 00:00:00",
+            "price": 104.74,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-27 00:00:00",
+            "price": 106.48,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-28 00:00:00",
+            "price": 110.2,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-29 00:00:00",
+            "price": 112.48,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-30 00:00:00",
+            "price": 114.15,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-07-31 00:00:00",
+            "price": 115.6,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-01 00:00:00",
+            "price": 116.52,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-02 00:00:00",
+            "price": 115.76,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-03 00:00:00",
+            "price": 114.65,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-04 00:00:00",
+            "price": 114.3,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-05 00:00:00",
+            "price": 112.03,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-06 00:00:00",
+            "price": 110.1,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-07 00:00:00",
+            "price": 107.08,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-08 00:00:00",
+            "price": 104.67,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-09 00:00:00",
+            "price": 103.79,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-10 00:00:00",
+            "price": 102.35,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-11 00:00:00",
+            "price": 100.26,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-12 00:00:00",
+            "price": 100.53,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-13 00:00:00",
+            "price": 99.09,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-14 00:00:00",
+            "price": 99.23,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-15 00:00:00",
+            "price": 99.59,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-16 00:00:00",
+            "price": 99.57,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-17 00:00:00",
+            "price": 99.59,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-18 00:00:00",
+            "price": 100.09,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-19 00:00:00",
+            "price": 99.89,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-20 00:00:00",
+            "price": 98.98,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-21 00:00:00",
+            "price": 97.26,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-22 00:00:00",
+            "price": 94.8,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-23 00:00:00",
+            "price": 93.41,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-24 00:00:00",
+            "price": 91.65,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-25 00:00:00",
+            "price": 89.46,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-26 00:00:00",
+            "price": 86.35,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-27 00:00:00",
+            "price": 84.82,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-28 00:00:00",
+            "price": 83.93,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-29 00:00:00",
+            "price": 84.26,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-30 00:00:00",
+            "price": 85.26,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-08-31 00:00:00",
+            "price": 86.26,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-01 00:00:00",
+            "price": 87.34,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-02 00:00:00",
+            "price": 90.13,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-03 00:00:00",
+            "price": 92.84,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-04 00:00:00",
+            "price": 95.46,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-05 00:00:00",
+            "price": 96.76,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-06 00:00:00",
+            "price": 100.47,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-07 00:00:00",
+            "price": 102.01,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-08 00:00:00",
+            "price": 102.47,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-09 00:00:00",
+            "price": 104.9,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-10 00:00:00",
+            "price": 104.36,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-11 00:00:00",
+            "price": 104.16,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-12 00:00:00",
+            "price": 104.36,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-13 00:00:00",
+            "price": 104.67,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-14 00:00:00",
+            "price": 103.65,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-15 00:00:00",
+            "price": 103.91,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-16 00:00:00",
+            "price": 103.4,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-17 00:00:00",
+            "price": 103.63,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-18 00:00:00",
+            "price": 105.27,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-19 00:00:00",
+            "price": 106.08,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-20 00:00:00",
+            "price": 107.83,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-21 00:00:00",
+            "price": 109.23,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-22 00:00:00",
+            "price": 111.15,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-23 00:00:00",
+            "price": 112.36,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-24 00:00:00",
+            "price": 113.4,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-25 00:00:00",
+            "price": 113.99,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-26 00:00:00",
+            "price": 113.89,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-27 00:00:00",
+            "price": 114.43,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-28 00:00:00",
+            "price": 112.19,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-29 00:00:00",
+            "price": 110.27,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-09-30 00:00:00",
+            "price": 108.23,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-10-01 00:00:00",
+            "price": 105.11,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-10-02 00:00:00",
+            "price": 102.16,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-10-03 00:00:00",
+            "price": 99.48,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-10-04 00:00:00",
+            "price": 96.41,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-10-05 00:00:00",
+            "price": 93.77,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-10-06 00:00:00",
+            "price": 93.14,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          },
+          {
+            "date": "2026-10-07 00:00:00",
+            "price": 91.13,
+            "Threshold_98": 98.0,
+            "Threshold_108": 108.0
+          }
+        ]
+      }
+    ]
+  },
+  "backtest_stdout": "",
+  "metrics": {
+    "id": "S27",
+    "category": "risk",
+    "expect_rejection": false,
+    "generation_correctness": "not_measured",
+    "parameter_accuracy": "not_measured",
+    "provider_tokens": null,
+    "validator_accepts": true,
+    "validator_contract_pass": true,
+    "normalization_preserves_rules": true,
+    "signal_agreement": 1.0,
+    "exact_signal_match": true,
+    "paper_decision_match": true,
+    "paper_end_to_end_match": true,
+    "backtest_ms": 82.12769999954617,
+    "backtest_success": true,
+    "backtest_contract_pass": true,
+    "offline_ms": 100.9462000001804,
+    "prompt_content_tokens": 25,
+    "expected_spec_tokens": 112
+  }
+}

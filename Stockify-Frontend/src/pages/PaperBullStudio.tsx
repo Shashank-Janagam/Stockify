@@ -1,8 +1,8 @@
 // @ts-nocheck
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { useTheme } from '../context/ThemeContext';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { persistStrategy } from '../components/studio/strategyPersistence';
+import { previewValue } from '../components/studio/livePreview';
 
 import '../Styles/PaperBullStudio.css';
 import '../Styles/stock.css';
@@ -21,76 +21,100 @@ const ALGO_WS_URL = import.meta.env.VITE_ALGO_WS_URL ||
     : `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.hostname}:8000/live`); // local: ws://localhost:8000/live
 
 
-function computeSMA(data: { x: number, y: number }[], period: number) {
-  let result: { x: number, y: number | null }[] = [];
-  for (let i = 0; i < data.length; i++) {
-    if (i < period - 1) {
-      result.push({ x: data[i].x, y: null });
-    } else {
-      let sum = 0;
-      for (let j = 0; j < period; j++) sum += data[i - j].y;
-      result.push({ x: data[i].x, y: sum / period });
-    }
+type StudioBar = { x: number; y: number; indicators: Record<string, number>; preview?: boolean; historical?: boolean };
+
+function nextBarLabel(start: number, interval: string) {
+  const ist = 330 * 60000;
+  const date = new Date(start + ist);
+  const tf = interval.toLowerCase();
+  const minutes = ({ "1m": 1, "5m": 5, "15m": 15, "1h": 60 })[tf];
+  if (minutes && date.getUTCHours() * 60 + date.getUTCMinutes() + minutes < 930) {
+    date.setUTCMinutes(date.getUTCMinutes() + minutes);
+  } else {
+    date.setUTCDate(date.getUTCDate() + (tf === "1w" ? 7 : 1));
+    while ([0, 6].includes(date.getUTCDay())) date.setUTCDate(date.getUTCDate() + 1);
+    date.setUTCHours(9, 15, 0, 0);
   }
-  return result;
+  return new Date(date.getTime() - ist).toLocaleString("en-GB", {
+    timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"
+  });
 }
 
-function computeEMA(data: { x: number, y: number }[], period: number) {
-  let result: { x: number, y: number | null }[] = [];
-  let k = 2 / (period + 1);
-  let ema: number | null = null;
-  for (let i = 0; i < data.length; i++) {
-    if (i < period - 1) {
-      result.push({ x: data[i].x, y: null });
-    } else if (i === period - 1) {
-      let sum = 0;
-      for (let j = 0; j < period; j++) sum += data[i - j].y;
-      ema = sum / period;
-      result.push({ x: data[i].x, y: ema });
-    } else {
-      ema = (data[i].y - ema!) * k + ema!;
-      result.push({ x: data[i].x, y: ema });
-    }
-  }
-  return result;
+function studioKey(key: string) {
+  const study = /^(?:indicator_)?(ema|sma|rsi)[_ ](?:period)?(\d+)$/i.exec(key);
+  if (study) return study[1].toUpperCase() + "_" + study[2];
+  const threshold = /^threshold[_ ](-?\d+(?:\.\d+)?)$/i.exec(key);
+  return threshold ? "Threshold_" + Number(threshold[1]) : key;
 }
 
-function computeRSI(data: { x: number, y: number }[], period: number) {
-  let result: { x: number, y: number | null }[] = [];
-  let gains = 0, losses = 0;
-  for (let i = 0; i < data.length; i++) {
-    if (i === 0) {
-      result.push({ x: data[i].x, y: null });
-      continue;
+// Existing sessions may still send overlays from an earlier backtest.
+function liveRules(buy, sell) {
+  const keys = new Set<string>();
+  const study = node => {
+    const name = node.indicator.toUpperCase();
+    const params = node.params ?? {};
+    if (name === "CLOSE") return "Close";
+    if (["EMA", "SMA", "RSI"].includes(name)) {
+      const period = params.period ?? (name === "RSI" ? 14 : 20);
+      keys.add(name + "_" + period);
+      return name + "(" + period + ")";
     }
-    let diff = data[i].y - data[i - 1].y;
-    if (i < period) {
-      if (diff > 0) gains += diff;
-      else losses -= diff;
-      result.push({ x: data[i].x, y: null });
-    } else if (i === period) {
-      if (diff > 0) gains += diff;
-      else losses -= diff;
-      gains /= period;
-      losses /= period;
-      let rs = gains / (losses === 0 ? 1 : losses);
-      result.push({ x: data[i].x, y: 100 - (100 / (1 + rs)) });
-    } else {
-      let gain = diff > 0 ? diff : 0;
-      let loss = diff < 0 ? -diff : 0;
-      gains = (gains * (period - 1) + gain) / period;
-      losses = (losses * (period - 1) + loss) / period;
-      let rs = gains / (losses === 0 ? 1 : losses);
-      result.push({ x: data[i].x, y: 100 - (100 / (1 + rs)) });
+    if (!["MACD", "BOLLINGER", "OBI"].includes(name)) throw Error("Unknown study");
+    const args = Object.keys(params).sort().map(k => k + params[k]);
+    keys.add([name, ...args].join("_"));
+    return [name, params.column].filter(Boolean).join(" ");
+  };
+  const describe = node => {
+    if (Array.isArray(node.conditions)) {
+      const parts = node.conditions.map(describe);
+      return parts.length > 1 ? "(" + parts.join(" " + node.operator + " ") + ")" : parts[0];
     }
+    const left = study(node);
+    const numeric = Number.isFinite(node.value);
+    if (numeric) keys.add("Threshold_" + node.value);
+    return [left, node.comparison, numeric ? node.value : study(node.value)].join(" ");
+  };
+  const parse = raw => describe(typeof raw === "string" ? JSON.parse(raw) : raw);
+  try {
+    const buyLabel = parse(buy);
+    const sellLabel = parse(sell);
+    return { keys, buyLabel, sellLabel };
+  } catch {
+    return null;
   }
-  return result;
+}
+
+function chartSeries(keys: string[], bars: StudioBar[]) {
+  let priceIndex = 0;
+  let oscillatorIndex = 0;
+  const colors = ['#3b82f6', '#f97316', '#14b8a6', '#e879a3', '#a78bfa'];
+  const oscillators = ['#259dc9', '#e879a3', '#d59a29'];
+  return keys.map(key => {
+    const threshold = /^threshold_/i.test(key);
+    const oscillator = /rsi|macd|obi/i.test(key);
+    const color = threshold ? '#f59e0b' : oscillator
+      ? oscillators[oscillatorIndex++ % oscillators.length]
+      : colors[priceIndex++ % colors.length];
+    const label = key.replace(/^indicator_/i, '').replace(/period/gi, '')
+      .replace(/column/gi, '').replace(/_/g, ' ').trim();
+    const values = bars.flatMap(({ x, indicators }) => {
+      const y = threshold ? Number(key.split('_')[1]) : indicators[key];
+      return Number.isFinite(y) ? [{ x, y }] : [];
+    });
+    return { key, label, color, width: threshold ? 1.5 : 2, values };
+  });
 }
 
 const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userId, buyDsl, sellDsl, allocatedCapital, mode, stopLossPct, stopLossType, sessionId }: { symbol: string, indicatorSeries: any[], onClose: () => void, strategyName?: string, userId?: string, buyDsl?: string, sellDsl?: string, allocatedCapital?: number, mode?: 'simulate' | 'upstox', stopLossPct: number, stopLossType: string, sessionId?: string }) => {
   const HOST = import.meta.env.VITE_HOST_ADDRESS || "";
-  const [data, setData] = useState<{ x: number, y: number }[]>([]);
-  const [indicatorData, setIndicatorData] = useState<{ [key: string]: { x: number, y: number }[] }>({});
+  const [bars, setBars] = useState<StudioBar[]>([]);
+  const [fullHistory, setFullHistory] = useState(false);
+  const [historyAnchor, setHistoryAnchor] = useState<number | null>(null);
+  const [interval, setIntervalLabel] = useState("");
+  const [lastTick, setLastTick] = useState<number | null>(null);
+  const [marketSpeed, setMarketSpeed] = useState<number | null>(null);
+  const [disconnected, setDisconnected] = useState(false);
+  const [seriesKeys, setSeriesKeys] = useState<string[]>(indicatorSeries.map(s => s.key));
 
   // Simulated stats for the dashboard
   const [cash, setCash] = useState(allocatedCapital || 0);
@@ -100,8 +124,6 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
   const [trades, setTrades] = useState<any[]>([]);
 
   const [ltp, setLtp] = useState(0);
-  const [prevLtp, setPrevLtp] = useState(0);
-  const [latestIndicators, setLatestIndicators] = useState<any>({});
   const [activeStopLoss, setActiveStopLoss] = useState<number | null>(null);
   const [showLiveLedger, setShowLiveLedger] = useState(false);
   const [isStopping, setIsStopping] = useState(false);
@@ -143,21 +165,21 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
       const algoWsUrl = ALGO_WS_URL;
       ws = new WebSocket(algoWsUrl);
       wsRef.current = ws;
+      ws.onclose = () => { if (isActive) setDisconnected(true); };
       ws.onopen = () => {
-        const visualIndicators = indicatorSeries.map(s => s.key);
+        if (!isActive) return;
         const activeMode = mode || 'simulate';
         console.log(`[LiveStudioGraph] Connecting | Symbol: ${symbol} | Mode: ${activeMode.toUpperCase()}`);
         ws.send(JSON.stringify({
           action: "subscribe",
           symbols: [symbol],
           reset: false,
-          indicators: visualIndicators,
           strategyName: strategyName,
           userId: userId,
           allocatedCapital: allocatedCapital,
           mode: activeMode,
           // Pass explicit sessionId so backend can rejoin even if userId is stale
-          ...(sessionId ? { sessionId } : {})
+          ...(activeSessionId ? { sessionId: activeSessionId } : {})
         }));
       };
       ws.onmessage = (e) => {
@@ -193,10 +215,48 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
             d.symbolNS === symbol ||
             (d.symbol && symbol && d.symbol.replace(".NS", "") === symbol.replace(".NS", ""))
           ) {
-            const currentLtp = d.ltp || d.price;
-            if (currentLtp && isActive) {
-              const time = d.candle_minute_ts ? new Date(d.candle_minute_ts).getTime() : Date.now();
-
+            const currentLtp = Number(d.ltp ?? d.price);
+            if (Number.isFinite(currentLtp) && currentLtp > 0 && isActive) {
+              const x = Date.parse(d.candle_minute_ts || d.timestamp);
+              if (!Number.isFinite(x)) return;
+              if (d.timeframe) setIntervalLabel(d.timeframe);
+              if (Array.isArray(d.visual_indicators)) setSeriesKeys(d.visual_indicators);
+              const time = Date.parse(d.timestamp) || x;
+              const indicators = Object.fromEntries(Object.entries(d.indicators ?? {})
+                .filter(([, value]) => value != null && value !== "" && Number.isFinite(Number(value)))
+                .map(([key, value]) => [studioKey(key), Number(value)]));
+              const bar = { x, y: currentLtp, indicators, preview: !!d.indicator_preview, historical: !!d.historical };
+              setBars(prev => {
+                const last = prev[prev.length - 1];
+                if (last && x < last.x) return prev;
+                const closed = last?.x === x ? prev.slice(0, -1) : prev;
+                if (!d.historical && !d.indicator_preview) {
+                  const prices = closed.map(c => c.y);
+                  prices.push(currentLtp);
+                  const keys = d.visual_indicators ?? Object.keys(indicators);
+                  for (const raw of keys) {
+                    const key = studioKey(raw);
+                    const value = previewValue(key, prices);
+                    if (value !== undefined && Number.isFinite(value)) {
+                      bar.indicators = { ...bar.indicators, [key]: value };
+                      bar.preview = true;
+                    }
+                  }
+                }
+                if (last?.x === x) {
+                  // Older rejoin snapshots only contain the price.
+                  if (d.session_state && !Object.keys(bar.indicators).length) bar.indicators = last.indicators;
+                  return [...closed, bar];
+                }
+                if (last && !d.historical && !d.indicator_preview && d.candle_new) {
+                  // The opening tick confirms the preceding candle's final values.
+                  return [...prev.slice(-1999, -1), { ...last, indicators, preview: false }, bar];
+                }
+                return [...prev.slice(-1999), bar];
+              });
+              if (d.historical) return;
+              setLastTick(time);
+              setMarketSpeed(d.market_speed ?? null);
               setLtp(currentLtp);
               ltpRef.current = currentLtp;
 
@@ -204,35 +264,6 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
               if (positionRef.current === "LONG" && stopLossType === "trailing") {
                 highestPriceRef.current = Math.max(highestPriceRef.current, currentLtp);
                 setActiveStopLoss(highestPriceRef.current * (1 - Number(stopLossPct) / 100));
-              }
-
-              setData(prev => {
-                if (prev.length > 0 && prev[prev.length - 1].x === time) {
-                  const next = [...prev];
-                  next[next.length - 1] = { x: time, y: currentLtp };
-                  return next;
-                }
-                const next = [...prev, { x: time, y: currentLtp }];
-                return next.length > 2500 ? next.slice(-2500) : next;
-              });
-
-              if (d.indicators) {
-                setLatestIndicators(d.indicators);
-                setIndicatorData(prev => {
-                  const nextInds = { ...prev };
-                  for (const [key, val] of Object.entries(d.indicators)) {
-                    if (val !== null) {
-                      if (!nextInds[key]) nextInds[key] = [];
-                      if (nextInds[key].length > 0 && nextInds[key][nextInds[key].length - 1].x === time) {
-                        nextInds[key][nextInds[key].length - 1] = { x: time, y: val as number };
-                      } else {
-                        nextInds[key] = [...nextInds[key], { x: time, y: val as number }];
-                      }
-                      if (nextInds[key].length > 2500) nextInds[key] = nextInds[key].slice(-2500);
-                    }
-                  }
-                  return nextInds;
-                });
               }
 
               if (d.trade_executed) {
@@ -264,6 +295,7 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
                     quantity: qty,
                     pricePerShare: price,
                     createdAtIST: time,
+                    candleTime: x,
                     isAlgo: true
                   }]);
                 } else if (side === "SELL" && currentPos === "LONG") {
@@ -284,6 +316,7 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
                     quantity: qty,
                     pricePerShare: price,
                     createdAtIST: time,
+                    candleTime: x,
                     pnl: realizedPnl,
                     isAlgo: true
                   }]);
@@ -293,9 +326,10 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
               if (d.signals) setSignals(d.signals);
             }
           }
-        } catch (_) { }
+        } catch (error) { console.warn("Invalid Studio feed message", error); }
       };
     } catch (e) {
+      setDisconnected(true);
       console.error("Live WS error", e);
     }
 
@@ -306,109 +340,45 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
     };
   }, [symbol, HOST]);
 
-  const { theme } = useTheme();
-  const rsiColor = theme === "dark" ? "#83b2db" : "#8b5cf6";
+  const rules = useMemo(() => liveRules(buyDsl, sellDsl), [buyDsl, sellDsl]);
+  // Keep the full calculation history while the viewport follows new candles.
+  const liveBarsOnly = useMemo(() => bars.filter(bar => !bar.historical), [bars]);
+  const visibleBars = useMemo(() => {
+    if (fullHistory) return bars;
+    if (historyAnchor != null) {
+      const end = bars.findLastIndex(bar => bar.x <= historyAnchor);
+      return bars.slice(Math.max(0, end - 59), end + 1);
+    }
+    // Historical bars warm up the strategy, but their wider price range can
+    // flatten the movement of the current session on the chart.
+    return (liveBarsOnly.length >= 5 ? liveBarsOnly : bars).slice(-60);
+  }, [bars, liveBarsOnly, fullHistory, historyAnchor]);
+  const firstVisibleIndex = bars.findIndex(bar => bar.x === visibleBars[0]?.x);
+  const lastVisibleIndex = bars.findLastIndex(bar => bar.x === visibleBars.at(-1)?.x);
+  const historyButtonStyle: React.CSSProperties = {
+    color: "var(--s-text)", background: "var(--s-bg)", border: "1px solid var(--s-border)",
+    borderRadius: 6, padding: "4px 9px", cursor: "pointer", fontSize: 11
+  };
+  const newest = bars.at(-1)?.x;
+  const nextBar = useMemo(() => marketSpeed && newest && interval
+    ? nextBarLabel(newest, interval) : null, [marketSpeed, newest, interval]);
   const liveIndicatorSeries = useMemo(() => {
-    const mapped = indicatorSeries.map(series => {
-      const isThreshold = series.key.toLowerCase().startsWith('threshold');
-      if (isThreshold) {
-        const threshMatch = series.key.match(/\d+(\.\d+)?/);
-        const threshNum = threshMatch ? parseFloat(threshMatch[0]) : null;
-        return {
-          ...series,
-          values: data.map(d => ({ x: d.x, y: threshNum }))
-        };
-      }
-
-      const keyLow = series.key.toLowerCase();
-      let newValues: { x: number, y: number }[] = [];
-
-      let backendKey = "";
-      const periodMatch = keyLow.match(/\d+/);
-      const period = periodMatch ? periodMatch[0] : "14";
-
-      if (keyLow.includes('sma')) backendKey = `SMA_${period}`;
-      else if (keyLow.includes('ema')) backendKey = `EMA_${period}`;
-      else if (keyLow.includes('rsi')) backendKey = `RSI_${period}`;
-
-      if (backendKey && indicatorData[backendKey]) {
-        newValues = indicatorData[backendKey];
-      }
-
-      return {
-        ...series,
-        values: newValues
-      };
-    });
-
-    // Force inject any backend indicators that aren't properly mapped
-    Object.keys(indicatorData).forEach(bKey => { // e.g., 'EMA_20'
-      const parts = bKey.split('_');
-      if (parts.length === 2) {
-        const name = parts[0].toLowerCase();
-        const period = parts[1];
-
-        const exists = mapped.some(m => {
-          const low = m.key.toLowerCase();
-          return low.includes(name) && low.includes(period);
-        });
-
-        if (!exists) {
-          mapped.push({
-            key: bKey,
-            label: bKey.replace('_', ' '),
-            color: name === 'rsi' ? rsiColor : "#f59e0b",
-            width: 2,
-            values: indicatorData[bKey]
-          });
-        }
-      }
-    });
-
-    return mapped;
-  }, [data, indicatorData, indicatorSeries, rsiColor]);
+    const keys = new Set(seriesKeys.map(studioKey));
+    if (!keys.size) {
+      for (const bar of bars) Object.keys(bar.indicators).forEach(key => keys.add(key));
+    }
+    // Only filter legacy extras if the session contains every expected study.
+    const matches = rules && [...rules.keys].every(key => keys.has(key));
+    return chartSeries([...(matches ? rules.keys : keys)], visibleBars);
+  }, [seriesKeys, bars, visibleBars, rules]);
+  const latestIndicators = bars[bars.length - 1]?.indicators ?? {};
+  const firstVisible = visibleBars[0]?.x;
+  const chartTrades = useMemo(() => trades.filter(t => t.candleTime >= firstVisible)
+    .map(t => ({ ...t, createdAtIST: t.candleTime })), [trades, firstVisible]);
 
   const pendingStopLoss = activeStopLoss != null && position === "LONG"
     ? [{ id: "live-stop-loss", side: "SELL", stop_trigger_price: activeStopLoss }]
     : [];
-
-  const formatDsl = (dslString?: string) => {
-    if (!dslString) return "None";
-    try {
-      const obj = JSON.parse(dslString);
-      if (obj.conditions && obj.conditions.length > 0) {
-        const c = obj.conditions[0];
-        const formatSide = (sideObj: any, fallbackVal: any) => {
-          if (typeof sideObj === 'object' && sideObj !== null) {
-            let n = sideObj.name || sideObj.indicator || '';
-            if (sideObj.period) n += `(${sideObj.period})`;
-            return n || '[Complex]';
-          }
-          if (typeof fallbackVal === 'object' && fallbackVal !== null) {
-            let n = fallbackVal.name || fallbackVal.indicator || '';
-            if (fallbackVal.period) n += `(${fallbackVal.period})`;
-            return n || '[Complex]';
-          }
-          return fallbackVal !== undefined ? String(fallbackVal) : '';
-        };
-
-        let left = formatSide(c.left, c.indicator);
-
-        let op = c.comparison || c.op;
-        if (op === '>') op = '>';
-        else if (op === '<') op = '<';
-        else if (op === '>=') op = '≥';
-        else if (op === '<=') op = '≤';
-
-        let right = formatSide(c.right, c.value ?? c.right_value);
-
-        return `${left} ${op} ${right}`;
-      }
-      return "Custom Logic";
-    } catch (e) {
-      return "Custom Logic";
-    }
-  };
 
   let stockChgVal = companyInfo?.chg || 0;
   let stockChgPct = companyInfo?.chgPct || 0;
@@ -525,9 +495,9 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
                     </span>
                   </div>
                   <div className="timestamp-row">
-                    <span className="timestamp">{new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: 'numeric', hour12: true })} IST</span>
+                    <span className="timestamp">{lastTick ? new Date(lastTick).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', second: '2-digit' }) + ' IST' : 'Waiting for tick'}</span>
                     <span className="dot-separator">•</span>
-                    <span className="market-state">Live Session Active</span>
+                    <span className="market-state">{disconnected ? "Feed disconnected" : marketSpeed ? `Simulated market · ${marketSpeed}×` : lastTick ? "Live Session Active" : "Connecting"}</span>
                   </div>
                 </div>
 
@@ -546,24 +516,14 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
               {(Object.keys(latestIndicators).length > 0) && (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '6px', borderTop: '1px solid var(--stock-border)', marginTop: '2px' }}>
                   <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                    {Object.entries(latestIndicators).filter(([key]) =>
-                      indicatorSeries.some(series => {
-                        const low = series.key.toLowerCase();
-                        const p = (low.match(/\d+/) || ['14'])[0];
-                        return (low.includes('sma') && key === `SMA_${p}`) ||
-                          (low.includes('ema') && key === `EMA_${p}`) ||
-                          (low.includes('rsi') && key === `RSI_${p}`);
-                      })
-                    ).map(([key, val]) => {
-                      const match = liveIndicatorSeries.find(s => {
-                        const low = s.key.toLowerCase();
-                        const p = (low.match(/\d+/) || ['14'])[0];
-                        return s.key === key || (low.includes('sma') && key === `SMA_${p}`) || (low.includes('ema') && key === `EMA_${p}`) || (low.includes('rsi') && key === `RSI_${p}`);
-                      });
-                      const color = match?.color || rsiColor;
+                    {liveIndicatorSeries.map(series => {
+                      const key = series.key;
+                      const val = latestIndicators[key];
+                      if (!Number.isFinite(val)) return null;
+                      const color = series?.color ?? "#3b82f6";
                       return (
                         <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 4, background: `${color}15`, border: `1px solid ${color}35`, borderRadius: 6, padding: '2px 8px' }}>
-                          <span style={{ fontSize: 10, fontWeight: 600, color, textTransform: 'uppercase' }}>{key}</span>
+                          <span style={{ fontSize: 10, fontWeight: 600, color, textTransform: 'uppercase' }}>{series?.label ?? key}</span>
                           <span style={{ fontSize: 11, fontWeight: 700, color, fontVariantNumeric: 'tabular-nums' }}>{(val as number).toFixed(2)}</span>
                         </div>
                       );
@@ -572,11 +532,11 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
                   <div style={{ display: 'flex', gap: 6 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 6, fontSize: 10, fontWeight: 700, background: signals.BUY ? 'rgba(5,150,105,0.08)' : 'var(--pb-hover, #f3f4f6)', color: signals.BUY ? 'var(--stock-green)' : 'var(--pb-muted, #9ca3af)', border: `1px solid ${signals.BUY ? 'rgba(5,150,105,0.25)' : 'var(--pb-edge, #e5e7eb)'}` }}>
                       <span style={{ background: signals.BUY ? 'var(--stock-green)' : 'var(--pb-edge, #d1d5db)', color: '#fff', padding: '1px 5px', borderRadius: 4, fontSize: 8 }}>B</span>
-                      {formatDsl(buyDsl)}
+                      {rules?.buyLabel ?? "Buy rule"}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 6, fontSize: 10, fontWeight: 700, background: signals.SELL ? 'rgba(220,38,38,0.08)' : 'var(--pb-hover, #f3f4f6)', color: signals.SELL ? 'var(--stock-red)' : 'var(--pb-muted, #9ca3af)', border: `1px solid ${signals.SELL ? 'rgba(220,38,38,0.25)' : 'var(--pb-edge, #e5e7eb)'}` }}>
                       <span style={{ background: signals.SELL ? 'var(--stock-red)' : 'var(--pb-edge, #d1d5db)', color: '#fff', padding: '1px 5px', borderRadius: 4, fontSize: 8 }}>S</span>
-                      {formatDsl(sellDsl)}
+                      {rules?.sellLabel ?? "Sell rule"}
                     </div>
                   </div>
                 </div>
@@ -586,28 +546,56 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
         })()}
       </div>{/* Maximized Graph below */}
       <div style={{ flex: 1, position: "relative", overflow: "hidden", padding: "8px" }}>
-        {data.length === 0 ? (
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", color: "var(--s-text-muted)", fontSize: 16 }}>Waiting for first tick from Data Feed...</div>
+        {bars.length === 0 ? (
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", color: "var(--s-text-muted)", fontSize: 16 }}>{disconnected ? "Feed disconnected. Check active sessions before restarting." : "Waiting for the first tick…"}</div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'row', height: '100%', minHeight: 0 }}>
             {/* Chart Area */}
             <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", borderRadius: "12px", border: "1px solid var(--s-border)", background: "var(--s-card)", minWidth: 0 }}>
-              {liveIndicatorSeries.length > 0 && (
-                <div style={{ padding: "12px 16px", borderBottom: "1px solid var(--s-border)", fontSize: 14, fontWeight: "bold", color: "var(--s-text)" }}>
-                  Active Indicators: <span style={{ color: "var(--s-text-muted)", fontWeight: "normal" }}>{liveIndicatorSeries.map(s => s.label).join(', ')}</span>
+              {bars.length > 0 && (
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 16px", padding: "9px 16px", borderBottom: "1px solid var(--s-border)", fontSize: 12, color: "var(--s-text)" }}>
+                  <strong>{interval} · {visibleBars.length} candles{!fullHistory && liveBarsOnly.length >= 5 ? " · Live session" : ""}</strong>
+                  {(fullHistory || bars.length > visibleBars.length) && <button type="button" onClick={() => { setHistoryAnchor(null); setFullHistory(v => !v); }}
+                    style={{ color: "inherit", background: "var(--s-bg)", border: "1px solid var(--s-border)", borderRadius: 6, padding: "4px 9px", cursor: "pointer" }}>
+                    {fullHistory ? "Recent" : "Full history"}
+                  </button>}
+                  {!fullHistory && <div style={{ display: "inline-flex", gap: 4 }}>
+                    <button type="button" disabled={firstVisibleIndex <= 0} style={historyButtonStyle}
+                      onClick={() => {
+                        const end = visibleBars.length < 60 ? firstVisibleIndex - 1 : firstVisibleIndex + 29;
+                        setHistoryAnchor(bars[Math.max(0, end)]?.x ?? null);
+                      }}>← Older</button>
+                    <button type="button" disabled={historyAnchor == null} style={historyButtonStyle}
+                      onClick={() => {
+                        const next = Math.min(bars.length - 1, lastVisibleIndex + 30);
+                        setHistoryAnchor(next >= bars.length - 1 ? null : bars[next].x);
+                      }}>Newer →</button>
+                    <button type="button" disabled={historyAnchor == null} style={historyButtonStyle} onClick={() => setHistoryAnchor(null)}>Live</button>
+                  </div>}
+                  {nextBar && <span>Next candle · {nextBar} IST</span>}
+                  {liveIndicatorSeries.map(s => (
+                    <span key={s.key} style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                      <i style={{ width: 14, borderTop: '2px ' + (s.key.startsWith("Threshold_") ? "dashed " : "solid ") + s.color }} />
+                      {s.label}
+                      {!s.key.startsWith("Threshold_") && <span style={{ color: "var(--s-text-muted)" }}>
+                        {s.values.length > 1 ? s.values.length + " pts" : s.values.length ? "1 point" : "Waiting for data"}
+                      </span>}
+                    </span>
+                  ))}
+                  <span style={{ color: "var(--s-text-muted)" }}>{bars.at(-1)?.preview ? "Live indicator preview · Signals on candle close" : "Indicators from closed candles"}</span>
                 </div>
               )}
               <div style={{ flex: 1, position: "relative" }}>
                 <AlgoBacktestChart
+                  liveBars
                   indicatorSeries={liveIndicatorSeries}
-                  lineData={data}
-                  timeframe="1D"
+                  lineData={visibleBars}
+                  timeframe={interval || "1M"}
                   marketState="REGULAR"
                   percent={stockChgPct.toString()}
-                  trades={trades}
+                  trades={chartTrades}
                   pendingSL={pendingStopLoss}
                   activeTrade={null}
-                  onReplayProgress={() => { }}
                 />
               </div>
             </div>
@@ -642,7 +630,6 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
 };
 
 export default function PaperBullStudio() {
-  const { theme } = useTheme();
   const navigate = useNavigate();
 
   const [tickers, setTickers] = useState<string[]>(['^BSESN', '^NSEI']);
@@ -1897,16 +1884,10 @@ export default function PaperBullStudio() {
 
         {/* === JOINED SESSION LIVE OVERLAY === */}
         {joinedSession && (() => {
-          // Rebuild indicatorSeries from stored visual_indicators strings
-          const joinedIndSeries = (joinedSession.visual_indicators || []).map((vi: string) => {
-            const low = vi.toLowerCase();
-            let name = 'SMA', color = '#f59e0b';
-            if (low.includes('ema')) { name = 'EMA'; color = '#3b82f6'; }
-            else if (low.includes('rsi')) { name = 'RSI'; color = theme === 'dark' ? '#83b2db' : '#8b5cf6'; }
-            const periodMatch = low.match(/\d+/);
-            const period = periodMatch ? periodMatch[0] : '14';
-            return { key: vi, label: `${name} ${period}`, color, width: 2, values: [] };
-          });
+          const candidates = savedStrategies.filter(s => s.name === joinedSession.strategy_name &&
+            (!joinedSession.created_at || !s.updatedAt || Date.parse(s.updatedAt) <= Date.parse(joinedSession.created_at)));
+          const deployed = candidates.length === 1 ? candidates[0] : null;
+          const joinedIndSeries = (joinedSession.visual_indicators || []).map((key: string) => ({ key }));
           return (
             <div style={{ position: 'absolute', inset: 0, zIndex: 9999, background: 'var(--pb-surface, #fff)', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
               <LiveStudioGraph
@@ -1916,8 +1897,8 @@ export default function PaperBullStudio() {
                 onClose={() => setJoinedSession(null)}
                 strategyName={joinedSession.strategy_name}
                 userId={savedStrategies[0]?.userId || ''}
-                buyDsl={buyDsl}
-                sellDsl={sellDsl}
+                buyDsl={deployed?.buyDsl}
+                sellDsl={deployed?.sellDsl}
                 allocatedCapital={Number(joinedSession.allocated_capital)}
                 mode={joinedSession.mode as 'simulate' | 'upstox'}
                 stopLossPct={Number(joinedSession.sl_pct) || 0}
@@ -2244,25 +2225,13 @@ export default function PaperBullStudio() {
                         if (res.ok) {
 
                           setShowDeployModal(false);
-                          const activeReport = results.stock_reports?.find((r: any) => r.ticker === (selectedChartTicker || tickers[0])) || results.stock_reports?.[0];
-                          const indicatorKeySet = new Set<string>();
-                          if (activeReport && activeReport.price_history) {
-                            activeReport.price_history.forEach((d: any) => { Object.keys(d).forEach(k => { if (k !== 'date' && k !== 'price') indicatorKeySet.add(k); }); });
-                          }
-                          const indicatorKeys = Array.from(indicatorKeySet);
-                          const hasRsi = indicatorKeys.some(k => k.toLowerCase().includes('rsi'));
-                          const hasThresholds = indicatorKeys.some(k => k.toLowerCase().startsWith('threshold'));
-                          const extendedKeys = [...indicatorKeys];
-                          if (hasRsi && !hasThresholds) extendedKeys.push('Threshold_70', 'Threshold_30');
-
                           setJoinedSession({
                             symbol: selectedChartTicker || tickers[0],
                             strategy_name: strategyName,
                             allocated_capital: algoCapital,
                             mode: dataMode,
                             sl_pct: stopLossPct,
-                            sl_type: stopLossType,
-                            visual_indicators: extendedKeys
+                            sl_type: stopLossType
                           });
                           // Refresh sessions list after a short delay so the new session shows in sidebar
                           setTimeout(() => fetchActiveSessions(), 3000);

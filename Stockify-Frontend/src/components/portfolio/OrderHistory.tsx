@@ -65,7 +65,7 @@ const SkeletonRow = ({ cols }: { cols: number }) => (
 /* ═══════════════════════════════════════════
    ORDER HISTORY TAB
 ═══════════════════════════════════════════ */
-function OrdersTab() {
+function OrdersTab({ algoOnly = false }: { algoOnly?: boolean }) {
   const { user } = useContext(AuthContext);
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
@@ -88,7 +88,7 @@ function OrdersTab() {
     let mounted = true;
     setLoading(true);
 
-    fetch(`${HOST}/api/holdings/orders?page=${page}&limit=20&is_algo=false`, { credentials: "include" })
+    fetch(`${HOST}/api/holdings/orders?page=${page}&limit=20&is_algo=${algoOnly ? "trades" : "false"}`, { credentials: "include" })
       .then(r => r.json())
       .then((data: Order[]) => {
         if (!mounted) return;
@@ -100,7 +100,7 @@ function OrdersTab() {
       .catch(() => { if (mounted) { setError("Failed to load orders"); setLoading(false); } });
 
     return () => { mounted = false; };
-  }, [user, page]);
+  }, [user, page, algoOnly]);
 
   // Auto-refresh when any order is in PENDING status until it transitions to EXECUTED
   useEffect(() => {
@@ -108,7 +108,7 @@ function OrdersTab() {
     if (!hasPending || !user) return;
 
     const interval = setInterval(() => {
-      fetch(`${HOST}/api/holdings/orders?page=1&limit=20&is_algo=false`, { credentials: "include" })
+      fetch(`${HOST}/api/holdings/orders?page=1&limit=20&is_algo=${algoOnly ? "trades" : "false"}`, { credentials: "include" })
         .then(r => r.json())
         .then((data: Order[]) => {
           if (Array.isArray(data)) {
@@ -127,14 +127,38 @@ function OrdersTab() {
     }, 2500);
 
     return () => clearInterval(interval);
-  }, [orders, user]);
+  }, [orders, user, algoOnly]);
+
+  useEffect(() => {
+    if (!user) return;
+    const refresh = () => {
+      fetch(`${HOST}/api/holdings/orders?page=1&limit=20&is_algo=${algoOnly ? "trades" : "false"}`, { credentials: "include" })
+        .then(r => r.json())
+        .then((data: Order[]) => {
+          if (!Array.isArray(data)) return;
+          setOrders(prev => {
+            const latest = new Map(data.map(order => [order.id, order]));
+            return [...data, ...prev.filter(order => !latest.has(order.id))];
+          });
+        })
+        .catch(() => {});
+    };
+    window.addEventListener("wallet-refetch", refresh);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") refresh();
+    }, 8000);
+    return () => {
+      window.removeEventListener("wallet-refetch", refresh);
+      window.clearInterval(timer);
+    };
+  }, [user, algoOnly]);
 
   if (error) return <p className="oh-empty">{error}</p>;
   if (!loading && orders.length === 0) return (
     <div className="oh-empty-state">
       <div className="oh-empty-icon">📋</div>
-      <p className="oh-empty-title">No orders yet</p>
-      <p className="oh-empty-sub">Your executed orders will appear here.</p>
+      <p className="oh-empty-title">{algoOnly ? "No algo trades yet" : "No orders yet"}</p>
+      <p className="oh-empty-sub">{algoOnly ? "Executed strategy trades will appear here." : "Your executed orders will appear here."}</p>
     </div>
   );
 
@@ -303,13 +327,7 @@ function AlgoOrdersTab() {
   }, [orders, user]);
 
   if (error) return <p className="oh-empty">{error}</p>;
-  if (!loading && orders.length === 0) return (
-    <div className="oh-empty-state">
-      <div className="oh-empty-icon">🤖</div>
-      <p className="oh-empty-title">No algo orders yet</p>
-      <p className="oh-empty-sub">Your automated trading sessions will appear here.</p>
-    </div>
-  );
+  if (!loading && orders.length === 0) return null;
 
   return (
     <div className="oh-table-wrap">
@@ -652,7 +670,7 @@ export default function OrderHistory({ isAlgoOnly }: { isAlgoOnly?: boolean }) {
       {/* Content */}
       <div className="oh-card">
         {tab === "orders" && <OrdersTab />}
-        {tab === "algo_orders" && <AlgoOrdersTab />}
+        {tab === "algo_orders" && <><AlgoOrdersTab /><h3 className="oh-title" style={{ fontSize: 15, padding: "16px 12px 8px" }}>Algo trade executions</h3><OrdersTab algoOnly /></>}
         {tab === "stoploss" && <StoplossTab />}
       </div>
     </div>

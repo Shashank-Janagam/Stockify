@@ -81,6 +81,16 @@
 
   <!-- CONTROLS TOOLBAR -->
   <section class="max-w-7xl mx-auto w-full px-6 pt-6">
+    <div class="flex flex-wrap gap-3 items-center mb-4 rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm">
+      <strong>Virtual market</strong>
+      <output id="market-clock" class="mono text-emerald-400">Connecting…</output>
+      <label for="market-speed" class="lg:ml-auto text-slate-300">Clock speed</label>
+      <select id="market-speed" class="rounded-lg bg-slate-950 text-white p-2" disabled>
+        <option value="1">1×</option><option value="5">5×</option>
+        <option value="15">15×</option><option value="60">60×</option>
+      </select>
+      <span id="market-duration" class="text-slate-400"></span>
+    </div>
     <div class="bg-slate-900/70 border border-slate-800/80 rounded-2xl p-4 shadow-xl backdrop-blur-sm grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
       
       <!-- 1. Add / Subscribe Stock Form with Live Search Dropdown -->
@@ -107,7 +117,7 @@
 
       <!-- 2. Speed Preset Switcher -->
       <div class="lg:col-span-4 flex items-center gap-1.5 bg-slate-950/80 p-1.5 rounded-xl border border-slate-800 justify-between">
-        <span class="text-[11px] text-slate-500 font-bold uppercase tracking-wider px-2">Speed</span>
+        <span class="text-[11px] text-slate-500 font-bold uppercase tracking-wider px-2">Ticks</span>
         <button onclick="setSpeed(0.05)" class="px-2.5 py-1 text-xs rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 font-medium transition" id="spd-0.05">20/s</button>
         <button onclick="setSpeed(0.1)"  class="px-2.5 py-1 text-xs rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 font-medium transition" id="spd-0.1">10/s</button>
         <button onclick="setSpeed(0.2)"  class="px-2.5 py-1 text-xs rounded-lg bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/30 transition" id="spd-0.2">5/s</button>
@@ -169,6 +179,32 @@
   <!-- SCRIPT -->
   <script>
     const API_BASE = window.location.origin;
+    const clockSpeed = document.getElementById('market-speed');
+    const clockText = document.getElementById('market-clock');
+    const clockFormat = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', second: '2-digit'
+    });
+    async function syncClock(speed) {
+      try {
+        const res = await fetch('/api/clock' + (speed ? '?speed=' + speed : ''),
+          {method: speed ? 'POST' : 'GET', cache: 'no-store'});
+        if (!res.ok) throw Error();
+        const data = await res.json();
+        clockText.textContent = clockFormat.format(new Date(data.market_timestamp)) + ' IST';
+        clockSpeed.value = String(data.market_speed);
+        clockSpeed.disabled = false;
+        const duration = 22500 / data.market_speed;
+        document.getElementById('market-duration').textContent =
+          Math.floor(duration / 60) + 'm ' + duration % 60 + 's per trading day';
+      } catch {
+        clockText.textContent = 'Clock unavailable';
+        clockSpeed.disabled = true;
+      }
+    }
+    clockSpeed.onchange = () => syncClock(clockSpeed.value);
+    syncClock();
+    setInterval(() => syncClock(), 1000);
     let ws = null;
     const stocksState = {}; // symbol -> tick object
     let searchTimer = null;

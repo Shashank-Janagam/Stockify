@@ -539,7 +539,8 @@ router.get("/orders", requireAuth, async (req, res) => {
     const isAlgo = req.query.is_algo;
     let algoCondition = '';
     if (isAlgo === 'true') algoCondition = " AND o.category = 'ALGO_SESSION'";
-    else if (isAlgo === 'false') algoCondition = " AND (o.category != 'ALGO' AND o.category != 'ALGO_SESSION' OR o.category IS NULL)";
+    else if (isAlgo === 'trades') algoCondition = " AND o.category = 'ALGO'";
+    else if (isAlgo === 'false') algoCondition = " AND (o.category != 'ALGO_SESSION' OR o.category IS NULL)";
 
     const { rows } = await db.query(
       `SELECT

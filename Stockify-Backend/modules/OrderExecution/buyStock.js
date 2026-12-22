@@ -75,7 +75,7 @@ router.post("/buy", requireAuth, async (req, res) => {
 
     // ── Resolve / create stock ──
     const { symbol: finalSymbol, pricePerShare, name, exchange, tickSize, quoteTime } =
-      await getCurrentPrice(symbol);
+      await getCurrentPrice(symbol, { simulatorOnly: category === "ALGO" && req.body.simulated === true });
     if (!pricePerShare && !(sl_enabled && sl_price))
       return res.status(400).json({ error: "Price unavailable" });
 
@@ -155,7 +155,7 @@ router.post("/buy", requireAuth, async (req, res) => {
     const totalPrice = pricePerShare * quantity;
     if (req.body.maxCost != null && !(totalPrice <= Number(req.body.maxCost))) {
       await client.query("ROLLBACK");
-      return res.status(409).json({ error: "Price exceeds the remaining budget" });
+      return res.status(409).json({ error: "Price exceeds the remaining budget", pricePerShare });
     }
 
     const walletRes = await client.query(

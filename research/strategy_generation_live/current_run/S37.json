@@ -1,0 +1,86 @@
+{
+  "case": {
+    "id": "S37",
+    "category": "ambiguity",
+    "prompt": "TCS: buy RSI with period minus two.",
+    "expected": {
+      "name": "Fixture",
+      "tickers": [
+        "TCS.NS"
+      ],
+      "capital": 100000,
+      "timeframe": "1D",
+      "startDate": "2026-01-01",
+      "endDate": "2026-10-07",
+      "buyDsl": {
+        "operator": "AND",
+        "conditions": [
+          {
+            "indicator": "RSI",
+            "params": {
+              "period": -2
+            },
+            "comparison": "<",
+            "value": 30
+          }
+        ]
+      },
+      "sellDsl": {
+        "operator": "AND",
+        "conditions": [
+          {
+            "indicator": "Close",
+            "params": {},
+            "comparison": ">",
+            "value": 108
+          }
+        ]
+      },
+      "stopLossType": "none",
+      "stopLossPct": 0
+    },
+    "expect_rejection": true
+  },
+  "expectation": {
+    "reject": true
+  },
+  "llm_calls": 0,
+  "provider_tokens": null,
+  "validation_error": {
+    "type": "ValueError",
+    "message": "Indicator period must be a positive integer"
+  },
+  "normalization_error": {
+    "type": "ValidationError",
+    "message": "1 validation error for ComparisonCondition\n  Value error, Indicator periods must be positive integers [type=value_error, input_value={'indicator': 'RSI', 'par...ison': '<', 'value': 30}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.12/v/value_error"
+  },
+  "normalized": {},
+  "signal_error": {
+    "type": "KeyError",
+    "message": "'buy'"
+  },
+  "backtest": {
+    "success": false,
+    "error": "1 validation error for ComparisonCondition\n  Value error, Indicator periods must be positive integers [type=value_error, input_value={'indicator': 'RSI', 'par...ison': '<', 'value': 30}, input_type=dict]\n    For further information visit https://errors.pydantic.dev/2.12/v/value_error",
+    "status": "invalid_or_insufficient_data"
+  },
+  "backtest_stdout": "",
+  "metrics": {
+    "id": "S37",
+    "category": "ambiguity",
+    "expect_rejection": true,
+    "generation_correctness": "not_measured",
+    "parameter_accuracy": "not_measured",
+    "provider_tokens": null,
+    "validator_accepts": false,
+    "validator_contract_pass": true,
+    "normalization_preserves_rules": true,
+    "signal_error": true,
+    "backtest_ms": 1.8727999995462596,
+    "backtest_success": false,
+    "backtest_contract_pass": true,
+    "offline_ms": 2.603699998871889,
+    "prompt_content_tokens": 11,
+    "expected_spec_tokens": 114
+  }
+}

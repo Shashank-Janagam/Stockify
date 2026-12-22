@@ -11,6 +11,9 @@ import { useNavigate, Link } from "react-router-dom";
 import { AuthContext } from "../../auth/AuthProvider";
 // import { EmailAuthProvider, linkWithCredential } from "firebase/auth";
 
+let gisInitialized = false;
+let latestGisCallback: ((res: { credential?: string }) => void) | null = null;
+
 interface LoginModalProps {
   onClose: () => void;
 }
@@ -205,6 +208,8 @@ function LoginModal({ onClose }: LoginModalProps) {
     try {
       setIsloading(true);
       setError(null);
+      // Ensure no Google FedCM prompt is competing for navigator.credentials.get()
+      (window as any).google?.accounts?.id?.cancel?.();
 
       const optionsRes = await fetch(`${HOST}/api/passkeys/login/options`, {
         method: "POST",
@@ -251,30 +256,36 @@ function LoginModal({ onClose }: LoginModalProps) {
   useEffect(() => {
     if (withEmail || !GOOGLE_CLIENT_ID) return;
 
+    latestGisCallback = async (res: { credential?: string }) => {
+      if (!res?.credential) return;
+      try {
+        setIsloading(true);
+        setError(null);
+        const userCredentials = await loginWithGoogleCredential(res.credential);
+        const idToken = await userCredentials.user.getIdToken();
+        await completeGoogleLogin(idToken);
+      } catch (err) {
+        console.error("GIS Google login failed:", err);
+        setError("Google Login Failed. Please Try Again");
+      } finally {
+        setIsloading(false);
+      }
+    };
+
     let cancelled = false;
     const initGis = () => {
       const gsi = (window as any).google?.accounts?.id;
       if (!gsi || !googleBtnRef.current || cancelled) return false;
 
-      gsi.initialize({
-        client_id: GOOGLE_CLIENT_ID,
-        callback: async (res: { credential?: string }) => {
-          if (!res?.credential) return;
-          try {
-            setIsloading(true);
-            setError(null);
-            const userCredentials = await loginWithGoogleCredential(res.credential);
-            const idToken = await userCredentials.user.getIdToken();
-            await completeGoogleLogin(idToken);
-          } catch (err) {
-            console.error("GIS Google login failed:", err);
-            setError("Google Login Failed. Please Try Again");
-          } finally {
-            setIsloading(false);
-          }
-        },
-        auto_select: false,
-      });
+      if (!gisInitialized) {
+        gsi.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: (res: { credential?: string }) => latestGisCallback?.(res),
+          auto_select: false,
+          cancel_on_tap_outside: true,
+        });
+        gisInitialized = true;
+      }
 
       googleBtnRef.current.innerHTML = "";
       gsi.renderButton(googleBtnRef.current, {
@@ -285,7 +296,6 @@ function LoginModal({ onClose }: LoginModalProps) {
         width: 320,
       });
 
-      gsi.prompt();
       setGisReady(true);
       return true;
     };

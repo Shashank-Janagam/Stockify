@@ -71,6 +71,15 @@ def validated_rules(raw):
         allowed = {"EMA":{"period"}, "SMA":{"period"}, "RSI":{"period"},
                    "MACD":{"fast","slow","signal","column"},
                    "BOLLINGER":{"period","std_dev","column"}, "CLOSE":set(), "OBI":set()}[key]
+        if key == "MACD":
+            for name in ("fast", "slow", "signal"):
+                alias = name + "_period"
+                if alias in params:
+                    if name in params and params[name] != params[alias]:
+                        raise ValueError("Conflicting MACD periods")
+                    params[name] = params.pop(alias)
+            if params.get("column") == "signal":
+                params["column"] = "macd_signal"
         if set(params) - allowed:
             raise ValueError("Unknown indicator parameters")
         if key in ("MACD","BOLLINGER"):
