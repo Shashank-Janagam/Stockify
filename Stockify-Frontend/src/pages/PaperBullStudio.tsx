@@ -89,6 +89,20 @@ function liveRules(buy, sell) {
   }
 }
 
+function formatAlertError(value: any, fallback = "Something went wrong"): string {
+  if (!value) return fallback;
+  if (typeof value === "string") return value;
+  if (value instanceof Error) return value.message || fallback;
+  if (Array.isArray(value)) {
+    const msgs = value.map(item => (typeof item === "string" ? item : item?.msg || item?.message || JSON.stringify(item))).filter(Boolean);
+    return msgs.length ? msgs.join("; ") : fallback;
+  }
+  if (typeof value === "object") {
+    return value.error || value.detail || value.message || value.msg || JSON.stringify(value);
+  }
+  return String(value);
+}
+
 function chartSeries(keys: string[], bars: StudioBar[]) {
   let priceIndex = 0;
   let oscillatorIndex = 0;
@@ -195,7 +209,7 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
           const d = JSON.parse(e.data);
 
           if (d.error && isActive) {
-            window.alert(String(d.error));
+            window.alert(formatAlertError(d.error, "Session error"));
             onClose();
             return;
           }
@@ -205,7 +219,7 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
             return;
           }
 
-          if (d.order_error) { window.alert(d.order_error); return; }
+          if (d.order_error) { window.alert(formatAlertError(d.order_error, "Order error")); return; }
           if (d.type === 'session_ended') {
             console.log("Session ended by backend. Closing UI.");
             onClose();
@@ -494,8 +508,10 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
                           headers: { 'Content-Type': 'application/json' },
                           body: JSON.stringify({sessionId: activeSessionId})
                         });
-                        const result = await response.json();
-                        if (!response.ok || !result.success) throw new Error(result.error || result.detail || 'Stop failed');
+                        const result = await response.json().catch(() => ({}));
+                        if (!response.ok || !result.success) {
+                          throw new Error(formatAlertError(result.error || result.detail || result, 'Stop failed'));
+                        }
                         window.dispatchEvent(new CustomEvent('wallet-refetch'));
                         onClose();
                         // 3. Refresh sidebar to remove stopped session
@@ -505,7 +521,7 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
                             .then(d => { if (d?.sessions) window.dispatchEvent(new CustomEvent('sessions-updated', { detail: d.sessions })); })
                             .catch(() => { });
                         }, 500);
-                      } catch (e) { window.alert(String(e)); }
+                      } catch (e) { window.alert(formatAlertError(e, 'Stop failed')); }
                       finally { setIsStopping(false); }
                     }}
                     disabled={isStopping}
@@ -2253,7 +2269,7 @@ export default function PaperBullStudio() {
                           setTimeout(() => fetchActiveSessions(), 3000);
                         } else {
                           const data = await res.json();
-                          alert(data.error || "Failed to allocate capital.");
+                          alert(formatAlertError(data.error || data.detail, "Failed to allocate capital."));
                         }
                       } catch (e) { console.error("Error starting session", e); }
                       finally { setIsDeploying(false); }
