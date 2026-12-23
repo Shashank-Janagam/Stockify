@@ -2328,7 +2328,21 @@ export default function AegisPage() {
       setPreferences(DEFAULT_PREFERENCES);
       setDraftPreferences(DEFAULT_PREFERENCES);
     }
-  }, [prefStorageKey]);
+
+    if (!user?.uid) return;
+    let cancelled = false;
+    fetch(`${HOST}/api/ai/aegis/preferences`, { credentials: "include" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.aegis) return;
+        const merged = { ...DEFAULT_PREFERENCES, ...data.aegis };
+        setPreferences(merged);
+        setDraftPreferences(merged);
+        try { localStorage.setItem(prefStorageKey, JSON.stringify(merged)); } catch { /* ignore */ }
+      })
+      .catch(() => { /* keep localStorage cache */ });
+    return () => { cancelled = true; };
+  }, [prefStorageKey, user?.uid]);
 
   const savePreferences = (next: AegisPreferences) => {
     taara.setVoice(draftVoice);
@@ -2339,6 +2353,21 @@ export default function AegisPage() {
     try {
       localStorage.setItem(prefStorageKey, JSON.stringify(next));
     } catch { /* ignore */ }
+    if (user?.uid) {
+      fetch(`${HOST}/api/ai/aegis/preferences`, {
+        method: "PUT",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          aegis: next,
+          taara: {
+            voice: draftVoice,
+            persona: draftPersona,
+            voiceInstructions: draftVoiceInstructions.slice(0, 600),
+          },
+        }),
+      }).catch(() => { /* ignore */ });
+    }
     setShowPreferencesModal(false);
   };
 
