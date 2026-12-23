@@ -108,7 +108,7 @@ const Layer7_WalletGuard: React.FC<Props> = ({ dynamicCap, winRate, loading }) =
       {/* ── Groq Verdict Card ── */}
       <div>
         <div style={{ fontSize: 11, fontWeight: 700, color: "var(--pc-text-2)", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 12 }}>
-          Groq Co-Decision (LLM Verdict)
+          Current Wallet Status
         </div>
         <div className={`pc-verdict-card ${verdictClass}`}>
           <div className="pc-verdict-badge" style={{ background: verdictBg, color: verdictColor }}>
@@ -143,7 +143,7 @@ const Layer7_WalletGuard: React.FC<Props> = ({ dynamicCap, winRate, loading }) =
             ))}
           </div>
 
-          <div className="pc-verdict-powered">Groq Llama-3.3-70b · Structured verdict · Not auto-executed</div>
+          <div className="pc-verdict-powered">Full AI assessment runs when you request a top-up.</div>
         </div>
       </div>
     </div>
