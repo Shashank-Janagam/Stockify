@@ -12,20 +12,39 @@ import { getYahooIndiaQuote } from "../stocks/yahooIndiaQuote.service.js";
 import { upstoxFeedService } from "../websocket/upstoxFeed.service.js";
 
 import { resolveQuotes } from "./quotes.js";
+import { mapToYahooSymbol } from "../stocks/instrumentResolver.js";
+
+import { walletGuardStatus } from "../payments/walletTopup.js";
 
 const router = express.Router();
+router.get("/wallet-guard", requireAuth, walletGuardStatus);
 
 async function portfolioQuotes(symbols) {
   const tick = symbol => upstoxFeedService.getTick(symbol);
   const snapshot = resolveQuotes(symbols, [], tick);
-  if (snapshot.quotes) return snapshot;
+  if (!snapshot.missingSymbols.length && (!snapshot.asOf || Date.now() - Date.parse(snapshot.asOf) < 60000)) return snapshot;
+  const redisTicks = new Map();
   try {
-    const results = await yahooFinance.quote(symbols.map(s => /\.(NS|BO)$/i.test(s) ? s : s + ".NS"));
-    return resolveQuotes(symbols, [results].flat(), tick);
-  } catch (error) {
-    console.warn("Portfolio quotes unavailable:", error.message);
-    return {};
+    const keys = snapshot.missingSymbols.map(symbol => symbol.replace(/\.NS$/i, "").toUpperCase());
+    const values = keys.length ? await redis.hmget("ticks:latest", ...keys) : [];
+    keys.forEach((key, i) => {
+      try { redisTicks.set(key, JSON.parse(values[i])); } catch {}
+    });
+  } catch {}
+  const getTick = symbol => tick(symbol) ?? redisTicks.get(symbol.replace(/\.NS$/i, "").toUpperCase());
+  const cached = resolveQuotes(symbols, [], getTick);
+  const names = [...new Set(symbols.filter(symbol => cached.missingSymbols.includes(symbol) || !cached.asOf || Date.now() - Date.parse(cached.asOf) >= 60000).map(mapToYahooSymbol))];
+  let results = [];
+  if (names.length) {
+    try {
+      const batch = await yahooFinance.quote(names);
+      results = Array.isArray(batch) ? batch : [batch];
+    } catch {
+      const settled = await Promise.allSettled(names.map(name => yahooFinance.quote(name)));
+      results = settled.filter(result => result.status === "fulfilled").map(result => result.value);
+    }
   }
+  return resolveQuotes(symbols, results, getTick);
 }
 
 /* ─── Redis helpers ─── */
@@ -85,17 +104,18 @@ router.get("/live-stats", requireAuth, async (req, res) => {
       posMap[p.symbol].entryValue += Number(p.remaining_quantity) * Number(p.entry_price);
     });
 
-    const { quotes, asOf } = await portfolioQuotes(symbols);
-    if (!quotes) return res.status(503).json({ error: "Portfolio quotes unavailable" });
+    const { quotes, asOf, missingSymbols } = await portfolioQuotes(symbols);
+    const complete = missingSymbols.length === 0;
 
     let currentValue = 0, currentInvested = 0, dayChange = 0;
     symbols.forEach(sym => {
       const pos = posMap[sym];
       if (!pos || pos.qty <= 0) return;
       const avg  = pos.entryValue / pos.qty;
+      currentInvested += pos.qty * avg;
+      if (!quotes.has(sym)) return;
       const { price: ltp, change: chg } = quotes.get(sym);
       currentValue    += pos.qty * ltp;
-      currentInvested += pos.qty * avg;
       dayChange       += pos.qty * chg;
     });
 
@@ -108,12 +128,13 @@ router.get("/live-stats", requireAuth, async (req, res) => {
     const dayChgPc       = (currentValue - dayChange) > 0 ? (dayChange / (currentValue - dayChange)) * 100 : 0;
 
     res.json({
-      currentValue:    Number(currentValue.toFixed(2)),
+      currentValue:    complete ? Number(currentValue.toFixed(2)) : null,
       currentInvested: Number(currentInvested.toFixed(2)),
-      unrealisedPnL:   Number(unrealisedPnL.toFixed(2)),
-      unrealisedPc:    Number(unrealisedPc.toFixed(2)),
-      dayChange:       Number(dayChange.toFixed(2)),
-      dayChangePercent:Number(dayChgPc.toFixed(2)),
+      unrealisedPnL:   complete ? Number(unrealisedPnL.toFixed(2)) : null,
+      unrealisedPc:    complete ? Number(unrealisedPc.toFixed(2)) : null,
+      dayChange:       complete ? Number(dayChange.toFixed(2)) : null,
+      dayChangePercent:complete ? Number(dayChgPc.toFixed(2)) : null,
+      missingSymbols,
       realizedPnL:     Number(realizedPnL.toFixed(2)),
       updatedAt:       asOf,
     });
@@ -517,8 +538,8 @@ router.get("/summary", requireAuth, async (req, res) => {
 
     const allSymbols = [...new Set([...posRes.rows.map(r => r.symbol), ...Object.keys(tradesMap)])];
 
-    const { quotes, asOf } = await portfolioQuotes(allSymbols);
-    if (!quotes) return res.status(503).json({ error: "Portfolio quotes unavailable" });
+    const { quotes, asOf, missingSymbols } = await portfolioQuotes(allSymbols);
+    const complete = missingSymbols.length === 0;
 
     // Fetch sectors for all symbols in parallel
     let sectorMap = {};
@@ -540,7 +561,13 @@ router.get("/summary", requireAuth, async (req, res) => {
       const pos = symbolPositions[symbol];
       const qty = pos ? pos.quantity : 0;
       const avg = pos && qty > 0 ? pos.entryValue / qty : 0;
-      const { price: ltp, previous: prevClose, change } = quotes.get(symbol);
+      const quote = quotes.get(symbol);
+      if (!quote) {
+        investedOpen += qty * avg;
+        if (qty > 0) holdings.push({ symbol, name: pos.name || symbol, quantity: qty, invested: Number((qty * avg).toFixed(2)), currentPrice: null, dayChangePercent: null, current: null, pnl: null, pnlPercent: null, sector: sectorMap[symbol] || "Others" });
+        return;
+      }
+      const { price: ltp, previous: prevClose, change } = quote;
       const dayChangePercent = change / prevClose * 100;
       const tr = tradesMap[symbol] || { boughtQty: 0, boughtValue: 0, soldQty: 0, soldValue: 0 };
       const qtyYesterday = Math.max(0, qty - tr.boughtQty + tr.soldQty);
@@ -592,20 +619,20 @@ router.get("/summary", requireAuth, async (req, res) => {
     const totalReturnsPercent = lifetimeInvested > 0 ? ((totalValue - lifetimeInvested) / lifetimeInvested) * 100 : 0;
 
     const payload = {
-      quoteAsOf: asOf,
+      quoteAsOf: asOf, missingSymbols,
       summary: {
-        currentInvested: Number(investedOpen.toFixed(2)), currentValue: Number(currentOpen.toFixed(2)),
-        currentReturnsPercent: Number(currentReturnsPercent.toFixed(2)),
-        totalInvested: Number(lifetimeInvested.toFixed(2)), totalValue: Number(totalValue.toFixed(2)),
-        totalReturnsPercent: Number(totalReturnsPercent.toFixed(2)),
+        currentInvested: Number(investedOpen.toFixed(2)), currentValue: complete ? Number(currentOpen.toFixed(2)) : null,
+        currentReturnsPercent: complete ? Number(currentReturnsPercent.toFixed(2)) : null,
+        totalInvested: Number(lifetimeInvested.toFixed(2)), totalValue: complete ? Number(totalValue.toFixed(2)) : null,
+        totalReturnsPercent: complete ? Number(totalReturnsPercent.toFixed(2)) : null,
         realizedPnL: Number(realizedPnL.toFixed(2)), monthlyRealizedPnL: Number(monthlyRealizedPnL.toFixed(2)),
-        dayReturns: Number(dayReturns.toFixed(2)), dayReturnsPercent: Number(dayReturnsPercent.toFixed(2))
+        dayReturns: complete ? Number(dayReturns.toFixed(2)) : null, dayReturnsPercent: complete ? Number(dayReturnsPercent.toFixed(2)) : null
       },
       holdings,
       chartData
     };
 
-    await setCache(cacheKey, payload, CACHE_TTL);
+    if (complete) await setCache(cacheKey, payload, CACHE_TTL);
     res.json(payload);
 
   } catch (err) {
@@ -761,7 +788,7 @@ router.get("/forecasts", requireAuth, async (req, res) => {
     const uniqueSymbols = [...new Set(positions.map(p => p.symbol))];
 
     const base = process.env.PORTFOLIO_FORECAST_URL;
-    if (!base) return res.status(503).json({ error: "Forecast service not configured" });
+    if (!base) return res.json([]);
     const forecasts = await Promise.all(uniqueSymbols.map(async symbol => {
       const clean = symbol.replace(/\.(NS|BO)$/i, "");
       const response = await fetch(base.replace(/\/$/, "") + "/portfolio-forecast/" + encodeURIComponent(clean), {

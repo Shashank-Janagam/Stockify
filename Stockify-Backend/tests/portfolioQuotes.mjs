@@ -10,6 +10,8 @@ const result = resolveQuotes(symbols, [close], tick, now);
 assert.equal(result.asOf, close.regularMarketTime.toISOString());
 assert.equal(result.quotes.get("TCS").change, -10);
 assert.equal(result.quotes.get("INFY.NS").change, 5);
-assert.equal(resolveQuotes(symbols, [], tick, now).quotes, undefined);
-assert.equal(resolveQuotes(symbols, [close], tick, now + 60000).quotes, undefined);
+assert.deepEqual(resolveQuotes(symbols, [], tick, now).missingSymbols, ["INFY.NS"]);
+assert.equal(resolveQuotes(symbols, [close], tick, now + 60000).quotes.size, 2);
 assert.equal(resolveQuotes([], [], tick, now).quotes.size, 0);
+
+assert.equal(resolveQuotes(["TATAMOTORS.NS"], [{...close, symbol:"TMPV.NS"}], () => null, now).quotes.get("TATAMOTORS.NS").price, 100);

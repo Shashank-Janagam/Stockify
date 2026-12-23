@@ -424,6 +424,30 @@ function combineVerdicts(ruleVerdict, llmVerdict) {
    ROUTE: POST /api/payments/topup
    Phase 1: analyze & return decision
 ═══════════════════════════════════════════════ */
+// Read-only wallet status for the portfolio. Actual top-ups run both decision engines.
+export async function walletGuardStatus(req, res) {
+  try {
+    const { rows } = await db.query("SELECT id FROM users WHERE uid = $1", [req.user.uid]);
+    if (!rows.length) return res.status(404).json({ error: "Account not found" });
+    const context = await buildContext(rows[0].id);
+    const cap = context.dailyCap;
+    const cooldown = !context.lastTopupAt || Date.now() - new Date(context.lastTopupAt).getTime() >= 300000;
+    const rules = [
+      { name: "Deposit limit", description: "Remaining rolling 24-hour deposit allowance", status: context.totalDepositedToday < cap ? "PASS" : "BLOCK", icon: "₹" },
+      { name: "Deposit frequency", description: "Fewer than five deposits in the last hour", status: context.topupsLastHour < 5 ? "PASS" : "BLOCK", icon: "◷" },
+      { name: "Cooldown", description: "Five minutes between deposits", status: cooldown ? "PASS" : "BLOCK", icon: "◷" }
+    ];
+    const blocked = rules.some(rule => rule.status === "BLOCK");
+    res.json({ verdict: blocked ? "SOFT_BLOCK" : "WARN", reason: blocked
+      ? "One or more deposit rules currently block a top-up."
+      : "Current rules pass. The requested amount and AI assessment are checked when you request a top-up.",
+      rules, dynamicCap: cap, usedToday: context.totalDepositedToday });
+  } catch (error) {
+    console.error("Wallet guard status unavailable:", error.message);
+    res.status(500).json({ error: "Wallet checks unavailable" });
+  }
+}
+
 router.post("/topup", requireAuth, async (req, res) => {
   try {
     const { amount } = req.body;

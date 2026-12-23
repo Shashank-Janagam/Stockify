@@ -124,7 +124,7 @@ const Portfolio = () => {
     if (!user) return;
     try {
       const data = await portfolioJson("portfolio/live-stats");
-      if (![data.currentValue, data.unrealisedPnL, data.unrealisedPc, data.realizedPnL, data.dayChange].every(Number.isFinite)) {
+      if (!Number.isFinite(data.realizedPnL) || ![data.currentValue, data.unrealisedPnL, data.unrealisedPc, data.dayChange].every(value => value === null || Number.isFinite(value))) {
         throw new Error("Invalid portfolio values");
       }
       setLiveStats(data);
@@ -379,6 +379,7 @@ const Portfolio = () => {
 
         <div role="status" style={{ color: "var(--pc-text-2)", fontSize: 13, marginBottom: 16 }}>
           {!liveStats ? "Portfolio prices unavailable. Retrying every minute."
+            : liveStats.missingSymbols?.length ? "Prices unavailable for " + liveStats.missingSymbols.join(", ") + " · Retrying every minute"
             : liveUpdatedAt ? "Oldest quote · " + new Date(liveUpdatedAt).toLocaleString("en-IN") + " · Checked every minute"
             : "No open positions"}
           <div>Analytics may be cached for up to one hour.</div>
@@ -504,7 +505,7 @@ const Portfolio = () => {
 
             {/* LAYER 7 — AI Wallet Guard */}
             <LayerCard num="7" title="AI Wallet Guard"
-              sub="Hard-rule checks (sync) · Groq ALLOW / WARN / SOFT_BLOCK verdict · Dynamic cap">
+              sub="Deposit rules · Current status · Dynamic cap">
               <Layer7_WalletGuard
                 dynamicCap={aiEval?.dynamicCap ?? 0} winRate={aiEval?.winRate ?? 0} loading={loading} />
             </LayerCard>
