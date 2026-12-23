@@ -88,13 +88,16 @@ def make_specialist_node(agent_name, tools, system_prompt, llm, use_history=Fals
                      + json.dumps(dep, default=str)[:DEP_CHAR_LIMIT])
         system = SystemMessage(text)
 
+        voice = prefs.get("interactionMode") == "voice"
         available_tools = tools
+        if agent_name == "trading" and voice:
+            available_tools = [t for t in tools if t.name not in ("buy_stock", "sell_stock", "prepare_order_panel")]
         if agent_name == "trading":
             latest = next((str(m.content) for m in reversed(state.get("messages", []))
                            if isinstance(m, HumanMessage)), "")
             # Only the confirmed proposal path may submit a trailing order.
             if "trail" in latest.lower() or "trail" in goal.lower():
-                available_tools = [t for t in tools if t.name not in ("buy_stock", "sell_stock", "prepare_order_panel")]
+                available_tools = [t for t in available_tools if t.name not in ("buy_stock", "sell_stock", "prepare_order_panel")]
         if agent_name == "strategy":
             from graphs.strategy_read import draft_request, backtest_requested
             latest = next((m.content for m in reversed(state.get("messages") or [])
@@ -168,7 +171,7 @@ def make_specialist_node(agent_name, tools, system_prompt, llm, use_history=Fals
                 print(f"[Strategy Fast-Path Note] {fast_e}")
 
         # ── Fast-path deterministic direct trade execution for buy/sell requests ──
-        if agent_name == "trading":
+        if agent_name == "trading" and not voice:
             try:
                 import re as _re
                 last_user_msg = ""

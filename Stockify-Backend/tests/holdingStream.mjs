@@ -99,8 +99,9 @@ test("browser and backend agree on partial exits, closed trades, missing quotes 
   feed.tick("GHI", 120, 100);
   const snapshot = valueHoldings(rows, feed);
   assert.equal(snapshot.closedDayReturns, 20);
-  assert.equal(snapshot.summary.totalReturns, null);
-  assert.equal(snapshot.summary.currentValue, null);
+  assert.equal(snapshot.summary.totalReturns, 20);
+  assert.equal(snapshot.summary.currentValue, 200);
+  assert.equal(snapshot.summary.missingPriceCount, 1);
   assert.equal(snapshot.summary.investedValue, 380);
   feed.tick("ABC", 110, 100, 3);
   feed.tick("DEF", 210, 195, 3);

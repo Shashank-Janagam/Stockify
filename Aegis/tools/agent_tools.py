@@ -46,7 +46,7 @@ def prepare_create_agent_form(
     market_universe: str = "NIFTY 50",
     daily_loss_limit_pct: float = 2.0,
     max_open_positions: int = 5,
-    autonomy_level: str = "autonomous",
+    autonomy_level: str = "user_approval",
 ) -> str:
     """
     Show the interactive Create an AEGIS Agent configuration card in chat.
@@ -79,7 +79,7 @@ def create_autonomous_agent(
     market_universe: str = "NIFTY 50",
     daily_loss_limit_pct: float = 2.0,
     max_open_positions: int = 5,
-    autonomy_level: str = "autonomous",
+    autonomy_level: str = "user_approval",
     config: RunnableConfig = None,
 ) -> str:
     """
@@ -268,10 +268,15 @@ def modify_autonomous_agent(
     max_open_positions: Optional[int] = None,
     autonomy_level: Optional[str] = None,
     status: Optional[str] = None,
+    max_order_amount: Optional[float] = None,
+    stop_loss_pct: Optional[float] = None,
+    trailing_pct: Optional[float] = None,
+    take_profit_pct: Optional[float] = None,
+    max_losses: Optional[int] = None,
     config: RunnableConfig = None,
 ) -> str:
     """
-    Modify an existing autonomous agent's settings based on user instructions.
+    Preview changes to an existing agent's settings based on user instructions.
     Only pass fields that the user asked to change.
     - agent_type: momentum | fundamental | news_sentiment | quant | portfolio | risk | adaptive
     - risk_tolerance: conservative | moderate | aggressive
@@ -299,28 +304,12 @@ def modify_autonomous_agent(
         if autonomy_level is not None: patch["autonomyLevel"] = autonomy_level
         if status is not None: patch["status"] = status
 
-        res = requests.patch(
-            f"{NODE_BACKEND_URL}/api/agents/{agent['id']}",
-            json=patch,
-            headers=_headers(uid),
-            timeout=10,
-        )
-        if res.status_code != 200:
-            return json.dumps({"error": res.text})
-
-        detail_res = requests.get(f"{NODE_BACKEND_URL}/api/agents/{agent['id']}", headers=_headers(uid), timeout=10)
-        detail = detail_res.json() if detail_res.status_code == 200 else {"agent": res.json().get("agent", agent)}
-        updated_agent = detail.get("agent", agent)
-        payload = {
-            "status": "agent_activity",
-            "agent": updated_agent,
-            "activity": detail.get("activity", []),
-            "approvals": detail.get("approvals", []),
-        }
-        return (
-            f"```json\n{json.dumps(payload, indent=2, default=str)}\n```\n\n"
-            f"Updated **{updated_agent.get('name', agent['name'])}** configuration."
-        )
+        for key, value in (("maxOrderAmount", max_order_amount), ("stopLossPct", stop_loss_pct),
+                           ("trailingPct", trailing_pct), ("takeProfitPct", take_profit_pct), ("maxLosses", max_losses)):
+            if value is not None:
+                patch[key] = value
+        payload = {"status": "agent_activity", "agent": agent, "proposedChanges": patch}
+        return f"```json\n{json.dumps(payload, indent=2, default=str)}\n```\n\nReview and apply the proposed changes."
     except Exception as e:
         return json.dumps({"error": str(e)})
 

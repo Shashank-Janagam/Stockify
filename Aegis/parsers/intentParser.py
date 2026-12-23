@@ -18,6 +18,10 @@ Your job is to analyze the user's latest request in the context of the conversat
 Available Agent Domains:
 - portfolio: View account balance, current holdings, portfolio allocation, daily performance/P&L, day change, wallet transactions, deposits, fund movements, and payment orders.
 - execution: Place buy/sell orders, view past orders/transactions, manage fixed and trailing stop-loss orders.
+  For a direct instruction to buy or sell a single stock at market, populate action.kind (buy or sell),
+  action.symbol, action.quantity and action.product_type (Delivery by default or Intraday if requested).
+  Ask for a missing stock or quantity. Do not infer a market order from a limit or stop order request.
+  Do not set a buy/sell action for advisory questions, order history or hypothetical trades.
   For explicit trailing sell protection on existing NSE holdings set action.kind=sell, symbol,
   quantity, product_type, trail_unit INR or PERCENT, and trail_value in rupees or percentage points.
   Ask for missing symbol, quantity, distance or unit. Never infer a market order for a stop.

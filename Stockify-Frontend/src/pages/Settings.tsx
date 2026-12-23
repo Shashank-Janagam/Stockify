@@ -2,8 +2,17 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { updateProfile } from "firebase/auth";
 import { browserSupportsWebAuthn, startRegistration } from "@simplewebauthn/browser";
-import { ChevronDown, Fingerprint, LogOut, Pencil, Trash2, X } from "lucide-react";
+import { Bell, ChevronDown, Fingerprint, LogOut, Pencil, Trash2, X } from "lucide-react";
+import { useTaara } from "../components/aegis/TaaraProvider";
+import { TaaraVoiceSelect } from "../components/aegis/TaaraVoice";
 import { AuthContext } from "../auth/AuthProvider";
+import {
+  isPushSupported,
+  isDevicePushSubscribed,
+  subscribeToDevicePush,
+  unsubscribeFromDevicePush,
+  sendTestDevicePush,
+} from "../utils/webPush";
 import scene from "../Styles/settings/mumbai.svg";
 import laptop from "../Styles/settings/laptop.svg";
 import mail from "../Styles/settings/mail.svg";
@@ -52,6 +61,7 @@ async function request(path: string, method = "GET", body?: unknown) {
 }
 
 export default function Settings() {
+  const taara = useTaara();
   const { user, logout } = useContext(AuthContext);
   const navigate = useNavigate();
   const [profile, setProfile] = useState<Profile>();
@@ -64,6 +74,9 @@ export default function Settings() {
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState("");
   const [retry, setRetry] = useState(0);
+  const [pushEnabled, setPushEnabled] = useState(false);
+  const [pushNote, setPushNote] = useState("");
+  const pushSupported = isPushSupported();
   const modal = useRef<HTMLDialogElement>(null);
   const key = keys.find(k => k.id === selected) || keys[0];
   const supported = browserSupportsWebAuthn();
@@ -71,6 +84,7 @@ export default function Settings() {
   useEffect(() => {
     if (!user) return;
     let active = true;
+    isDevicePushSubscribed().then(ok => { if (active) setPushEnabled(ok); }).catch(() => {});
     Promise.allSettled([request("user/profile"), request("passkeys")]).then(([account, devices]) => {
       if (!active) return;
       if (account.status === "fulfilled") setProfile(account.value);
@@ -164,6 +178,7 @@ export default function Settings() {
           <button className="text-btn" disabled={!!busy} onClick={() => open("name")}><Pencil className="icon"/>Edit profile</button>
         </div>
       </section>
+      <TaaraVoiceSelect value={taara.voice} onChange={taara.setVoice} />
       {loadError && <p role="alert">{loadError} <button className="inline-link" disabled={!!busy} onClick={() => {setLoadError(""); setRetry(retry+1);}}>Retry</button></p>}
       {!action && error && <p role="alert">{error}</p>}
       {!profile && !loadError && <p className="empty" role="status">Loading settings…</p>}
@@ -191,6 +206,41 @@ export default function Settings() {
                   })}/>
               </div>;
             })}
+            {pushSupported && <div className="row">
+              <span className="channel" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center" }}><Bell className="icon" /></span>
+              <div className="details">
+                <h3>Device push</h3>
+                <p>
+                  <span>Windows &amp; mobile bar</span>
+                  {pushEnabled && <>
+                    <span className="dot">·</span>
+                    <button className="inline-link" disabled={!!busy} onClick={() => run("push-test", async () => {
+                      setPushNote("");
+                      await sendTestDevicePush();
+                      setPushNote("Test notification sent.");
+                    })}>Send test</button>
+                  </>}
+                </p>
+                {pushNote && <p style={{ fontSize: 12, opacity: 0.8 }}>{pushNote}</p>}
+              </div>
+              <button
+                role="switch"
+                aria-label="Device push notifications"
+                aria-checked={pushEnabled}
+                aria-busy={busy === "push"}
+                disabled={!!busy}
+                onClick={() => run("push", async () => {
+                  setPushNote("");
+                  if (pushEnabled) {
+                    await unsubscribeFromDevicePush();
+                    setPushEnabled(false);
+                  } else {
+                    await subscribeToDevicePush();
+                    setPushEnabled(true);
+                  }
+                })}
+              />
+            </div>}
           </div>
         </section>
         <section className="security">

@@ -2,6 +2,14 @@ import express from "express";
 import { sendNotification, TOPICS } from "../../kafka/index.js";
 import redis from "../../cache/redisClient.js";
 import { db } from "../../db/sql.js";
+import requireAuth from "../../Middleware/requireAuth.js";
+import {
+  isPushConfigured,
+  getVapidPublicKey,
+  savePushSubscription,
+  removePushSubscription,
+  sendPushToUser,
+} from "./webPush.service.js";
 
 const router = express.Router();
 
@@ -95,7 +103,19 @@ router.post("/publish", async (req, res) => {
       console.warn(`[Notification Route] ⚠️ Redis in-app alert publish warning:`, redisErr.message);
     }
 
-    // 2. Publish to Kafka for external channels (Email, WhatsApp, Telegram)
+    // 2. Dispatch Native OS Web Push (Windows / Android / iOS notification bar)
+    const targetUid = payload.uid || (typeof payload.userId === "string" && payload.userId.length > 10 ? payload.userId : null);
+    if (targetUid) {
+      sendPushToUser(targetUid, {
+        title: payload.title || `PaperBull Alert${payload.symbol ? `: ${payload.symbol}` : ""}`,
+        body: payload.message || payload.summary || "You have a new trading alert.",
+        symbol: payload.symbol,
+        url: payload.url || (payload.symbol ? `/stocks/${encodeURIComponent(payload.symbol)}` : "/dashboard"),
+        tag: payload.symbol ? `alert-${payload.symbol}` : undefined,
+      }).catch(() => {});
+    }
+
+    // 3. Publish to Kafka for external channels (Email, WhatsApp, Telegram)
     let record = null;
     try {
       record = await sendNotification(payload);
@@ -119,6 +139,48 @@ router.post("/publish", async (req, res) => {
       details: err.message,
     });
   }
+});
+
+// ---------------------------------------------------------------------------
+// Native OS Web Push (VAPID) routes
+// ---------------------------------------------------------------------------
+router.get("/push/public-key", (req, res) => {
+  res.json({
+    configured: isPushConfigured(),
+    publicKey: getVapidPublicKey(),
+  });
+});
+
+router.post("/push/subscribe", requireAuth, async (req, res) => {
+  try {
+    const subscription = req.body?.subscription || req.body;
+    await savePushSubscription(req.user.uid, subscription, req.headers["user-agent"] || "");
+    res.json({ success: true });
+  } catch (err) {
+    res.status(400).json({ error: err.message || "Failed to save push subscription" });
+  }
+});
+
+router.post("/push/unsubscribe", requireAuth, async (req, res) => {
+  try {
+    await removePushSubscription(req.user.uid, req.body?.endpoint);
+    res.json({ success: true });
+  } catch (err) {
+    res.status(400).json({ error: err.message || "Failed to remove push subscription" });
+  }
+});
+
+router.post("/push/test", requireAuth, async (req, res) => {
+  if (!isPushConfigured()) {
+    return res.status(400).json({ error: "Web Push is not configured on the server (missing VAPID keys)." });
+  }
+  const result = await sendPushToUser(req.user.uid, {
+    title: "PaperBull",
+    body: "Device notifications are active! You'll see trade & agent alerts here.",
+    url: "/settings",
+    tag: "paperbull-test",
+  });
+  res.json({ success: result.sent > 0, ...result });
 });
 
 export default router;

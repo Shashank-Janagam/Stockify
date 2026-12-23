@@ -38,7 +38,9 @@ COUNT ABS CURRENT_DATE date_trunc(day/week/month/quarter/year). Use ISO date lit
 Use descriptive snake_case labels with inr for money, count for counts and percent for percentages.
 Return empty for peer comparisons. Never substitute personal data for missing peer metrics.
 Holdings are OPEN positions with remaining_quantity > 0. Cost uses entry_price.
-Trades are fills (BUY/SELL), orders are requests. Currency INR. Schema:\n""" + "\n".join(
+Trades are fills (BUY/SELL), orders are requests. Currency INR.
+Stock symbols in trades/positions/orders use uppercase NSE tickers with the '.NS' suffix (e.g. 'TCS.NS', 'RELIANCE.NS', 'HDFCBANK.NS', 'INFY.NS', 'BPCL.NS', 'CIPLA.NS').
+Realized profit/loss is stored in trades.realized_pnl (populated on SELL fills). For total profit earned from a stock, use SELECT SUM(realized_pnl) AS total_realized_pnl_inr FROM trades WHERE symbol = 'TICKER.NS'. Schema:\n""" + "\n".join(
     f"{table}: {fields}" for table, fields in SCHEMA.items())
 
 
@@ -95,7 +97,7 @@ def account_read(state, config: RunnableConfig):
         if not content or len(content) > 24000:
             raise ValueError("Result size")
     except Exception as exc:
-        logging.getLogger(__name__).warning("Account read failed (%s)", type(exc).__name__)
+        logging.getLogger(__name__).warning("Account read failed (%s: %s)", type(exc).__name__, str(exc)[:120])
         content = "Account data unavailable. Please retry or narrow the date range."
     return {**new_turn_reset(), "intent": {"agent": "portfolio"}, "messages": [AIMessage(content=content)]}
 

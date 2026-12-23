@@ -150,6 +150,13 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
   const [showLiveLedger, setShowLiveLedger] = useState(false);
   const [isStopping, setIsStopping] = useState(false);
   const [companyInfo, setCompanyInfo] = useState<{ name: string; exchange: string; prevClose?: number; chg?: number; chgPct?: number } | null>(null);
+  const [sessionBuy, setSessionBuy] = useState(buyDsl || "");
+  const [sessionSell, setSessionSell] = useState(sellDsl || "");
+  const [editBuy, setEditBuy] = useState("");
+  const [editSell, setEditSell] = useState("");
+  const [editingConditions, setEditingConditions] = useState(false);
+  const [conditionsBusy, setConditionsBusy] = useState(false);
+  const [conditionsStatus, setConditionsStatus] = useState("");
   const [activeSessionId, setActiveSessionId] = useState<string | undefined>(sessionId);
   const wsRef = useRef<WebSocket | null>(null); // ref so stop button can send action:stop
 
@@ -221,6 +228,12 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
           }
 
           if (d.order_error) { window.alert(formatAlertError(d.order_error, "Order error")); return; }
+          if (d.type === "strategy_updated") {
+            setSeriesKeys(d.visual_indicators || []);
+            if (d.buyDsl) setSessionBuy(JSON.stringify(d.buyDsl));
+            if (d.sellDsl) setSessionSell(JSON.stringify(d.sellDsl));
+            setConditionsStatus("Session conditions updated.");
+          }
           if (d.type === 'session_ended') {
             console.log("Session ended by backend. Closing UI.");
             onClose();
@@ -367,7 +380,34 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
     };
   }, [symbol, HOST]);
 
-  const rules = useMemo(() => liveRules(buyDsl, sellDsl), [buyDsl, sellDsl]);
+  const rules = useMemo(() => liveRules(sessionBuy, sessionSell), [sessionBuy, sessionSell]);
+  const editConditions = async () => {
+    setConditionsBusy(true);
+    setConditionsStatus("");
+    try {
+      const response = await fetch(ALGO_API_URL + "/live/sessions/" + activeSessionId + "/strategy", {credentials:"include"});
+      const data = await response.json();
+      if (!response.ok || !data.buyDsl || !data.sellDsl) throw new Error("Session conditions are unavailable. Try again after the feed starts.");
+      setEditBuy(JSON.stringify(data.buyDsl, null, 2));
+      setEditSell(JSON.stringify(data.sellDsl, null, 2));
+      setEditingConditions(true);
+    } catch (error) { setConditionsStatus(error.message); }
+    finally { setConditionsBusy(false); }
+  };
+  const applyConditions = async () => {
+    setConditionsBusy(true);
+    try {
+      const response = await fetch(ALGO_API_URL + "/live/sessions/" + activeSessionId + "/strategy", {
+        method:"PUT", credentials:"include", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({buyDsl:JSON.parse(editBuy), sellDsl:JSON.parse(editSell)})
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(formatAlertError(data.detail || data.error));
+      setConditionsStatus("Conditions will apply at the next candle close.");
+      setEditingConditions(false);
+    } catch(error) { setConditionsStatus(error.message); }
+    finally { setConditionsBusy(false); }
+  };
   const sessionOpen = Math.floor(((marketSpeed && lastTick ? lastTick : Date.now()) + 330 * 60000) / 86400000)
     * 86400000 + 225 * 60000;
   const simulated = !!marketSpeed || mode === "simulate";
@@ -490,8 +530,22 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
                   </div>
                 </div>
 
+                {editingConditions && <div role="dialog" aria-modal="true" aria-label="Session conditions"
+                  style={{position:"fixed",inset:0,zIndex:10000,background:"#0009",display:"grid",placeItems:"center"}}>
+                  <div style={{background:"var(--s-card)",color:"var(--s-text)",width:"min(900px,94vw)",maxHeight:"90vh",overflow:"auto",padding:24,borderRadius:16}}>
+                    <h2>Session conditions</h2>
+                    <p>Changes apply to this running session at the next candle close. Your saved strategy stays unchanged.</p>
+                    <h3>Buy conditions</h3><RecursiveBuilder dslString={editBuy} onChange={setEditBuy}/>
+                    <h3>Sell conditions</h3><RecursiveBuilder dslString={editSell} onChange={setEditSell}/>
+                    <p role="status">{conditionsStatus}</p>
+                    <button className="action-btn secondary" disabled={conditionsBusy} onClick={() => setEditingConditions(false)}>Cancel</button>
+                    <button className="action-btn secondary" disabled={conditionsBusy} onClick={applyConditions}>{conditionsBusy ? "Applying…" : "Apply to session"}</button>
+                  </div>
+                </div>}
+                {conditionsStatus && !editingConditions && <span role="status">{conditionsStatus}</span>}
                 {/* Action buttons — top right */}
                 <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                  <button className="action-btn secondary" disabled={!activeSessionId || conditionsBusy || isStopping} onClick={editConditions}>Edit conditions</button>
                   <button
                     onClick={() => setShowLiveLedger(prev => !prev)}
                     className="action-btn"
@@ -690,7 +744,9 @@ export default function PaperBullStudio() {
   const [replayPnl, setReplayPnl] = useState<number | null>(null);
   const [hoveredTrade, setHoveredTrade] = useState<any>(null);
   const [savedStrategies, setSavedStrategies] = useState<any[]>([]);
+  const [isLoadingStrategies, setIsLoadingStrategies] = useState(true);
   const [activeSessions, setActiveSessions] = useState<any[]>([]);
+  const [isLoadingSessions, setIsLoadingSessions] = useState(true);
   const [joinedSession, setJoinedSession] = useState<any>(null);
 
   const [isSavingStrategy, setIsSavingStrategy] = useState(false);
@@ -919,7 +975,8 @@ export default function PaperBullStudio() {
     fetch(`${ALGO_API_URL}/live/sessions`, { credentials: 'include' })
       .then(res => res.json())
       .then(data => { if (data?.sessions) setActiveSessions(data.sessions); })
-      .catch(() => { });
+      .catch(() => { })
+      .finally(() => setIsLoadingSessions(false));
   };
   useEffect(() => {
     fetchActiveSessions();
@@ -945,7 +1002,8 @@ export default function PaperBullStudio() {
           ...current, ...data.filter(item => !current.some(saved => saved._id === item._id))
         ]);
       })
-      .catch(console.error);
+      .catch(console.error)
+      .finally(() => setIsLoadingStrategies(false));
   }, [HOST]);
 
 
@@ -1483,7 +1541,13 @@ export default function PaperBullStudio() {
         </button>
 
         {/* Active Sessions */}
-        {activeSessions.length > 0 && (() => {
+        {isLoadingSessions && (
+          <div style={{ margin: '16px 0 4px', padding: '0 10px' }} aria-label="Loading live sessions">
+            {isSidebarOpen && <div className="pb-skel" style={{ height: 10, width: 96, borderRadius: 4, margin: '0 4px 8px' }} />}
+            <div className="pb-skel" style={{ height: 52, borderRadius: 10 }} />
+          </div>
+        )}
+        {!isLoadingSessions && activeSessions.length > 0 && (() => {
           // Small inline component so each card can independently fetch company name
           const SessionCard = ({ session, onJoin }: { session: any; onJoin: () => void }) => {
             const [companyName, setCompanyName] = React.useState<string>(session.symbol);
@@ -1601,14 +1665,25 @@ export default function PaperBullStudio() {
 
         <div className="studio-saved-section">
           <div className="studio-saved-label">SAVED SETUPS</div>
-          {savedStrategies.map(strat => (
-            <button key={strat._id} className={`studio-saved-item ${strategyName === strat.name ? 'active' : ''}`}
-              onClick={() => { loadSavedStrategy(strat); setActiveTab('setup'); setJoinedSession(null); }}>
-              {strat.name}
-            </button>
-          ))}
-          {savedStrategies.length === 0 && (
-            <div style={{ fontSize: '10px', color: 'var(--s-text-faint)', padding: '6px 8px' }}>No saved setups yet</div>
+          {isLoadingStrategies ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '4px 6px' }} aria-label="Loading saved setups">
+              <div className="pb-skel" style={{ height: 28, borderRadius: 7 }} />
+              <div className="pb-skel" style={{ height: 28, borderRadius: 7, width: '88%' }} />
+              <div className="pb-skel" style={{ height: 28, borderRadius: 7, width: '76%' }} />
+              <div className="pb-skel" style={{ height: 28, borderRadius: 7, width: '92%' }} />
+            </div>
+          ) : (
+            <>
+              {savedStrategies.map(strat => (
+                <button key={strat._id} className={`studio-saved-item ${strategyName === strat.name ? 'active' : ''}`}
+                  onClick={() => { loadSavedStrategy(strat); setActiveTab('setup'); setJoinedSession(null); }}>
+                  {strat.name}
+                </button>
+              ))}
+              {savedStrategies.length === 0 && (
+                <div style={{ fontSize: '10px', color: 'var(--s-text-faint)', padding: '6px 8px' }}>No saved setups yet</div>
+              )}
+            </>
           )}
         </div>
       </aside>

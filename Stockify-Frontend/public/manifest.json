@@ -1,0 +1,20 @@
+{
+  "name": "PaperBull",
+  "short_name": "PaperBull",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#070809",
+  "theme_color": "#0ea659",
+  "icons": [
+    {
+      "src": "https://mystockifyassets.blob.core.windows.net/assets/logos/pbbg.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://mystockifyassets.blob.core.windows.net/assets/logos/pbbg.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

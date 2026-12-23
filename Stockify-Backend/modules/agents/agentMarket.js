@@ -1,4 +1,4 @@
-export const clean = s => String(s).toUpperCase().replace(/\.NS$/, "");
+export const clean = (s) => String(s).toUpperCase().replace(/\.NS$/, "");
 export const minute = () => Math.floor(Date.now() / 60000) * 60;
 
 export function timestamp(value) {
@@ -15,9 +15,12 @@ export function usable(tick, now = Date.now()) {
 export function exitReason(agent, pos, price) {
   const avg = Number(pos?.avgPrice);
   if (!(avg > 0 && pos.quantity > 0 && price > 0)) return null;
-  const target = String(agent.riskTolerance).toLowerCase() === "aggressive" ? .8 : 1.5;
-  const change = 100 * (price - avg) / avg;
-  if (change <= -Number(agent.dailyLossLimitPct ?? 2) + 1e-10) return "Stop loss";
+  const policy = pos.exitPolicy || agent;
+  const target = policy.takeProfitPct ?? (agent.riskTolerance === "aggressive" ? 0.8 : 1.5);
+  if (policy.trailingPct && price <= (pos.highWater || avg) * (1 - policy.trailingPct / 100) + 1e-10)
+    return "Trailing stop";
+  const change = (100 * (price - avg)) / avg;
+  if (change <= -Number(policy.stopLossPct ?? agent.dailyLossLimitPct ?? 2) + 1e-10) return "Stop loss";
   if (change >= target - 1e-10) return "Take profit";
   return null;
 }
@@ -34,20 +37,21 @@ export class MinuteBook {
     const last = rows.at(-1);
     if (last && t <= last.t) return;
     if (last?.bucket === bucket) rows.pop();
-    rows.push({bucket, t, price:Number(tick.ltp), percent:Number(tick.percent || 0)});
+    rows.push({ bucket, t, price: Number(tick.ltp), percent: Number(tick.percent || 0) });
     if (rows.length > 121) rows.shift();
     this.rows.set(symbol, rows);
   }
   snapshot(symbols, cutoff = minute()) {
-    const quotes = [], candles = {};
+    const quotes = [],
+      candles = {};
     for (const sym of new Set(symbols.map(clean))) {
-      const rows = (this.rows.get(sym) || []).filter(r => r.bucket < cutoff);
+      const rows = (this.rows.get(sym) || []).filter((r) => r.bucket < cutoff);
       const last = rows.at(-1);
       if (last?.bucket !== cutoff - 60) continue;
-      candles[sym] = rows.slice(-120).map(r => [r.bucket, r.price]);
-      quotes.push({symbol:sym + ".NS", price:last.price, timestamp:last.t, changePct:last.percent});
+      candles[sym] = rows.slice(-120).map((r) => [r.bucket, r.price]);
+      quotes.push({ symbol: sym + ".NS", price: last.price, timestamp: last.t, changePct: last.percent });
     }
-    return {quotes, candles, cutoff};
+    return { quotes, candles, cutoff };
   }
 }
 export const book = new MinuteBook();

@@ -23,6 +23,7 @@ export type HoldingsSnapshot = {
   holdings: Holding[];
   closedDayReturns: number | null;
   summary: {
+    missingPriceCount?: number;
     investedValue: number;
     currentValue: number | null;
     totalReturns: number | null;
@@ -61,12 +62,12 @@ export function applyHoldingTicks(snapshot: HoldingsSnapshot, ticks: Quote[]): H
   let current: number | null = 0;
   let daily = snapshot.closedDayReturns;
   for (const row of rows) {
-    current = current == null || row.current == null ? null : current + row.current;
+    current = (current ?? 0) + (row.current ?? 0);
     daily = daily == null || row.dayReturns == null ? null : daily + row.dayReturns;
   }
   const currentValue = current == null ? null : round(current);
   const investedValue = snapshot.summary.investedValue;
-  const totalReturns = currentValue == null ? null : round(currentValue - investedValue);
+  const totalReturns = currentValue == null ? null : round(currentValue - rows.filter(r => r.current != null).reduce((sum,r) => sum + r.invested,0));
   const dayReturns = daily == null ? null : round(daily);
   const holdings = rows.map(row => {
     const allocationPercent = currentValue == null || row.current == null ? null : percent(row.current, currentValue);
@@ -75,8 +76,8 @@ export function applyHoldingTicks(snapshot: HoldingsSnapshot, ticks: Quote[]): H
   return {
     ...snapshot, holdings,
     summary: {
-      investedValue, currentValue, totalReturns, dayReturns,
-      totalReturnsPercent: totalReturns == null ? null : percent(totalReturns, investedValue),
+      investedValue, currentValue, totalReturns, dayReturns, missingPriceCount: rows.filter(r => r.current == null).length,
+      totalReturnsPercent: totalReturns == null ? null : percent(totalReturns, rows.filter(r => r.current != null).reduce((sum,r) => sum + r.invested,0)),
       dayReturnsPercent: dayReturns == null || currentValue == null ? null : percent(dayReturns, currentValue - dayReturns)
     }
   };

@@ -854,7 +854,7 @@ export default function Explore() {
 
         <div className="db2-hero-stats">
           <div className="db2-stat-card">
-            <span className="db2-stat-label">Portfolio Value</span>
+            <span className="db2-stat-label">Portfolio Value{(holdingsSummary?.missingPriceCount ?? 0) > 0 ? " · Partial" : ""}</span>
             <span className="db2-stat-val">{fmt(portfolioStats.currentValue)}</span>
           </div>
           <div className="db2-stat-card">

@@ -17,7 +17,10 @@ import "../Styles/stock.css";
 import { StudioResultsView } from "../components/studio/StudioResultsView";
 import { persistStrategy } from '../components/studio/strategyPersistence';
 import { StrategyDraftCard } from "../components/studio/StrategyDraftCard";
+import { ApplyChanges } from "../components/agents/AgentSettings";
 import { CreateAgentCard } from "../components/agents/CreateAgentCard";
+import { useTaara } from "../components/aegis/TaaraProvider";
+import { DEFAULT_VOICE, DEFAULT_VOICE_PERSONA, TaaraIcon, TaaraVoiceSelect, VOICE_PERSONAS, type VoicePersonaId } from "../components/aegis/TaaraVoice";
 import { AgentDashboardCard } from "../components/agents/AgentDashboardCard";
 import { AgentActivityCard } from "../components/agents/AgentActivityCard";
 import { AgentWorkspaceView } from "../components/agents/AgentWorkspaceView";
@@ -26,7 +29,7 @@ import SearchOverlay from "../components/layout/SearchOverlay";
 import AegisShareActions from "./AegisShareActions";
 import AegisHistory, { type ConvMeta, type ChatChanges } from "./AegisHistory";
 import { Trash2 } from "lucide-react";
-import { ArrowUp, AudioLines, Check, ChevronDown, Copy, Ellipsis, FileText, LayoutGrid, Mic, Moon, PanelLeft, Plus, Search, Share, SlidersHorizontal, Square, SquarePen, Sun, ThumbsDown, ThumbsUp, Volume2, X } from "lucide-react";
+import { ArrowUp, Check, ChevronDown, Copy, Ellipsis, FileText, LayoutGrid, Mic, Moon, PanelLeft, Plus, Search, Share, SlidersHorizontal, Square, SquarePen, Sun, ThumbsDown, ThumbsUp, Volume2, X } from "lucide-react";
 import "../Styles/AegisChat.css";
 
 const HOST = import.meta.env.VITE_HOST_ADDRESS || "";
@@ -1628,7 +1631,14 @@ export function SmartMessage({ content, onAction, messageId }: { content: string
   let cleanContent = content;
   const parsedPayloads: any[] = [];
   
-  const statusRegex = /"status"\s*:\s*"(pending_confirmation|trade_executed|order_pending|order_failed|order_rejected|order_cancelled|order_uncertain|order_panel|order_history|pending_stoploss|portfolio_allocation|risk_profile|financial_snapshot|news_sentiment|historical_chart|live_stock_chart|strategy_backtest|strategy_draft|market_movers|monitor_created|agent_create_form|agent_list|agent_activity)"/;
+  const statusRegex = /"status"\s*:\s*"(needs_clarification|pending_confirmation|confirmation_required|awaiting_confirmation|pending_approval|confirm_order|trade_executed|order_pending|order_failed|order_rejected|order_cancelled|order_uncertain|order_panel|order_history|pending_stoploss|portfolio_allocation|risk_profile|financial_snapshot|news_sentiment|historical_chart|live_stock_chart|strategy_backtest|strategy_draft|market_movers|monitor_created|agent_create_form|agent_list|agent_activity)"/;
+  const confirmAliasStatuses = new Set([
+    "pending_confirmation",
+    "confirmation_required",
+    "awaiting_confirmation",
+    "pending_approval",
+    "confirm_order",
+  ]);
 
   // ── Step 1: Extract JSON from ```json ... ``` fenced blocks (LLM default output) ──
   {
@@ -1640,6 +1650,17 @@ export function SmartMessage({ content, onAction, messageId }: { content: string
       if (statusRegex.test(inner)) {
         try {
           parsedPayloads.push(JSON.parse(inner));
+          fenceRanges.push([fenceMatch.index, fenceMatch.index + fenceMatch[0].length]);
+        } catch (_) { /* invalid JSON, skip */ }
+      } else if (
+        inner.startsWith("{") &&
+        /"symbol"\s*:/.test(inner) &&
+        /"quantity"\s*:/.test(inner) &&
+        /("side"|"action"|"order_type"|"confirm"|"confirmation")/.test(inner)
+      ) {
+        try {
+          const obj = JSON.parse(inner);
+          parsedPayloads.push({ status: "pending_confirmation", ...obj });
           fenceRanges.push([fenceMatch.index, fenceMatch.index + fenceMatch[0].length]);
         } catch (_) { /* invalid JSON, skip */ }
       }
@@ -1769,7 +1790,12 @@ export function SmartMessage({ content, onAction, messageId }: { content: string
         return !orderStatuses.includes(p.status) || parsedPayloads.filter(x => orderStatuses.includes(x.status)).length === 1;
       }).map((payload, idx) => (
         <div key={`payload-${idx}`}>
-          {payload.status === 'pending_confirmation' && <TradeConfirmCard payload={payload} messageId={messageId} />}
+          {payload.status === 'needs_clarification' && (
+            <div className="aegis-text-block" style={{ margin: "4px 0", lineHeight: 1.6 }}>
+              {payload.reason || payload.message || payload.question || "Could you clarify your request?"}
+            </div>
+          )}
+          {confirmAliasStatuses.has(payload.status) && <TradeConfirmCard payload={{ ...payload, status: 'pending_confirmation' }} messageId={messageId} />}
           {['trade_executed', 'order_pending', 'order_failed', 'order_rejected', 'order_cancelled', 'order_uncertain'].includes(payload.status) && <TradeResultCard payload={payload} />}
           {payload.status === 'order_panel' && <OrderPanelCard payload={payload} />}
           {payload.status === 'order_history' && <OrderHistoryCard payload={payload} onAction={onAction} />}
@@ -1786,7 +1812,8 @@ export function SmartMessage({ content, onAction, messageId }: { content: string
           {payload.status === 'monitor_created' && <MonitorActiveCard payload={payload} />}
           {payload.status === 'agent_create_form' && <CreateAgentCard defaults={payload.defaults} onAction={onAction} />}
           {payload.status === 'agent_list' && <AgentDashboardCard agents={payload.agents} onAction={onAction} />}
-          {payload.status === 'agent_activity' && <AgentActivityCard agent={payload.agent} activity={payload.activity} approvals={payload.approvals} onAction={onAction} />}
+          {payload.status === 'agent_activity' && payload.proposedChanges && <ApplyChanges agent={payload.agent} values={payload.proposedChanges} done={()=>{}} />}
+          {payload.status === 'agent_activity' && !payload.proposedChanges && <AgentActivityCard agent={payload.agent} activity={payload.activity} approvals={payload.approvals} onAction={onAction} />}
         </div>
       ))}
     </>
@@ -2259,6 +2286,7 @@ export default function AegisPage() {
   /* ── Sidebar Autonomous Agents State ── */
   const [showAgentsPanel, setShowAgentsPanel] = useState(false);
   const [sidebarAgents, setSidebarAgents] = useState<any[]>([]);
+  const [isLoadingAgents, setIsLoadingAgents] = useState<boolean>(true);
   const [selectedAgent, setSelectedAgent] = useState<any | null>(null);
 
   /* ── User Preferences (ChatGPT-style Custom Instructions & Mode) ── */
@@ -2284,6 +2312,10 @@ export default function AegisPage() {
     }
   });
   const [showPreferencesModal, setShowPreferencesModal] = useState(false);
+  const taara = useTaara();
+  const [draftVoice, setDraftVoice] = useState(taara.voice);
+  const [draftPersona, setDraftPersona] = useState<VoicePersonaId>(taara.persona);
+  const [draftVoiceInstructions, setDraftVoiceInstructions] = useState(taara.voiceInstructions);
   const [draftPreferences, setDraftPreferences] = useState<AegisPreferences>(preferences);
 
   useEffect(() => {
@@ -2299,6 +2331,9 @@ export default function AegisPage() {
   }, [prefStorageKey]);
 
   const savePreferences = (next: AegisPreferences) => {
+    taara.setVoice(draftVoice);
+    taara.setPersona(draftPersona);
+    taara.setVoiceInstructions(draftVoiceInstructions);
     setPreferences(next);
     setDraftPreferences(next);
     try {
@@ -2315,11 +2350,12 @@ export default function AegisPage() {
         if (Array.isArray(data.agents)) {
           setSidebarAgents(data.agents);
           setSelectedAgent((prev: any) =>
-            prev ? data.agents.find((a: any) => a.id === prev.id) || null : null
+            prev?.screen ? prev : prev ? data.agents.find((a: any) => a.id === prev.id) || null : null
           );
         }
       }
     } catch { /* ignore */ }
+    finally { setIsLoadingAgents(false); }
   }, []);
 
   useEffect(() => {
@@ -2646,6 +2682,11 @@ export default function AegisPage() {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && !listening) { e.preventDefault(); handleSend(); }
   };
 
+  useEffect(()=>{
+    if(selectedAgent?.screen!=="dashboard") return;
+    const timer=setInterval(fetchSidebarAgents,10000);
+    return ()=>clearInterval(timer);
+  },[selectedAgent?.screen,fetchSidebarAgents]);
   const quickActions = ["Analyze a stock", "Build a watchlist", "Check portfolio risk", "Market summary", "Backtest a strategy"];
 
   /* Quick action triggered from child components */
@@ -2691,6 +2732,9 @@ export default function AegisPage() {
   const openPreferences = () => {
     closeDrawer();
     setMenu(null);
+    setDraftVoice(taara.voice);
+    setDraftPersona(taara.persona);
+    setDraftVoiceInstructions(taara.voiceInstructions);
     setDraftPreferences(preferences);
     setShowPreferencesModal(true);
   };
@@ -2795,28 +2839,37 @@ export default function AegisPage() {
             <button title="Close search" onClick={() => { setSearching(false); setQuery(""); }}><X /></button>
           </div> : <button className="ac-row" onClick={() => setSearching(true)}><Search />Search chats</button>}
           <button className="ac-row" aria-expanded={showAgentsPanel} onClick={() => { setShowAgentsPanel(p => !p); fetchSidebarAgents(); }}>
-            <LayoutGrid />Agents<span className="ac-count">{sidebarAgents.length}</span>
+            <LayoutGrid />Agents{isLoadingAgents ? (
+              <span className="ac-count pb-skel" style={{ display: "inline-block", width: 20, height: 14, borderRadius: 999 }} aria-label="Loading agents" />
+            ) : (
+              <span className="ac-count">{sidebarAgents.length}</span>
+            )}
           </button>
         {showAgentsPanel && isSidebarOpen && (
           <div style={{ margin: "6px 10px 4px", padding: "8px", borderRadius: "10px", border: "1px solid var(--border-light, rgba(148,163,184,0.22))", background: "rgba(15, 23, 42, 0.04)", display: "flex", flexDirection: "column", gap: "6px" }}>
             <div style={{ display: "flex", gap: "6px" }}>
               <button
                 type="button"
-                onClick={() => onQuickAction("show my agents")}
+                onClick={() => {closeDrawer();setSelectedAgent({screen:"dashboard"});fetchSidebarAgents()}}
                 style={{ flex: 1, padding: "5px 6px", borderRadius: "6px", border: "1px solid var(--border-light, rgba(148,163,184,0.25))", background: "transparent", color: "inherit", fontSize: "11px", fontWeight: 600, cursor: "pointer" }}
               >
                 Dashboard
               </button>
               <button
                 type="button"
-                onClick={() => onQuickAction("create an autonomous agent")}
+                onClick={() => {closeDrawer();setSelectedAgent({screen:"create"})}}
                 style={{ flex: 1, padding: "5px 6px", borderRadius: "6px", border: "none", background: "var(--text-primary)", color: "var(--bg-main)", fontSize: "11px", fontWeight: 600, cursor: "pointer" }}
               >
                 + Create
               </button>
             </div>
 
-            {sidebarAgents.length === 0 ? (
+            {isLoadingAgents ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: "6px", padding: "2px 0" }}>
+                <div className="pb-skel" style={{ height: 28, borderRadius: 7 }} />
+                <div className="pb-skel" style={{ height: 28, borderRadius: 7, width: "85%" }} />
+              </div>
+            ) : sidebarAgents.length === 0 ? (
               <div style={{ fontSize: "11px", color: "#64748b", padding: "4px 2px" }}>
                 No agents yet. Click + Create.
               </div>
@@ -2946,6 +2999,35 @@ export default function AegisPage() {
               </div>
 
               <div className="aegis-pref-body">
+                <TaaraVoiceSelect value={draftVoice} onChange={setDraftVoice} />
+                <div className="aegis-pref-group">
+                  <label className="aegis-pref-label">Voice Behavior</label>
+                  <div className="aegis-pref-options">
+                    {VOICE_PERSONAS.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        className={`aegis-pref-opt${draftPersona === opt.id ? " active" : ""}`}
+                        onClick={() => setDraftPersona(opt.id)}
+                      >
+                        <span className="aegis-pref-opt-title">{opt.title}</span>
+                        <span className="aegis-pref-opt-desc">{opt.desc}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="aegis-pref-group">
+                  <label className="aegis-pref-label" htmlFor="aegis-voice-inst">Voice Instructions</label>
+                  <textarea
+                    id="aegis-voice-inst"
+                    className="aegis-pref-textarea"
+                    rows={2}
+                    maxLength={600}
+                    placeholder="e.g., Speak simply like a mentor, reply in Hinglish/Telugu, keep answers under 2 sentences..."
+                    value={draftVoiceInstructions}
+                    onChange={(e) => setDraftVoiceInstructions(e.target.value)}
+                  />
+                </div>
                 <div className="aegis-pref-group">
                   <label className="aegis-pref-label">Working Mode</label>
                   <div className="aegis-pref-options">
@@ -3020,7 +3102,7 @@ export default function AegisPage() {
                 <button
                   type="button"
                   className="aegis-pref-btn-secondary"
-                  onClick={() => setDraftPreferences(DEFAULT_PREFERENCES)}
+                  onClick={() => { setDraftVoice(DEFAULT_VOICE); setDraftPersona(DEFAULT_VOICE_PERSONA); setDraftVoiceInstructions(""); setDraftPreferences(DEFAULT_PREFERENCES); }}
                 >
                   Reset
                 </button>
@@ -3046,11 +3128,31 @@ export default function AegisPage() {
         )}
         {selectedAgent ? (
           <div className="ac-workspace">
-            <AgentWorkspaceView
+            {selectedAgent.screen ? <div className="ag-ui ag-scroll"><div className="ag-wrap ag-stack">
+              <div className="ag-row"><button onClick={()=>setSelectedAgent(null)}>← Back to chat</button>
+                <button className="ag-danger" disabled={!sidebarAgents.some(a=>a.status!=="stopped")} onClick={async()=>{
+                  if(!window.confirm("Stop all your agents and discard run-only changes? Submitted orders and positions remain. Automatic exits stop."))return;
+                  try {
+                    const res=await fetch(HOST+"/api/agents/emergency-stop",{method:"POST",credentials:"include",
+                      headers:{"Content-Type":"application/json"},body:JSON.stringify({confirm:true})});
+                    const result=await res.json();window.alert(result.message);
+                  } catch {window.alert("Could not verify the stop. Check agent status.")}
+                  await fetchSidebarAgents();
+                }}>Emergency stop all</button></div>
+              {selectedAgent.screen==="create"?<CreateAgentCard onCreated={a=>{setSelectedAgent(a);fetchSidebarAgents()}}/>:
+                <><div className="ag-row"><h2>Paper agents</h2><button className="ag-primary" onClick={()=>setSelectedAgent({screen:"create"})}>+ Create agent</button></div>
+                  {!sidebarAgents.length && <small>Create an agent to start monitoring stocks.</small>}
+                  <div className="ag-tiles">{sidebarAgents.map(a=><section className="ag-panel ag-stack" key={a.id}>
+                    <div className="ag-row"><h3>{a.name}</h3><span className="ag-tag">{a.entriesPaused && a.status==="running"?"Entries paused":a.status}</span></div>
+                    <small>{a.marketUniverse} · {a.openPositionsCount} positions · P&L {a.pnlPercent}%</small>
+                    <div>{a.pendingOrder?"Waiting for order confirmation":a.pendingApprovalsCount?"Approval needed":a.executionIssue || a.lastReason || "Awaiting first evaluation"}</div>
+                    <button onClick={()=>setSelectedAgent(a)}>Open workspace</button>
+                  </section>)}</div></>}
+            </div></div> : <AgentWorkspaceView key={selectedAgent.id}
               agentId={selectedAgent.id}
-              onBackToChat={() => setSelectedAgent(null)}
+              onBackToChat={() => {setSelectedAgent({screen:"dashboard"});fetchSidebarAgents()}}
               onAgentsChanged={fetchSidebarAgents}
-            />
+            />}
           </div>
         ) : (
         <>
@@ -3189,9 +3291,14 @@ export default function AegisPage() {
               </button>
               <div className="ac-spacer" />
               {Recognition && !streaming && input.trim() && !listening && <button title="Dictate" onClick={dictate}><Mic /></button>}
-              {Recognition && !streaming && (!input.trim() || listening) ?
-                <button className="ac-send" title={listening ? "Stop dictation" : "Dictate"} onClick={dictate}>
-                  {listening ? <Square /> : <AudioLines />}
+              {!streaming && (!input.trim() || listening) ?
+                <button
+                  className="ac-send taara-launch"
+                  title="Talk to Taara"
+                  aria-label="Talk to Taara"
+                  onClick={() => { stopDictation(); taara.open(activeConvId); }}
+                >
+                  <TaaraIcon />
                 </button> :
                 <button className="ac-send" disabled={!streaming && (!input.trim() || isLoadingConv)}
                   onClick={streaming ? handleStop : () => handleSend()} title={streaming ? "Stop" : "Send"}>

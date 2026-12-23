@@ -173,3 +173,31 @@
   mix-blend-mode: normal;
   background-color: #fff;
 }
+
+/* Shared loading shimmer skeleton (light & dark mode aware) */
+.pb-skel {
+  background: linear-gradient(
+    90deg,
+    var(--pb-hover, rgba(148, 163, 184, 0.16)) 25%,
+    var(--pb-edge, rgba(148, 163, 184, 0.28)) 50%,
+    var(--pb-hover, rgba(148, 163, 184, 0.16)) 75%
+  );
+  background-size: 200% 100%;
+  animation: pb-skel-shimmer 1.3s ease-in-out infinite;
+}
+:root[data-theme="dark"] .pb-skel {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.05) 25%,
+    rgba(255, 255, 255, 0.12) 50%,
+    rgba(255, 255, 255, 0.05) 75%
+  );
+  background-size: 200% 100%;
+}
+@keyframes pb-skel-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pb-skel { animation: none; }
+}

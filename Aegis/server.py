@@ -17,7 +17,7 @@ from datetime import datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from trading_context import trading_login
-from fastapi import Request, FastAPI, HTTPException, Header
+from fastapi import Request, FastAPI, HTTPException, Header, WebSocket
 import hashlib
 import secrets
 from fastapi.middleware.cors import CORSMiddleware
@@ -34,6 +34,7 @@ from graphs.adaptive_graph import adaptive_graph
 from models.llm_factory import get_llm
 from tools.monitor_tools import create_stock_alert, create_bulk_monitor
 from agents.autonomous.agent_runner import run_autonomous_cycle
+from voice_live import handle_voice_websocket
 
 app = FastAPI(title="Aegis AI Server", version="1.0.0")
 
@@ -523,3 +524,32 @@ class AgentCycleRequest(BaseModel):
 @app.post("/agents/run-cycle")
 def run_agent_cycle_endpoint(req: AgentCycleRequest):
     return run_autonomous_cycle(req.agent, req.memories, req.uid)
+
+
+def _run_aegis_for_voice(query: str, thread_id: str, uid: str, display_name: str) -> str:
+    # Match the account namespace used by verified text chats.
+    if os.getenv("AEGIS_READ_DSN") or os.getenv("AEGIS_QUEUE_ORDERS") == "1":
+        thread_id = hashlib.sha256(json.dumps([uid, thread_id]).encode()).hexdigest()
+    state_input, config = _chat_inputs(
+        [ChatMessage(role="user", content=query)],
+        thread_id,
+        uid,
+        display_name,
+        {"executionMode": "confirm", "interactionMode": "voice"},
+        None,
+    )
+    result = adaptive_graph.invoke(state_input, config=config)
+    msgs = result.get("messages", [])
+    if not msgs:
+        return "Done."
+    last = msgs[-1]
+    return _extract_text(last.content if hasattr(last, "content") else str(last))
+
+
+@app.websocket("/voice/live")
+async def voice_live_endpoint(websocket: WebSocket):
+    await handle_voice_websocket(
+        websocket,
+        run_aegis_fn=_run_aegis_for_voice,
+        extract_text_fn=_extract_text,
+    )

@@ -1,0 +1,185 @@
+/* Transparent Taara avatar cutout (no background box). */
+.taara-icon {
+  display: block;
+  width: 36px;
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: 50%;
+  background: transparent url("./taara.png") center / contain no-repeat;
+  animation: taara-breathe 3.8s ease-in-out infinite;
+}
+@keyframes taara-breathe {
+  0%,100% { transform: translateY(2%) scale(.97); }
+  50% { transform: translateY(-3%) scale(1.03); }
+}
+.nav-right .taara-launch, .ac-page .ac-compose .ac-send.taara-launch {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  padding: 0;
+  min-width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 24px;
+  color: var(--pb-ink);
+  cursor: pointer;
+  font: 600 14px/1 system-ui, sans-serif;
+}
+.taara-launch:hover .taara-icon { box-shadow: 0 0 0 3px #ee94ae66; }
+.taara-launch:focus-visible, .taara-call :focus-visible { outline: 2px solid #e68da4; outline-offset: 3px; }
+@media (max-width: 1350px) { .taara-launch .taara-name { display: none; } }
+@media (min-width: 901px) and (max-width: 1170px) {
+  .groww-navbar .nav-inner .nav-right .search-box { width: 38px; padding: 0; justify-content: center; }
+  .groww-navbar .search-placeholder, .groww-navbar .shortcut { display: none; }
+  .groww-navbar .nav-inner .main-tabs { gap: 12px; }
+}
+@media (max-width: 420px) { .groww-navbar .nav-inner .nav-left .logo-text-wrapper { display: none; } }
+.taara-choice, .taara-choice > span, .taara-toolbar, .taara-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.taara-choice {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 600;
+}
+#account-settings .taara-choice {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--pb-edge,#e4e9e7);
+}
+.taara-choice select {
+  border-radius: 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--pb-edge,#ddd);
+  background: var(--pb-surface,white);
+  color: var(--pb-ink,#111);
+  font: 500 14px/1.4 system-ui,sans-serif;
+  cursor: pointer;
+}
+.taara-call {
+  --level: 0;
+  --rose: #f6a1b9;
+  position: fixed;
+  inset: 0;
+  border: 0;
+  margin: 0;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100dvh;
+  background: #000;
+  color: #fff;
+  color-scheme: dark;
+  font-family: Inter, system-ui, sans-serif;
+  padding: max(18px, env(safe-area-inset-top)) clamp(14px, 4vw, 48px) max(28px, env(safe-area-inset-bottom));
+}
+.taara-call[open] {
+  display: grid;
+  grid-template-rows: auto minmax(min-content,1fr) minmax(48px,16dvh) auto;
+  gap: 12px;
+}
+.taara-call::backdrop { background: #000; }
+body:has(.taara-call:modal) { overflow: hidden; }
+.taara-toolbar { justify-content: space-between; }
+.taara-call .taara-choice > span {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  overflow: hidden;
+}
+.taara-call select {
+  background: #201e24;
+  border-color: #ffffff26;
+  color: #fff;
+  border-radius: 22px;
+}
+.taara-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: clamp(24px, 6dvh, 60px);
+  padding-top: 24px;
+}
+.taara-orb {
+  position: relative;
+  width: clamp(120px, min(36dvh, 56vw), 260px);
+  aspect-ratio: 1;
+  background: transparent;
+  transform: scale(calc(1 + var(--level) * .1));
+  transition: transform .12s ease-out;
+}
+.taara-orb .taara-icon {
+  width: 100%;
+  height: 100%;
+  background-image: url("./taara.webp");
+  filter: none;
+}
+.taara-call[data-state="speaking"] .taara-orb {
+  transform: scale(calc(1.03 + var(--level) * .12));
+}
+.taara-info strong { font-size: clamp(24px,4dvh,36px); letter-spacing: -.04em; }
+.taara-info [role="status"] { color: var(--rose); font-size: 15px; margin-top: 6px; }
+.taara-captions { overflow: auto; width: min(100%,640px); margin: 0 auto; text-align: center; }
+.taara-captions p { font-size: clamp(16px,2vw,21px); line-height: 1.5; margin: 0 0 6px; overflow-wrap: anywhere; }
+.taara-captions p:not(:last-child) { color: #b8b3ba; font-size: 15px; }
+.taara-controls { justify-content: center; }
+.taara-call button {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 52px;
+  height: 52px;
+  border: 1px solid #ffffff12;
+  padding: 0;
+  cursor: pointer;
+  background: #2b292e;
+  color: white;
+}
+.taara-call button:hover { filter: brightness(1.25); }
+.taara-call button:disabled { opacity: .45; cursor: default; }
+.taara-call button[aria-pressed="true"] { background: #ffc1d2; color: #24141a; }
+.taara-call button.taara-end { background: #cd3e4d; }
+.taara-call button.taara-retry { width: auto; border-radius: 30px; padding: 0 24px; }
+.taara-call .taara-toolbar button { width: 42px; height: 42px; }
+.taara-call svg { width: 21px; height: 21px; }
+.taara-call[open][data-mini="true"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 10020;
+  inset: auto 14px max(22px, env(safe-area-inset-bottom)) auto;
+  border-radius: 24px;
+  padding: 12px;
+  height: auto;
+  width: min(370px, 100vw - 28px);
+  border: 1px solid #ffffff30;
+  box-shadow: 0 6px 36px #0005;
+}
+.taara-call[data-mini="true"] .taara-center { order: -1; flex-direction: row; padding: 0; gap: 12px; text-align: left; min-width: 0; }
+.taara-call[data-mini="true"] .taara-orb { width: 36px; flex: none; }
+.taara-call[data-mini="true"] .taara-info { min-width: 0; }
+.taara-call[data-mini="true"] strong { font-size: 15px; }
+.taara-call[data-mini="true"] [role="status"] { margin-top: 2px; font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.taara-call[data-mini="true"] button { width: 40px; height: 40px; }
+.taara-call[data-mini="true"] .taara-controls { gap: 6px; }
+@media (max-width: 900px) {
+  .taara-call[open][data-mini="true"] { bottom: calc(84px + env(safe-area-inset-bottom)); gap: 6px; }
+}
+@media (max-width: 360px) {
+  .taara-call[data-mini="true"] .taara-orb { display: none; }
+}
+@media (max-height: 470px) {
+  .taara-call[open][data-mini="false"] { gap: 6px; padding-block: 10px; }
+  .taara-call .taara-center { flex-direction: row; padding: 0; }
+  .taara-call .taara-orb { width: 70px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .taara-icon, .taara-orb::before, .taara-orb::after { animation: none; }
+  .taara-orb { transition: none; transform: none; }
+}

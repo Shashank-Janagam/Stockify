@@ -65,6 +65,29 @@ class AgentCycle(unittest.TestCase):
         # Invalid symbol once, then two primary attempts and one fallback attempt.
         self.assertEqual(model.return_value.invoke.call_count, 4)
 
+    @patch.object(runner, "get_llm")
+    def test_entry_filter_and_cap(self, model):
+        model.return_value.invoke.return_value.content = '{"action":"BUY","symbol":"TCS"}'
+        self.agent.update(entryFilter="emaBullish", confirmationBars=2, maxOrderAmount=250)
+        result = self.run_agent()
+        self.assertIsNone(result["orderRequest"])
+        self.assertIn("confirmation", result["validationReason"])
+        self.indicators["TCS"].update(ema9=102, ema21=100, series=[dict(ema9=102, ema21=100)] * 2)
+        result = self.run_agent()
+        self.assertEqual(result["orderRequest"]["quantity"], 2)
+        self.assertEqual(result["sizing"]["orderLimit"], 250)
+        self.assertEqual(result["indicators"]["ema9"], 102)
+        self.agent["entryBlocked"] = "Paused"
+        self.assertIsNone(self.run_agent()["orderRequest"])
+
+    def test_independent_exit_policy(self):
+        self.agent.update(dailyLossLimitPct=8, stopLossPct=4, entryBlocked="Paused",
+                          positions=[dict(symbol="TCS.NS", avgPrice=103, quantity=2,
+                                          exitPolicy=dict(stopLossPct=2, takeProfitPct=5))])
+        self.assertEqual(self.run_agent()["orderRequest"]["side"], "SELL")
+        self.agent["autonomyLevel"] = "user_approval"
+        self.assertEqual(self.run_agent()["pendingApproval"]["side"], "SELL")
+
     def test_gemini_deadline(self):
         from models import llm_factory
         with patch.object(llm_factory, "next_gemini_key", return_value="test"), \

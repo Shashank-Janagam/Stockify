@@ -8,7 +8,8 @@ from models.llm_factory import get_llm
 def parse_intent(state: AgentState):
     messages = state.get("messages") or []
     pending = state.get("pending_action") or {}
-    if (pending.get("params") or {}).get("trail_unit"):
+    voice = (state.get("preferences") or {}).get("interactionMode") == "voice"
+    if pending and (voice or (pending.get("params") or {}).get("trail_unit")):
         answer = str(messages[-1].content).strip().lower() if messages and isinstance(messages[-1], HumanMessage) else ""
         if answer in ("yes", "confirm", "no", "cancel"):
             return {**new_turn_reset(), "intent": {"confirmation": "yes" if answer in ("yes", "confirm") else "no"}}
@@ -47,8 +48,27 @@ def route_intent(state: AgentState):
     if intent.get("needs_clarification"):
         return "clarify"
 
-    if (intent.get("action") or {}).get("trail_unit"):
+    action = intent.get("action") or {}
+    if action.get("trail_unit"):
         return "propose"
+
+    if (state.get("preferences") or {}).get("interactionMode") == "voice":
+        import re
+        latest = next((str(m.content) for m in reversed(state.get("messages", []))
+                       if isinstance(m, HumanMessage)), "")
+        if intent.get("agent") == "execution" and action.get("kind") in ("buy", "sell"):
+            if (not action.get("symbol") or (action.get("quantity") or 0) <= 0
+                    or len(intent.get("symbols") or []) > 1
+                    or re.search(r"\b(?:sell|exit|square\s*off)\s+all\b", latest, re.I)):
+                intent.update(needs_clarification=True, clarification_question="Which single stock and how many shares?")
+                return "clarify"
+            if re.search(r"\b(limit|stop|stoploss|stop-loss)\b", latest, re.I):
+                intent["clarification_question"] = "Please specify a market order or a supported trailing stop."
+                return "clarify"
+            return "propose"
+        if re.match(r"^(?:please\s+)?(?:buy|sell|exit|square\s*off)\b", latest.strip(), re.I):
+            intent["clarification_question"] = "Please specify one stock, the number of shares, and whether to buy or sell."
+            return "clarify"
 
     # 2.5 Deterministic override for backtest requests so LLM intent misrouting never skips AutoTrading
     last_user_msg_raw = ""

@@ -121,6 +121,36 @@ async def start_live_session(req: StartSessionRequest, request: Request):
     )
     return {"success": True, "session_id": session_id}
 
+@router.get("/live/sessions/{session_id}/strategy")
+async def get_session_strategy(session_id: str, request: Request):
+    uid = await session_identity(request)
+    session = active_sessions.get(session_id)
+    if not session or session.user_id != uid or session.session_ended:
+        raise HTTPException(404, "Active session not found")
+    pending = session.pending_strategy
+    rules = {"buyDsl": pending[0].model_dump(), "sellDsl": pending[1].model_dump()} if pending else session.active_strategy
+    return {**(rules or {}), "pending": bool(pending)}
+
+class UpdateSessionRequest(BaseModel):
+    buyDsl: dict
+    sellDsl: dict
+
+@router.put("/live/sessions/{session_id}/strategy")
+async def update_session_strategy(session_id: str, req: UpdateSessionRequest, request: Request):
+    uid = await session_identity(request)
+    session = active_sessions.get(session_id)
+    if not session or session.user_id != uid:
+        raise HTTPException(404, "Active session not found")
+    if session.session_ended:
+        raise HTTPException(409, "Session has ended")
+    try:
+        buy = LogicalCondition(**map_condition(req.buyDsl))
+        sell = LogicalCondition(**map_condition(req.sellDsl))
+    except Exception as exc:
+        raise HTTPException(400, str(exc)) from None
+    session.pending_strategy = (buy, sell)
+    return {"success": True, "message": "Update scheduled for the next candle close"}
+
 class StopSessionRequest(BaseModel):
     sessionId: str
 
@@ -338,6 +368,8 @@ class TradingSession:
         self.allocated_capital = float(allocated_capital)
         self.current_capital = float(allocated_capital)
         self.order_lock = asyncio.Lock()
+        self.active_strategy = None
+        self.pending_strategy = None
         self.pending = None
         self.session_ended = False
         self.shares_held = 0
@@ -508,6 +540,7 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
         print(f"[ERROR] Failed to parse strategy: {e}")
         return
 
+    session.active_strategy = {"buyDsl": mapped_entry, "sellDsl": mapped_exit}
     evaluator = DSLEvaluator()
     
     from indicator_engine.risk import parse_stop_loss
@@ -546,7 +579,7 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
 
     async def _tick_iterator():
         """Yields tick dicts directly from Redis pub/sub (no upstream WebSocket)."""
-        options = {"full": True} if needs_full_feed else {}
+        options = {"full": True}
         async for tick in redis_tick_stream(symbol, session_id, upstox_resolved_key, **options):
             yield tick
 
@@ -708,6 +741,15 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
 
                 latest_buy = latest_sell = False
                 if candle_new and history:
+                    if session.pending_strategy:
+                        buy_cond, sell_cond = session.pending_strategy
+                        session.active_strategy = {"buyDsl": buy_cond.model_dump(), "sellDsl": sell_cond.model_dump()}
+                        session.pending_strategy = None
+                        chart_specs, labels = chart_requests(buy_cond.model_dump(), sell_cond.model_dump(), [])
+                        session.visual_indicators = labels
+                        needs_full_feed = any(name == "OBI" or (name in STUDIES and "volume" in STUDIES[name][0])
+                                              for name, _ in chart_specs.values())
+                        await session.broadcast({"type": "strategy_updated", "visual_indicators": labels, **session.active_strategy})
                     # Signals and displayed strategy values use completed bars only.
                     df = pd.DataFrame(history).set_index("date")
                     session.last_indicators = chart_values(chart_columns(evaluator.registry, df, chart_specs), -1)

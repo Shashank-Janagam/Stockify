@@ -42,7 +42,7 @@ def test_studio_feed(interval):
     socket = AsyncMock()
     session.active_websockets.add(socket)
 
-    async def ticks(*args):
+    async def ticks(*args, **kwargs):
         for ts, price in [(tick.isoformat(), 1112), (int(tick.timestamp()*1000)+1000, 1112.9)]:
             yield {"type":"LIVE_TICK", "symbol":"INFY", "timestamp":ts, "ltp":price}
         session.session_ended = True
@@ -76,7 +76,7 @@ def test_no_history_still_streams_prices_without_orders():
         {"indicator":"SMA", "params":{"period":20}, "comparison":">", "value":0}
     ]}}
 
-    async def ticks(*args):
+    async def ticks(*args, **kwargs):
         yield {"symbol":"INFY", "timestamp":"2026-12-21T09:50:00Z", "ltp":1112.9}
         session.session_ended = True
 
@@ -92,7 +92,8 @@ def test_no_history_still_streams_prices_without_orders():
     assert session.candle_cache[0]["indicators"] == {}
 
 
-def test_daily_setup_buys_only_after_minute_closes():
+@pytest.mark.parametrize("live_update", [False, True])
+def test_daily_setup_buys_only_after_minute_closes(live_update):
     session = live.TradingSession("minute", "demo", "INFY", "test", 50000, "upstox")
     strategy = {"timeframe": "1D", "buyDsl": {"operator": "AND", "conditions": [
         {"indicator": "RSI", "params": {"period": 14}, "comparison": "<", "value": 50}
@@ -101,11 +102,16 @@ def test_daily_setup_buys_only_after_minute_closes():
     prices = [100 + i % 2 for i in range(30)]
     history = pd.DataFrame({key: prices for key in ("Open", "High", "Low", "Close", "Volume")}, index=index)
     order = AsyncMock(return_value=None)
+    replacement = live.LogicalCondition(**strategy["buyDsl"])
+    if live_update:
+        strategy["buyDsl"]["conditions"][0]["value"] = -1
 
-    async def ticks(*args):
+    async def ticks(*args, **kwargs):
         for time, price in [("45:00", 101), ("45:59", 90), ("46:01", 95), ("46:02", 96)]:
             if time == "46:01":
                 order.assert_not_awaited()
+                if live_update:
+                    session.pending_strategy = (replacement, replacement)
             yield {"symbol": "INFY", "timestamp": "2026-12-21T09:" + time + "+05:30", "ltp": price}
         session.session_ended = True
 
