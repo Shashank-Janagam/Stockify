@@ -1,11 +1,11 @@
-/* The supplied logo includes a wordmark below the avatar. Frame the avatar alone. */
+/* Transparent Taara avatar cutout (no background box). */
 .taara-icon {
   display: block;
-  width: 34px;
+  width: 36px;
   aspect-ratio: 1;
   flex: none;
   border-radius: 50%;
-  background: #000 url("./taara.png") center 24% / 110% auto no-repeat;
+  background: transparent url("./taara.png") center / contain no-repeat;
   animation: taara-breathe 3.8s ease-in-out infinite;
 }
 @keyframes taara-breathe {
@@ -71,7 +71,7 @@
   max-height: none;
   width: 100%;
   height: 100dvh;
-  background: radial-gradient(ellipse at 50% 40%,#301e28,transparent 54%), #0c0c10;
+  background: #000;
   color: #fff;
   color-scheme: dark;
   font-family: Inter, system-ui, sans-serif;
@@ -82,7 +82,7 @@
   grid-template-rows: auto minmax(min-content,1fr) minmax(48px,16dvh) auto;
   gap: 12px;
 }
-.taara-call::backdrop { background: #0c0c10; }
+.taara-call::backdrop { background: #000; }
 body:has(.taara-call:modal) { overflow: hidden; }
 .taara-toolbar { justify-content: space-between; }
 .taara-call .taara-choice > span {
@@ -108,31 +108,21 @@ body:has(.taara-call:modal) { overflow: hidden; }
 }
 .taara-orb {
   position: relative;
-  width: clamp(80px, min(32dvh, 52vw), 220px);
-  border-radius: 50%;
-  background: #000;
-  box-shadow: 0 0 54px #ed88a536;
+  width: clamp(120px, min(36dvh, 56vw), 260px);
+  aspect-ratio: 1;
+  background: transparent;
   transform: scale(calc(1 + var(--level) * .1));
   transition: transform .12s ease-out;
 }
-.taara-orb .taara-icon { width: 100%; }
-.taara-orb::before, .taara-orb::after {
-  content: "";
-  position: absolute;
-  inset: -5%;
-  border-radius: 50%;
-  border: 1px solid #ffc5d380;
-  animation: taara-ring 3s ease-out infinite;
+.taara-orb .taara-icon {
+  width: 100%;
+  height: 100%;
+  background-image: url("./taara.webp");
+  filter: none;
 }
-.taara-orb::after { animation-delay: -1.5s; }
-@keyframes taara-ring {
-  from { transform: scale(.96); opacity: .7; }
-  to { transform: scale(1.32); opacity: 0; }
+.taara-call[data-state="speaking"] .taara-orb {
+  transform: scale(calc(1.03 + var(--level) * .12));
 }
-.taara-call[data-state="speaking"] .taara-orb { box-shadow: 0 0 64px #ff829e70; }
-.taara-call[data-state="thinking"] .taara-orb::before { animation-duration: 1s; }
-.taara-call[data-state="error"] .taara-orb::before,
-.taara-call[data-state="error"] .taara-orb::after { display: none; }
 .taara-info strong { font-size: clamp(24px,4dvh,36px); letter-spacing: -.04em; }
 .taara-info [role="status"] { color: var(--rose); font-size: 15px; margin-top: 6px; }
 .taara-captions { overflow: auto; width: min(100%,640px); margin: 0 auto; text-align: center; }
