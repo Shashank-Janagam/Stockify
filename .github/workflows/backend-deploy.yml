@@ -147,6 +147,15 @@ jobs:
               echo "$CHANGED" | grep -qE '^MultiAgent/' && build_service pressrelease-cron || true
             fi
 
+            # Compose gives the monitor its own image even though it shares the
+            # order worker's Dockerfile. Recover it if a previous deploy skipped it.
+            if [ -z "$CHANGED" ] ||
+               echo "$CHANGED" | grep -qE '^(OrderExecution/|Kafka-communication/|Upstox-Backend/subscriptions\.json$|docker-compose\.yml$)' ||
+               ! docker image inspect stockify-limit-monitor:latest > /dev/null 2>&1; then
+              echo "Building limit-monitor..."
+              docker compose build limit-monitor
+            fi
+
             echo "Ensuring all services are running..."
             docker compose up -d --no-build
 
