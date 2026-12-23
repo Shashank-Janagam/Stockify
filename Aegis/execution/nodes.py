@@ -109,6 +109,9 @@ def propose(state: AgentState, config: Optional[RunnableConfig] = None):
         params=dict(action),
     )
     summary = f"You are proposing to {kind} {action.get('quantity', '')} shares of {action.get('symbol', '')}."
+    if ((state.get("preferences") or {}).get("interactionMode") == "voice"
+            and kind in ("buy", "sell") and not action.get("trail_unit")):
+        summary = f"Place a {action.get('product_type', 'Delivery')} market {kind} order for {action['quantity']} shares of {action['symbol']}?"
     if action.get("trail_unit"):
         unit = "%" if action["trail_unit"] == "PERCENT" else " INR"
         summary = (f"Place a trailing sell stop for {action['quantity']} {action['symbol']} "

@@ -36,6 +36,10 @@ export const AgentActivityCard: React.FC<AgentActivityCardProps> = ({
         credentials: "include",
         body: JSON.stringify({ approvalId, decision }),
       });
+      if(!res.ok) {
+        const result=await res.json().catch(()=>({}));
+        window.alert(result.message || "Approval could not be updated.");
+      }
       if (res.ok) {
         setApprovals((prev) => prev.filter((a) => a.id !== approvalId));
         onAction?.(`show activity for ${agent.name}`);

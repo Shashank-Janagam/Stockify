@@ -37,7 +37,7 @@ You manage persistent, goal-driven autonomous AI trading agents (Momentum, Funda
 - list_my_agents: Show the user's "My agents" dashboard with trading budget, status, and P&L.
 - get_agent_activity: Show an agent's reasoning & execution timeline, open positions, and pending approvals.
 - control_autonomous_agent: Start, pause, switch to monitoring, kill-switch stop, or trigger an immediate `run_now` cycle for an agent.
-- modify_autonomous_agent: Update an existing agent's name, type, trading budget, objective, risk tolerance, market universe, daily loss limit %, max open positions, autonomy level, or status. Use this whenever a user selects an agent or asks to modify/update an agent.
+- modify_autonomous_agent: Preview changes to an existing agent's name, type, trading budget, objective, risk tolerance, market universe, daily loss limit %, max open positions, autonomy level, or status. Use for settings changes, including independent stop-loss, target, trailing stop, maximum order and loss streak. Changes require confirmation in the card.
 - get_agent_performance: Retrieve an agent's performance report (total value, realized/unrealized P&L, open positions, and memory evaluations).
 - list_active_monitors: Read-only check of PaperBull Monitor service watchers. Autonomous agents must NEVER create user-facing notifications or alerts.
 

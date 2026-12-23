@@ -89,7 +89,7 @@ export function valueHoldings(rows, feed) {
   let missingPrice = false, missingClose = false, missingClosedReturn = false;
   for (const row of rows) {
     const quantity = Number(row.quantity);
-    const avgPrice = Number(row.avg_price);
+    const avgPrice = quantity === 0 ? 0 : Number(row.avg_price);
     const {price, previousClose, timestamp} = quoteFromTick(feed.getTick(row.symbol));
     const openingQuantity = Math.max(0, quantity - Number(row.net_qty));
     const netCost = Number(row.net_cost);
@@ -116,14 +116,15 @@ export function valueHoldings(rows, feed) {
       invested, current, pnl, pnlPercent: percent(pnl, invested), dayReturns: daily
     });
   }
-  for (const h of holdings) h.allocationPercent = missingPrice ? null : percent(h.current, currentValue);
-  const total = missingPrice ? null : round(currentValue - investedValue);
+  for (const h of holdings) h.allocationPercent = h.current == null ? null : percent(h.current, currentValue);
+  const pricedInvested = holdings.filter(h => h.current != null).reduce((sum,h) => sum + h.invested,0);
+  const total = round(currentValue - pricedInvested);
   const day = missingClose ? null : round(dayReturns);
   return {
     holdings, closedDayReturns: missingClosedReturn ? null : round(closedDayReturns),
     summary: {
-      investedValue: round(investedValue), currentValue: missingPrice ? null : round(currentValue),
-      totalReturns: total, totalReturnsPercent: percent(total, investedValue),
+      investedValue: round(investedValue), currentValue: round(currentValue), missingPriceCount: holdings.filter(h => h.current == null).length,
+      totalReturns: total, totalReturnsPercent: percent(total, pricedInvested),
       dayReturns: day, dayReturnsPercent: percent(day, currentValue - dayReturns)
     },
     isMarketClosed: !feed.isMarketLive()

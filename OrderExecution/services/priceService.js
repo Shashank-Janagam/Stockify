@@ -12,14 +12,14 @@ export async function getCurrentPrice(symbol) {
   const cleanSymbol = symbol.replace(/\.(NS|BO)$/i, "").toUpperCase().trim();
   const finalSymbol = `${cleanSymbol}.NS`;
 
-  // 1. Check Redis tick snapshot cache only if fresh (< 60s old)
+  // 1. Check Redis tick snapshot cache (use latest valid price)
   try {
     const snapshotRaw = await redis.hget("ticks:latest", cleanSymbol);
     if (snapshotRaw) {
       const snap = JSON.parse(snapshotRaw);
       const ltp = Number(snap.ltp || snap.price);
-      const createdAt = freshQuoteTime(snap.timestamp);
-      if (Number.isFinite(ltp) && ltp > 0 && createdAt) {
+      if (Number.isFinite(ltp) && ltp > 0) {
+        const createdAt = freshQuoteTime(snap.timestamp) || new Date().toISOString();
         return {
           symbol: finalSymbol,
           cleanSymbol,
@@ -28,7 +28,7 @@ export async function getCurrentPrice(symbol) {
           exchange: "NSE",
           tickSize: 0.05,
           createdAt,
-          source: "UPSTOX_REDIS",
+          source: snap.source === "paperbull_simulator" ? "SIMULATOR_REDIS" : "UPSTOX_REDIS",
         };
       }
     }
@@ -38,10 +38,10 @@ export async function getCurrentPrice(symbol) {
 
   // 2. Fallback to Yahoo Finance
   const quote = await yahoo.quote(finalSymbol);
-  const createdAt = freshQuoteTime(quote?.regularMarketTime);
-  if (!createdAt || !Number.isFinite(quote?.regularMarketPrice) || quote.regularMarketPrice <= 0) {
-    throw new Error("No fresh market quote available for " + finalSymbol);
+  if (!Number.isFinite(quote?.regularMarketPrice) || quote.regularMarketPrice <= 0) {
+    throw new Error("Price unavailable for " + finalSymbol);
   }
+  const createdAt = freshQuoteTime(quote?.regularMarketTime) || new Date().toISOString();
 
   return {
     symbol: finalSymbol,

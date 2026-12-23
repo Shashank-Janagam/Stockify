@@ -81,6 +81,8 @@ UNIVERSE_TICKERS = {
 }
 
 TYPE_PERSONAS = {
+    "intraday": "Intraday analyst — look for short-term setups within the trading day. Orders are delivery paper trades.",
+    "swing": "Swing analyst — seek multi-session setups and avoid reacting to minute noise.",
     "momentum": "Momentum Agent — focus on strong trends, breakouts, and relative price strength.",
     "fundamental": "Fundamental Agent — focus on quality large-caps, earnings resilience, and fair value.",
     "news_sentiment": "News & Sentiment Agent — focus on market sentiment shifts and sector rotation.",
@@ -271,30 +273,38 @@ def perception_node(state: AutonomousCycleState) -> AutonomousCycleState:
         str(agent.get("riskTolerance", "moderate")).lower(), .15)
     capital = float(agent.get("virtualCapital", 0))
     budget = min(float(agent.get("cashBalance", 0)), max(0, float(agent.get("walletAvailable", 0))), capital * allocation)
+    budget = min(budget, agent.get("maxOrderAmount") or budget)
+    if agent.get("entryBlocked"):
+        budget = 0
     pnl = agent.get("dailyPnl")
     if not isinstance(pnl, (int, float)) or not math.isfinite(pnl) or pnl <= -capital * float(agent.get("dailyLossLimitPct", 2)) / 100:
         budget = 0
     eligible = [q for q in snapshots if clean(q["symbol"]) in held or
                 (q["price"] <= budget and len(held) < int(agent.get("maxOpenPositions", 5)))]
     keys = [clean(q["symbol"]) for q in eligible]
-    analysis, issue = _fetch_monitor_analysis(keys, agent)
+    analysis, issue = ({}, "") if agent.get("strategySignals") is not None else _fetch_monitor_analysis(keys, agent)
     for q in eligible:
         ind = analysis.get(clean(q["symbol"]))
         if ind and all(isinstance(ind.get(k), (float, int)) and math.isfinite(ind[k])
                        for k in ("rsi14", "ema9", "ema21", "sma50", "macdHist")):
             q["indicators"] = {k: ind.get(k) for k in ("rsi14", "ema9", "ema21", "sma50", "macdHist", "signal")}
+            if agent.get("entryFilter", "any") != "any":
+                n = int(agent.get("confirmationBars", 1))
+                q["evidence"] = [{k: row.get(k) for k in ("rsi14", "ema9", "ema21")}
+                                 for row in ind.get("series", [])[-n:]]
     if not eligible:
         issue = "No fresh quotes." if not snapshots else "No eligible positions or affordable entries within risk limits."
         if snapshots and budget == 0:
             issue = "Buy blocked by wallet funds, agent budget or daily risk limits." if pnl is not None else "Daily P&L unavailable."
     mon_hits = sum("indicators" in q for q in eligible)
     # Keep held symbols for deterministic protection, even during a Monitor outage.
-    candidates = [q for q in eligible if clean(q["symbol"]) in held or "indicators" in q]
+    candidates = [q for q in eligible if agent.get("strategySignals") is not None or clean(q["symbol"]) in held or "indicators" in q]
     monitor_signals = _fetch_monitor_signals(uid, set(keys)) if mon_hits else []
     triggered_count = sum(1 for m in monitor_signals if m.get("triggered"))
 
     news_headlines: List[str] = []
-    if mon_hits and agent.get("agentType") in ("news_sentiment", "adaptive", "fundamental"):
+    if mon_hits and (agent.get("newsMode") == "on" or (agent.get("newsMode") != "off" and
+            agent.get("agentType") in ("news_sentiment", "adaptive", "fundamental"))):
         news_headlines = _get_cached_news_headlines()
 
     top_summary = ", ".join(
@@ -331,12 +341,12 @@ def reasoning_node(state: AutonomousCycleState) -> AutonomousCycleState:
         for s in snapshots if s.get("symbol")
     }
     positions = agent.get("positions") or []
-    loss_limit_pct = float(agent.get("dailyLossLimitPct", 2.0))
+    loss_limit_pct = float(agent.get("stopLossPct", agent.get("dailyLossLimitPct", 2.0)))
     risk_tol = str(agent.get("riskTolerance", "moderate")).lower()
     take_profit_pct = 0.8 if risk_tol == "aggressive" else 1.5
 
     # 1. Deterministic price-reaction checks on existing positions (Stop-Loss / Take-Profit)
-    if is_autonomous_active and positions:
+    if agent.get("status") == "running" and positions:
         for pos in positions:
             p_sym = str(pos.get("symbol") or "").upper()
             p_clean = p_sym.replace(".NS", "").replace(".BO", "")
@@ -345,12 +355,19 @@ def reasoning_node(state: AutonomousCycleState) -> AutonomousCycleState:
             cur_p = float(snap["price"]) if snap else 0
             if avg_p > 0 and cur_p > 0:
                 move_pct = ((cur_p - avg_p) / avg_p) * 100.0
-                if move_pct <= -loss_limit_pct:
+                policy = pos.get("exitPolicy") or agent
+                stop = float(policy.get("stopLossPct", loss_limit_pct))
+                target = float(policy.get("takeProfitPct", take_profit_pct))
+                trail = policy.get("trailingPct", 0)
+                if trail and cur_p <= (pos.get("highWater") or avg_p) * (1 - trail / 100) + 1e-10:
+                    return {"reasoning_output": {"action": "SELL", "symbol": p_sym, "strategy": "trailing_stop",
+                            "rationale": f"{p_clean} reached the {trail}% trailing stop."}, "logs": state.get("logs", [])}
+                if move_pct <= -stop + 1e-10:
                     decision = {
                         "action": "SELL",
                         "symbol": p_sym,
                         "strategy": "stop_loss_protection",
-                        "rationale": f"Stop-loss triggered on {p_clean}: price ₹{cur_p:,.2f} fell {move_pct:.2f}% from entry ₹{avg_p:,.2f} (limit -{loss_limit_pct}%).",
+                        "rationale": f"Stop-loss triggered on {p_clean}: price ₹{cur_p:,.2f} fell {move_pct:.2f}% from entry ₹{avg_p:,.2f} (limit -{stop}%).",
                     }
                     logs = list(state.get("logs") or [])
                     logs.append({
@@ -360,7 +377,7 @@ def reasoning_node(state: AutonomousCycleState) -> AutonomousCycleState:
                         "details": {"action": "SELL", "symbol": p_sym, "movePct": round(move_pct, 2)},
                     })
                     return {"reasoning_output": decision, "logs": logs}
-                if move_pct >= take_profit_pct:
+                if move_pct >= target - 1e-10:
                     decision = {
                         "action": "SELL",
                         "symbol": p_sym,
@@ -375,6 +392,20 @@ def reasoning_node(state: AutonomousCycleState) -> AutonomousCycleState:
                         "details": {"action": "SELL", "symbol": p_sym, "movePct": round(move_pct, 2)},
                     })
                     return {"reasoning_output": decision, "logs": logs}
+
+    if agent.get("strategySignals") is not None:
+        eligible = agent["strategySignals"]
+        held = {str(p.get("symbol", "")).upper().removesuffix(".NS") for p in positions}
+        for symbol, signal in eligible.items():
+            key = symbol.upper().removesuffix(".NS")
+            if not signal.get("ready"):
+                continue
+            action = "SELL" if key in held and signal.get("sell") else "BUY" if key not in held and signal.get("buy") else None
+            if action:
+                decision = {"action": action, "symbol": key + ".NS", "strategy": agent.get("strategyName", "saved strategy"),
+                            "rationale": "Saved Studio strategy produced a " + action + " signal on the closed candle."}
+                return {"reasoning_output": decision, "logs": state.get("logs", [])}
+        return {"reasoning_output": {"action": "HOLD", "rationale": "Linked Studio strategy has no eligible signal."}, "logs": state.get("logs", [])}
 
     if "quotes" in agent:
         snapshots = [s for s in snapshots if s.get("indicators")]
@@ -394,6 +425,8 @@ def reasoning_node(state: AutonomousCycleState) -> AutonomousCycleState:
     prompt = f"""You are {agent.get('name')} ({persona}).
 Objective: {agent.get('objective')}
 Risk tolerance: {agent.get('riskTolerance')}
+Entry restriction: {agent.get('entryBlocked') or agent.get('entryFilter', 'any')}. Only propose SELL or HOLD when entries are blocked.
+Maximum per buy: {agent.get("maxOrderAmount") or "risk allocation"}. Use only the supplied evidence.
 Agent cash budget: ₹{agent.get('cashBalance', 0):,.2f}
 Wallet available after pending buys: ₹{agent.get('walletAvailable', 0):,.2f}
 Current open positions: {json.dumps(agent.get('positions', []))}
@@ -529,7 +562,8 @@ def planning_node(state: AutonomousCycleState) -> AutonomousCycleState:
         held = next((p for p in agent.get("positions", []) if str(p.get("symbol", "")).upper().removesuffix(".NS") == str(snap["symbol"]).upper().removesuffix(".NS")), {})
         capital = float(agent.get("virtualCapital", 0))
         budget = max(0, min(cash, float(agent.get("walletAvailable", 0)), capital * risk_alloc,
-                            capital * .35 - float(held.get("quantity", 0)) * price))
+                            float(agent.get("maxOrderAmount") or capital),
+                            capital * float(agent.get("maxExposurePct", 35)) / 100 - float(held.get("quantity", 0)) * price))
         qty = max(1, int(budget // price)) if budget >= price else 0
     else:
         snap_clean = str(snap["symbol"]).upper().replace(".NS", "").replace(".BO", "")
@@ -556,6 +590,7 @@ def planning_node(state: AutonomousCycleState) -> AutonomousCycleState:
         "symbol": snap["symbol"],
         "quantity": qty,
         "price": round(price, 2),
+        "evidence": snap.get("evidence", []),
         "strategy": decision.get("strategy", agent.get("agentType")),
         "rationale": decision.get("rationale", ""),
     }
@@ -582,6 +617,24 @@ def validation_node(state: AutonomousCycleState) -> AutonomousCycleState:
             "details": {"ok": True},
         })
         return {"validation_ok": True, "validation_reason": "no_order", "logs": logs}
+
+    if order["side"] == "BUY":
+        if agent.get("entryBlocked"):
+            return {"validation_ok": False, "validation_reason": agent["entryBlocked"], "logs": logs}
+        if agent.get("maxOrderAmount") and order["price"] * order["quantity"] > agent["maxOrderAmount"]:
+            return {"validation_ok": False, "validation_reason": "Per-buy limit reached.", "logs": logs}
+        check = agent.get("entryFilter", "any")
+        if check != "any":
+            n = agent.get("confirmationBars", 1)
+            bars = order.get("evidence", [])[-n:]
+            def passes(bar):
+                if check in ("rsiBelow", "rsiAbove"):
+                    rsi = bar.get("rsi14")
+                    return rsi is not None and (rsi < agent["rsiLevel"] if check == "rsiBelow" else rsi > agent["rsiLevel"])
+                fast, slow = bar.get("ema9"), bar.get("ema21")
+                return fast is not None and slow is not None and (fast > slow if check == "emaBullish" else fast < slow)
+            if len(bars) != n or not all(map(passes, bars)):
+                return {"validation_ok": False, "validation_reason": "Entry confirmation failed: " + check, "logs": logs}
 
     # 1. Daily loss limit check
     virtual_cap = float(agent.get("virtualCapital", 100000))
@@ -617,8 +670,8 @@ def validation_node(state: AutonomousCycleState) -> AutonomousCycleState:
         existing_pos = next((p for p in positions if p.get("symbol") == order["symbol"]), None)
         existing_val = float(existing_pos.get("quantity", 0)) * float(existing_pos.get("currentPrice") or existing_pos.get("avgPrice") or 0) if existing_pos else 0.0
         new_exposure_pct = ((existing_val + order["quantity"] * order["price"]) / virtual_cap) * 100
-        if new_exposure_pct > 35.0:
-            reason = f"Blocked BUY: {order['symbol']} exposure ({new_exposure_pct:.1f}%) exceeds 35% single-stock cap."
+        if new_exposure_pct > agent.get("maxExposurePct", 35):
+            reason = f"Blocked BUY: {order['symbol']} exposure ({new_exposure_pct:.1f}%) exceeds the configured maximum single-stock cap."
             logs.append({"timestamp": _now_iso(), "phase": "validation", "description": reason, "details": {"ok": False}})
             return {"validation_ok": False, "validation_reason": reason, "logs": logs}
 
@@ -725,7 +778,19 @@ def run_autonomous_cycle(agent: Dict[str, Any], memories: List[Dict[str, Any]], 
         for s in (result.get("market_snapshot") or [])
         if s.get("symbol") and s.get("price")
     }
+    decision = result.get("reasoning_output") or {}
+    snap = next((s for s in result.get("market_snapshot", []) if s["symbol"] == decision.get("symbol")), {})
+    held = next((p for p in agent.get("positions", []) if p["symbol"].removesuffix(".NS") ==
+                 snap.get("symbol", "").removesuffix(".NS")), {})
+    capital = agent.get("virtualCapital", 0)
+    allocation = {"conservative": .10, "moderate": .18, "aggressive": .25}.get(agent.get("riskTolerance", "moderate"), .15)
     payload = {
+        "indicators": snap.get("indicators"),
+        "sizing": {
+            "allocation": capital * allocation,
+            "orderLimit": agent.get("maxOrderAmount") or None,
+            "exposureLeft": capital * agent.get("maxExposurePct", 35) / 100 - held.get("quantity", 0) * snap.get("price", 0),
+        } if decision.get("action") == "BUY" else None,
         "logs": result.get("logs", []),
         "decision": result.get("reasoning_output"),
         "validationReason": result.get("validation_reason"),

@@ -33,6 +33,7 @@ export const AgentDashboardCard: React.FC<AgentDashboardCardProps> = ({ agents: 
   }, []);
 
   const updateStatus = async (id: string, nextStatus: string) => {
+    if(nextStatus!=="running" && !window.confirm("Suspend all automated activity including exits? Positions and submitted orders remain.")) return;
     setBusyId(id);
     try {
       const res = await fetch(`${HOST}/api/agents/${id}/status`, {
@@ -58,6 +59,25 @@ export const AgentDashboardCard: React.FC<AgentDashboardCardProps> = ({ agents: 
         credentials: "include",
       });
       onAction?.(`show activity for ${agent.name}`);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const deleteAgent = async (agent: any) => {
+    if (!window.confirm(`Delete agent "${agent.name}"? This cannot be undone.`)) return;
+    setBusyId(agent.id);
+    try {
+      const res = await fetch(`${HOST}/api/agents/${agent.id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        setAgents((prev) => prev.filter((a) => a.id !== agent.id));
+      } else {
+        window.alert(data.message || "Failed to delete agent.");
+      }
     } finally {
       setBusyId(null);
     }
@@ -132,7 +152,7 @@ export const AgentDashboardCard: React.FC<AgentDashboardCardProps> = ({ agents: 
                   <div style={{ fontSize: "12px", color: "#64748b", marginTop: "3px" }}>
                     {String(a.agentType || "adaptive").replace("_", " ")} · Budget ₹{Number(a.virtualCapital || 0).toLocaleString("en-IN")} · {a.marketUniverse} ·{" "}
                     <span style={{ fontWeight: 600, color: a.autonomyLevel === "autonomous" ? "#059669" : "#b45309" }}>
-                      {a.autonomyLevel === "autonomous" ? "Autonomous" : a.autonomyLevel === "research_only" ? "Research" : "Approval"}
+                      {a.autonomyLevel === "autonomous" ? "Autonomous" : a.autonomyLevel === "research_only" ? "Research" : a.autonomyLevel === "shadow" ? "Shadow" : "Approval"}
                     </span>
                   </div>
                   <AgentStatus agent={a} compact />
@@ -153,13 +173,14 @@ export const AgentDashboardCard: React.FC<AgentDashboardCardProps> = ({ agents: 
                       type="button"
                       disabled={busyId === a.id}
                       onClick={async () => {
+                        if(!window.confirm("Save automatic paper orders and the current settings as defaults for "+a.name+"?")) return;
                         setBusyId(a.id);
                         try {
                           const res = await fetch(`${HOST}/api/agents/${a.id}`, {
                             method: "PATCH",
                             headers: { "Content-Type": "application/json" },
                             credentials: "include",
-                            body: JSON.stringify({ autonomyLevel: "autonomous", status: "running" }),
+                            body: JSON.stringify({ autonomyLevel: "autonomous", status: "running",version:a.policyVersion ?? 0 }),
                           });
                           const d = await res.json();
                           if (d.success && d.agent) {
@@ -206,6 +227,15 @@ export const AgentDashboardCard: React.FC<AgentDashboardCardProps> = ({ agents: 
                     style={{ padding: "5px 9px", borderRadius: "7px", border: "none", background: "#0f172a", color: "#fff", fontSize: "11px", fontWeight: 600, cursor: "pointer" }}
                   >
                     Log
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyId === a.id}
+                    onClick={() => deleteAgent(a)}
+                    title={`Delete ${a.name}`}
+                    style={{ padding: "5px 9px", borderRadius: "7px", border: "1px solid #e2e8f0", background: "transparent", color: "#dc2626", fontSize: "11px", fontWeight: 600, cursor: "pointer" }}
+                  >
+                    Delete
                   </button>
                 </div>
               </div>

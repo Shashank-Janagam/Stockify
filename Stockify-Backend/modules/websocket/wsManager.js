@@ -9,6 +9,8 @@ import { getNSETopGainers, getNSETopLosers, NIFTY_100_SYMBOLS, getMoverScore, se
 import { resolveToCleanSymbol, resolveCompanyName, isInstrumentKey } from "../stocks/instrumentResolver.js";
 import { upstoxFeedService } from "./upstoxFeed.service.js";
 import { getSubscriber } from "../../cache/redisClient.js";
+import { sendPushToUser } from "../notifications/webPush.service.js";
+import { syncUserAgentsAfterManualSell } from "../agents/agentOrders.js";
 
 // We'll need these from holdings.js, so we should export them there or duplicate/refactor
 // For speed, let's assume we can refactor holdings.js to export its logic
@@ -62,9 +64,31 @@ export  class WebSocketManager {
         if (channel === "ORDER_EXECUTED") {
           try {
             const data = JSON.parse(message);
-            const { userId, symbol, stockName, category, isStoploss, side, quantity, price, orderId, tradeId, orderType } = data;
+            const { userId, symbol, stockName, category, isStoploss, side, quantity, price, orderId, tradeId, orderType, realizedPnl } = data;
             holdingsService?.holdingStream.invalidate(userId);
             const stoplossTriggered = isStoploss === true || (category && String(category).toUpperCase() === "STOPLOSS");
+
+            // Native OS push notification (Windows / Android / iOS notification bar)
+            const totalValue = Number(quantity || 0) * Number(price || 0);
+            const cleanSym = String(symbol || "").replace(/\.(NS|BO)$/i, "");
+            const isSell = String(side || "").toUpperCase() === "SELL";
+            // Keep AEGIS agents in sync when the user sells shares manually outside the agent
+            if (isSell && String(category || "").toUpperCase() !== "AEGIS_AGENT") {
+              syncUserAgentsAfterManualSell(getDb(), userId, symbol).catch(() => {});
+            }
+            const hasPnl = isSell && realizedPnl != null && Number.isFinite(Number(realizedPnl));
+            const pnlVal = hasPnl ? Number(realizedPnl) : 0;
+            const pnlLine = hasPnl
+              ? ` · P&L ${pnlVal >= 0 ? "+" : "-"}₹${Math.abs(pnlVal).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+              : "";
+            sendPushToUser(userId, {
+              title: `${stoplossTriggered ? "Stoploss Triggered" : "Order Executed"} · ${cleanSym}`,
+              body: `${side} ${quantity} share${Number(quantity) === 1 ? "" : "s"} @ ₹${Number(price || 0).toFixed(2)}\nTotal ₹${totalValue.toLocaleString("en-IN", { maximumFractionDigits: 2 })}${pnlLine}`,
+              symbol: cleanSym,
+              url: "/portfolio",
+              tag: `order-${orderId || cleanSym}`,
+              actionLabel: "View Portfolio",
+            }).catch(() => {});
 
             this.clients.forEach((client, ws) => {
               if (String(client.sqlUserId) === String(userId) || String(client.userId) === String(userId)) {
@@ -72,7 +96,7 @@ export  class WebSocketManager {
                   ws.send(JSON.stringify({
                     type: "ORDER_EXECUTED",
                     symbol,
-                    stockName: stockName || data.name || symbol,
+                    stockName: stockName || symbol,
                     category: category || "REGULAR",
                     isStoploss: !!stoplossTriggered,
                     side,
@@ -91,6 +115,16 @@ export  class WebSocketManager {
           try {
             const data = JSON.parse(message);
             const { userId, userUid, symbol, side, orderId, quantity, error, message: failMessage } = data;
+            const cleanFailSym = String(symbol || "").replace(/\.(NS|BO)$/i, "");
+            sendPushToUser(userUid || userId, {
+              title: `Order Failed · ${cleanFailSym || side || "Trade"}`,
+              body: `${side ? `${side} ` : ""}${quantity ? `${quantity} ` : ""}${cleanFailSym ? `${cleanFailSym} — ` : ""}${failMessage || error || "Execution failed."}`,
+              symbol: cleanFailSym,
+              url: "/portfolio",
+              tag: `order-fail-${orderId || cleanFailSym}`,
+              actionLabel: "Check Orders",
+              requireInteraction: true,
+            }).catch(() => {});
             this.clients.forEach((client, ws) => {
               const matchesUser =
                 (userId != null && (String(client.sqlUserId) === String(userId) || String(client.userId) === String(userId))) ||
@@ -115,12 +149,12 @@ export  class WebSocketManager {
             const { userId, symbol, stockName, price, reason, strategyName, strategy_name, indicators, timestamp } = data;
             const alertPayload = {
               type: "ALERT_TRIGGERED",
-              category: "ALERT",
+              category: data.category || "ALERT",
               symbol: symbol,
-              stockName: stockName || data.name || symbol,
+              stockName: stockName || symbol,
               price: price != null ? Number(price) : null,
-              reason: reason || "Condition met",
-              strategyName: strategyName || strategy_name || "Smart Watcher Alert",
+              reason: reason || data.message || "Condition met",
+              strategyName: data.agentName || strategyName || strategy_name || "Smart Watcher Alert",
               indicators: indicators || {},
               timestamp: timestamp || new Date().toISOString(),
             };

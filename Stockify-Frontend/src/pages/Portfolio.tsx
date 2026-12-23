@@ -458,7 +458,6 @@ const Portfolio = () => {
         {tab === "holdings"  && <div className="pc-layer"><div className="pc-layer-body" style={{ padding: 0 }}><HoldingsPage /></div></div>}
         {tab === "positions" && <div className="pc-layer"><div className="pc-layer-body" style={{ padding: 0 }}><PositionsPage /></div></div>}
         {tab === "orders"    && <div className="pc-layer"><div className="pc-layer-body" style={{ padding: 0 }}><OrderHistory /></div></div>}
-        {tab === "algo_orders" && <div className="pc-layer"><div className="pc-layer-body" style={{ padding: 0 }}><OrderHistory isAlgoOnly={true} /></div></div>}
 
         {tab === "overview" && (
           <>

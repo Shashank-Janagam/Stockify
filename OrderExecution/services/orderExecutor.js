@@ -638,6 +638,7 @@ async function executeSellOrder(order) {
         isStoploss,
         quantity,
         price: pricePerShare,
+        realizedPnl: Number(totalRealizedPnL.toFixed(2)),
         orderType: order.orderType === "LIMIT" ? "Limit" : "Market",
       })
     ).catch(() => {});
@@ -686,6 +687,16 @@ async function executeSellOrder(order) {
   } catch (err) {
     await client.query("ROLLBACK").catch(() => {});
     console.error(`[OrderExecutor] ❌ SELL execution error:`, err);
+    if (order.orderType !== "LIMIT") await markOrderFailedAndNotify(client, {
+      orderId: order.orderId,
+      userId: order.userId,
+      userUid: order.userUid,
+      symbol: order.symbol,
+      side: "SELL",
+      quantity: order.quantity,
+      error: "EXECUTION_FAILED",
+      message: err.message,
+    });
     return {
       success: false,
       deferred: order.orderType === "LIMIT",

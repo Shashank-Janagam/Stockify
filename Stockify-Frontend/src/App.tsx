@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { useState, useEffect, useContext } from "react";
+import { TaaraProvider } from "./components/aegis/TaaraProvider";
 import NavBar from "./components/layout/Navbar.tsx";
 import LoginModal from "./components/auth/LoginModule.tsx";
 import CookieConsent from "./components/layout/CookieConsent.tsx";
@@ -27,7 +28,6 @@ import AlertsPage from "./pages/AlertsPage.tsx";
 import { ThemeProvider } from "./context/ThemeContext";
 
 import AuthProvider, { AuthContext } from "./auth/AuthProvider.tsx";
-import GlobalOrderNotification from "./components/common/GlobalOrderNotification.tsx";
 
 /* ---------------- TITLE MANAGER ---------------- */
 
@@ -100,14 +100,12 @@ const PaperBull = () => {
   return (
     <WebSocketProvider>
       <ExploreSSEProvider> {/* 🔥 PERSISTENT SSE */}
+        <TaaraProvider key={user?.uid ?? "guest"} uid={user?.uid}>
         <RouteTitleManager />
 
         <CookieConsent />
 
         <NavBar onLoginClick={() => setShowLogin(true)} />
-
-        {/* Global Order Execution Notification */}
-        <GlobalOrderNotification />
 
         {showLogin && (
           <LoginModal onClose={() => setShowLogin(false)} />
@@ -238,6 +236,7 @@ const PaperBull = () => {
           </Routes>
         </div>
         <Footer />
+        </TaaraProvider>
       </ExploreSSEProvider>
     </WebSocketProvider>
   );

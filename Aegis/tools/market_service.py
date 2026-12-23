@@ -249,7 +249,17 @@ def get_live_stock_quote(symbol: str) -> Dict[str, Any]:
         }
     except Exception as e:
         print(f"[MarketService Error] Quote failed for {symbol}: {e}", flush=True)
-        return {"error": f"Failed to fetch live quote for {symbol}: {str(e)}"}
+        # Help the agent recover when a wrong/misheard symbol is passed
+        suggestions = search_stocks_direct(symbol, limit=5)
+        if suggestions:
+            return {
+                "error": f"Symbol '{symbol}' was not found on NSE/Yahoo. Resolve by company name before retrying.",
+                "suggestions": [
+                    {"symbol": s.get("symbol"), "name": s.get("name")}
+                    for s in suggestions
+                ],
+            }
+        return {"error": f"Symbol '{symbol}' was not found. Search by full company name using search_stocks first."}
 
 
 # ==============================================================================
@@ -369,6 +379,19 @@ def search_stocks_direct(query: str, limit: int = 15) -> List[Dict[str, Any]]:
             contains_matches.append(item)
 
     combined = exact_matches + prefix_matches + contains_matches
+
+    # Fuzzy fallback for misheard / slightly misspelled voice company names
+    if not combined and len(q) >= 3:
+        import difflib
+        sym_map = {item["symbol"]: item for item in INSTRUMENTS}
+        name_map = {item["name"].upper(): item for item in INSTRUMENTS}
+        for match in difflib.get_close_matches(q, list(sym_map.keys()), n=limit, cutoff=0.6):
+            combined.append(sym_map[match])
+        if len(combined) < limit:
+            for match in difflib.get_close_matches(q, list(name_map.keys()), n=limit - len(combined), cutoff=0.55):
+                item = name_map[match]
+                if item not in combined:
+                    combined.append(item)
     
     # If no local instruments matched, query yfinance search
     if not combined:

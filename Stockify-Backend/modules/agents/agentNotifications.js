@@ -1,6 +1,7 @@
 import { db as sql } from "../../db/sql.js";
 import redis from "../../cache/redisClient.js";
 import { sendNotification } from "../../kafka/index.js";
+import { sendPushToUser } from "../notifications/webPush.service.js";
 
 /**
  * Send an AEGIS autonomous agent notification across:
@@ -28,6 +29,7 @@ export async function notifyAgentEvent({
       user_id: userId,
       agentId: agentId ? String(agentId) : undefined,
       agentName: agentName || "AEGIS Agent",
+      stockName: symbol || agentName || "AEGIS Agent",
       category: "AEGIS_AGENT",
       type: eventType || "AEGIS_AGENT_UPDATE",
       title,
@@ -76,6 +78,21 @@ export async function notifyAgentEvent({
       await sendNotification(payload);
     } catch (kafkaErr) {
       console.warn("[AgentNotify] Kafka notification publish failed:", kafkaErr.message);
+    }
+
+    // Native OS / mobile push notification bar (Windows / Android / iOS)
+    try {
+      await sendPushToUser(userId, {
+        title: title || `${agentName || "AEGIS Agent"} · Update`,
+        body: message || "Agent event recorded.",
+        symbol,
+        url: "/aegis",
+        tag: `agent-${agentId || "update"}`,
+        actionLabel: status === "PENDING_APPROVAL" ? "Review & Approve" : "Open Agent",
+        requireInteraction: status === "PENDING_APPROVAL" || status === "FAILED" || status === "REJECTED",
+      });
+    } catch (pushErr) {
+      console.warn("[AgentNotify] Web Push send failed:", pushErr.message);
     }
   } catch (err) {
     console.warn("[AgentNotify] Unexpected notification error:", err.message);
