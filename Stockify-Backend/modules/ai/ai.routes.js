@@ -1,5 +1,6 @@
 import express from 'express';
 import { registerChatSharing } from './chatSharing.js';
+import { registerAegisPreferences } from './aegisPreferences.js';
 import requireAuth from '../../Middleware/requireAuth.js';
 
 const router = express.Router();
@@ -151,6 +152,7 @@ import { generateTitle, isPreview, topicTitle } from "./chatTitle.js";
 const metadata = { id: 1, title: 1, updatedAt: 1, pinned: 1, archived: 1, locked: 1, project: 1, _id: 0 };
 
 registerChatSharing(router, requireAuth, () => getDb().collection('aegis_conversations'));
+registerAegisPreferences(router, requireAuth, () => getDb().collection('aegis_preferences'));
 
 router.get('/aegis/conversations', requireAuth, async (req, res) => {
   try {

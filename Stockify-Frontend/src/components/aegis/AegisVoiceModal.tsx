@@ -84,6 +84,124 @@ export default function AegisVoiceModal({ voice, setVoice, persona, voiceInstruc
   const [aiText, setAiText] = useState("");
   const [toolQuery, setToolQuery] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [miniPos, setMiniPos] = useState<{ x: number; y: number } | null>(() => {
+    try {
+      const raw = localStorage.getItem("paperbull.taara.pos");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Number.isFinite(parsed?.x) && Number.isFinite(parsed?.y)) return parsed;
+      }
+    } catch { /* ignore */ }
+    return null;
+  });
+  const [miniWidth, setMiniWidth] = useState<number>(() => {
+    try {
+      const w = Number(localStorage.getItem("paperbull.taara.width"));
+      if (Number.isFinite(w) && w >= 210 && w <= 560) return w;
+    } catch { /* ignore */ }
+    return 290;
+  });
+  const dragRef = useRef<{
+    mode: "move" | "resize";
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+    origW: number;
+  } | null>(null);
+
+  const clampMini = (x: number, y: number, w: number, h: number) => {
+    const pad = 8;
+    const maxX = Math.max(pad, window.innerWidth - w - pad);
+    const maxY = Math.max(pad, window.innerHeight - h - pad);
+    return {
+      x: Math.min(Math.max(pad, x), maxX),
+      y: Math.min(Math.max(pad, y), maxY),
+    };
+  };
+
+  useEffect(() => {
+    if (!mini) return;
+    const onWinResize = () => {
+      const el = dialog.current;
+      const h = el?.offsetHeight || 66;
+      const nextW = Math.min(miniWidth, Math.max(210, window.innerWidth - 16));
+      if (nextW !== miniWidth) setMiniWidth(nextW);
+      setMiniPos((prev) => (prev ? clampMini(prev.x, prev.y, nextW, h) : prev));
+    };
+    window.addEventListener("resize", onWinResize);
+    return () => window.removeEventListener("resize", onWinResize);
+  }, [mini, miniWidth]);
+
+  const onMiniPointerDown = (e: React.PointerEvent<HTMLDialogElement>) => {
+    if (!mini) return;
+    const target = e.target as HTMLElement;
+    if (target.closest("button, select, input, textarea, .taara-resize-handle")) return;
+    const el = dialog.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    dragRef.current = {
+      mode: "move",
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: rect.left,
+      origY: rect.top,
+      origW: rect.width,
+    };
+    el.setPointerCapture(e.pointerId);
+    el.setAttribute("data-dragging", "true");
+  };
+
+  const onResizePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!mini) return;
+    e.stopPropagation();
+    const el = dialog.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    dragRef.current = {
+      mode: "resize",
+      startX: e.clientX,
+      startY: e.clientY,
+      origX: rect.left,
+      origY: rect.top,
+      origW: rect.width,
+    };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const onMiniPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    const d = dragRef.current;
+    const el = dialog.current;
+    if (!d || !el) return;
+    if (d.mode === "move") {
+      const next = clampMini(
+        d.origX + (e.clientX - d.startX),
+        d.origY + (e.clientY - d.startY),
+        el.offsetWidth,
+        el.offsetHeight,
+      );
+      setMiniPos(next);
+    } else {
+      const delta = d.startX - e.clientX;
+      const maxW = Math.min(560, window.innerWidth - 16);
+      const nextW = Math.min(maxW, Math.max(210, Math.round(d.origW + delta)));
+      const rightEdge = d.origX + d.origW;
+      const next = clampMini(rightEdge - nextW, d.origY, nextW, el.offsetHeight);
+      setMiniWidth(nextW);
+      setMiniPos(next);
+    }
+  };
+
+  const onMiniPointerUp = () => {
+    const d = dragRef.current;
+    if (!d) return;
+    dragRef.current = null;
+    dialog.current?.removeAttribute("data-dragging");
+    if (miniPos) {
+      try { localStorage.setItem("paperbull.taara.pos", JSON.stringify(miniPos)); } catch { /* ignore */ }
+    }
+    try { localStorage.setItem("paperbull.taara.width", String(miniWidth)); } catch { /* ignore */ }
+  };
 
   const mutedRef = useRef(false);
   mutedRef.current = muted;
@@ -409,12 +527,37 @@ export default function AegisVoiceModal({ voice, setVoice, persona, voiceInstruc
     : state === "speaking" ? "Speaking" : toolQuery || (muted ? "Mic off" : "Listening"));
   const canShare = typeof navigator.mediaDevices?.getDisplayMedia === "function";
 
+  const miniStyle = mini
+    ? {
+        width: `min(${miniWidth}px, calc(100vw - 16px))`,
+        ...(miniPos
+          ? { left: `${miniPos.x}px`, top: `${miniPos.y}px`, right: "auto", bottom: "auto" }
+          : {}),
+      }
+    : undefined;
+
   return (
     <dialog ref={dialog} aria-label="Taara voice assistant" className="taara-call"
-      data-mini={mini} data-state={state} onCancel={onClose}>
+      data-mini={mini} data-state={state} style={miniStyle}
+      onPointerDown={onMiniPointerDown} onPointerMove={onMiniPointerMove}
+      onPointerUp={onMiniPointerUp} onPointerCancel={onMiniPointerUp}
+      onCancel={onClose}>
+      {mini && (
+        <div
+          className="taara-resize-handle"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize Taara bar"
+          title="Drag to resize"
+          onPointerDown={onResizePointerDown}
+          onPointerMove={onMiniPointerMove}
+          onPointerUp={onMiniPointerUp}
+          onPointerCancel={onMiniPointerUp}
+        />
+      )}
       <div className="taara-toolbar">
         {!mini && <TaaraVoiceSelect value={voice} onChange={setVoice} />}
-        <button type="button" onClick={() => setMini(!mini)}
+        <button type="button" onClick={(e) => { e.currentTarget.blur(); setMini(!mini); }}
           aria-label={mini ? "Expand Taara" : "Minimize Taara"} title={mini ? "Expand" : "Minimize"}>
           {mini ? <Maximize2 /> : <Minimize2 />}
         </button>

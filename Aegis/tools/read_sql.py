@@ -1,6 +1,8 @@
 """Compile a deliberately small SQL language. Never render free-form model SQL."""
 import os
 import re
+import socket
+from urllib.parse import urlparse
 
 import psycopg
 import sqlglot
@@ -129,8 +131,20 @@ def compile_query(source):
 
 def execute(uid, compiled):
     require(isinstance(uid, str) and 0 < len(uid) <= 128)
-    with psycopg.connect(os.environ["AEGIS_READ_DSN"], connect_timeout=3,
-                         options="-c statement_timeout=2000 -c default_transaction_read_only=on") as conn:
+    dsn = os.environ["AEGIS_READ_DSN"]
+    kwargs = {}
+    # Force IPv4 when host resolves to both IPv4 & IPv6 (Docker bridge networks often lack IPv6 routing)
+    try:
+        host = urlparse(dsn).hostname
+        if host:
+            ipv4_infos = socket.getaddrinfo(host, None, socket.AF_INET, socket.SOCK_STREAM)
+            if ipv4_infos:
+                kwargs["hostaddr"] = ipv4_infos[0][4][0]
+    except OSError:
+        pass
+    with psycopg.connect(dsn, connect_timeout=3,
+                         options="-c statement_timeout=2000 -c default_transaction_read_only=on",
+                         **kwargs) as conn:
         with conn.cursor() as cur:
             cur.execute("SET TRANSACTION READ ONLY")
             cur.execute("SET LOCAL search_path = pg_catalog")

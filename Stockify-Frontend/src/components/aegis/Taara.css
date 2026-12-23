@@ -151,23 +151,187 @@ body:has(.taara-call:modal) { overflow: hidden; }
 .taara-call[open][data-mini="true"] {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
+  gap: 8px;
   z-index: 10020;
-  inset: auto 14px max(22px, env(safe-area-inset-bottom)) auto;
-  border-radius: 24px;
-  padding: 12px;
+  inset: auto 18px max(22px, env(safe-area-inset-bottom)) auto;
+  border-radius: 999px;
+  padding: 0;
   height: auto;
-  width: min(370px, 100vw - 28px);
-  border: 1px solid #ffffff30;
-  box-shadow: 0 6px 36px #0005;
+  overflow: visible;
+  width: fit-content !important;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
 }
-.taara-call[data-mini="true"] .taara-center { order: -1; flex-direction: row; padding: 0; gap: 12px; text-align: left; min-width: 0; }
-.taara-call[data-mini="true"] .taara-orb { width: 36px; flex: none; }
-.taara-call[data-mini="true"] .taara-info { min-width: 0; }
-.taara-call[data-mini="true"] strong { font-size: 15px; }
-.taara-call[data-mini="true"] [role="status"] { margin-top: 2px; font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.taara-call[data-mini="true"] button { width: 40px; height: 40px; }
-.taara-call[data-mini="true"] .taara-controls { gap: 6px; }
+.taara-call[open][data-mini="true"][data-dragging="true"] {
+  cursor: grabbing;
+  box-shadow: none;
+}
+.taara-resize-handle {
+  position: absolute;
+  left: 3px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 10px;
+  height: 28px;
+  border-radius: 6px;
+  cursor: ew-resize;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.taara-resize-handle::before {
+  content: "";
+  width: 3px;
+  height: 18px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.25);
+  transition: background 0.15s ease;
+}
+.taara-resize-handle:hover::before {
+  background: rgba(255, 255, 255, 0.65);
+}
+.taara-call[data-mini="true"] .taara-center {
+  order: 2;
+  flex: none;
+  flex-direction: row;
+  padding: 0;
+  gap: 0;
+  position: relative;
+  text-align: center;
+  min-width: 0;
+}
+.taara-call[data-mini="true"] .taara-orb {
+  width: 58px;
+  margin: -10px 0;
+  flex: none;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55));
+}
+/* Hide "Taara" label when minimized */
+.taara-call[data-mini="true"] strong {
+  display: none;
+}
+/* Floating puffy thought-cloud positioned diagonally up-left of Taara */
+.taara-call[data-mini="true"] .taara-info {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  right: calc(100% - 14px);
+  pointer-events: none;
+  z-index: 2;
+  animation: taara-cloud-float 3.2s ease-in-out infinite;
+}
+.taara-call[data-mini="true"] [role="status"] {
+  position: relative;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(20, 20, 25, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f8fafc;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+  animation: taara-cloud-pop 0.35s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+.taara-call[data-mini="true"][data-state="thinking"] [role="status"],
+.taara-call[data-mini="true"][data-state="speaking"] [role="status"] {
+  border-color: rgba(246, 161, 185, 0.5);
+}
+/* Two trailing thought-bubble dots diagonal down-right toward Taara's head */
+.taara-call[data-mini="true"] .taara-info::before,
+.taara-call[data-mini="true"] .taara-info::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(20, 20, 25, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.taara-call[data-mini="true"] .taara-info::before {
+  width: 8px;
+  height: 8px;
+  right: 8px;
+  bottom: -9px;
+  animation: taara-dot-ripple 1.8s ease-in-out infinite 0.25s;
+}
+.taara-call[data-mini="true"] .taara-info::after {
+  width: 5px;
+  height: 5px;
+  right: -1px;
+  bottom: -15px;
+  animation: taara-dot-ripple 1.8s ease-in-out infinite 0s;
+}
+/* High-contrast white thought bubble in dark theme */
+:root[data-theme="dark"] .taara-call[data-mini="true"] [role="status"] {
+  background: #ffffff;
+  color: #111827;
+  border-color: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+}
+:root[data-theme="dark"] .taara-call[data-mini="true"] .taara-info::before,
+:root[data-theme="dark"] .taara-call[data-mini="true"] .taara-info::after {
+  background: #ffffff;
+  border-color: rgba(255, 255, 255, 0.9);
+}
+@keyframes taara-cloud-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes taara-cloud-pop {
+  0% { transform: scale(0.8); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes taara-dot-ripple {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+/* Float hover controls cleanly to the left WITHOUT ever shifting Taara */
+.taara-call[data-mini="true"] .taara-toolbar,
+.taara-call[data-mini="true"] .taara-controls {
+  display: none;
+  flex: none;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+}
+.taara-call[data-mini="true"] .taara-toolbar {
+  right: 100%;
+  padding-right: 8px;
+}
+.taara-call[data-mini="true"] .taara-controls {
+  right: calc(100% + 40px);
+  padding-right: 8px;
+}
+.taara-call[data-mini="true"]:hover .taara-toolbar,
+.taara-call[data-mini="true"]:hover .taara-controls,
+.taara-call[data-mini="true"][data-dragging="true"] .taara-toolbar,
+.taara-call[data-mini="true"][data-dragging="true"] .taara-controls {
+  display: flex;
+}
+/* Keep resize grip hidden in frameless floating mode */
+.taara-call[open][data-mini="true"] .taara-resize-handle {
+  display: none;
+}
+@media (hover: none) {
+  .taara-call[data-mini="true"] .taara-toolbar,
+  .taara-call[data-mini="true"] .taara-controls {
+    display: flex;
+  }
+}
+.taara-call[data-mini="true"] button { width: 32px; height: 32px; flex: none; }
+.taara-call[data-mini="true"] button.taara-retry { width: auto; padding: 0 12px; font-size: 12px; white-space: nowrap; }
+.taara-call[data-mini="true"] svg { width: 15px; height: 15px; }
+.taara-call[data-mini="true"] .taara-controls { gap: 4px; }
 @media (max-width: 900px) {
   .taara-call[open][data-mini="true"] { bottom: calc(84px + env(safe-area-inset-bottom)); gap: 6px; }
 }
@@ -180,6 +344,10 @@ body:has(.taara-call:modal) { overflow: hidden; }
   .taara-call .taara-orb { width: 70px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .taara-icon, .taara-orb::before, .taara-orb::after { animation: none; }
+  .taara-icon, .taara-orb::before, .taara-orb::after,
+  .taara-call[data-mini="true"] .taara-info,
+  .taara-call[data-mini="true"] [role="status"],
+  .taara-call[data-mini="true"] .taara-info::before,
+  .taara-call[data-mini="true"] .taara-info::after { animation: none; }
   .taara-orb { transition: none; transform: none; }
 }
