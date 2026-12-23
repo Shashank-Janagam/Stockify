@@ -34,6 +34,8 @@ type StoplossOrder = {
   order_type: string;
   quantity: number;
   stop_trigger_price: number;
+  trail_unit?: string;
+  trail_value?: string;
   category: string;
   sell_type: string;
   status: "PENDING";
@@ -483,9 +485,9 @@ function StoplossTab() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(() => {
+  const load = useCallback((silent = false) => {
     if (!user) return;
-    setLoading(true);
+    if (!silent) setLoading(true);
     fetch(`${HOST}/api/holdings/pending-stoploss`, { credentials: "include" })
       .then(r => r.json())
       .then((data: StoplossOrder[]) => { setOrders(data); setLoading(false); })
@@ -493,6 +495,15 @@ function StoplossTab() {
   }, [user]);
 
   useEffect(() => { load(); }, [load]);
+
+  const hasTrail = orders.some(o => o.trail_unit);
+  useEffect(() => {
+    if (!hasTrail) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) load(true);
+    }, 15000);
+    return () => window.clearInterval(timer);
+  }, [hasTrail, load]);
 
   async function deleteOrder(id: string) {
     if (!confirm("Delete this stoploss order?")) return;
@@ -612,12 +623,13 @@ function StoplossTab() {
                     <div className="oh-trigger-cell">
                       <span className="oh-trigger-icon">⚡</span>
                       <span className="oh-trigger-price">{fmt(Number(order.stop_trigger_price))}</span>
+                      {order.trail_unit ? <small>Trail {order.trail_unit === "INR" ? "₹" : ""}{Number(order.trail_value)}{order.trail_unit === "PERCENT" ? "%" : ""}</small> :
                       <button className="oh-pencil-btn" title="Edit price" onClick={() => startEdit(order)}>
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
                           <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
                         </svg>
-                      </button>
+                      </button>}
                     </div>
                   )}
                 </td>

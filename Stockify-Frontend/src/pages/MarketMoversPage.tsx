@@ -9,7 +9,7 @@
 import { useContext, useEffect, useRef, useState, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { AuthContext } from "../auth/AuthProvider";
-import { useWebSocket } from "../context/WebSocketContext";
+import { useLiveHoldings, useWebSocket } from "../context/WebSocketContext";
 import { useExploreSSE } from "../context/ExploreSSEContext";
 import OrderPanel from "../components/stocks/OrderPanel";
 import StockLogo from "../components/common/StockLogo";
@@ -172,7 +172,10 @@ export default function MarketMoversPage({ onLoginClick }: { onLoginClick: () =>
   const [refresh, setRefresh] = useState(0);
 
   /* ── All holdings map (symbol → qty info) for inline P&L ── */
-  const [holdingsMap, setHoldingsMap] = useState<Map<string, { qty: number; avgPrice: number }>>(new Map());
+  const snapshot = useLiveHoldings();
+  const holdingsMap = new Map(snapshot?.holdings.map(h => [
+    h.symbol.replace(/\.NS$/, "").toUpperCase(), { qty: h.quantity, avgPrice: h.avgPrice }
+  ]));
 
   /* ── Subscribe to Explore live feed on mount ── */
   useEffect(() => {
@@ -192,27 +195,6 @@ export default function MarketMoversPage({ onLoginClick }: { onLoginClick: () =>
       setGainers(movers);
       setLosers(lostList);
       setMostTraded(mt);
-    }
-    // Update holdings map from HOLDINGS_UPDATE
-    if (lastMessage.type === "HOLDINGS_UPDATE" && lastMessage.data) {
-      const positions = lastMessage.data.positions || [];
-      const map = new Map<string, { qty: number; avgPrice: number }>();
-      positions.forEach((h: any) => {
-        const sym = (h.symbol || "").replace(/\.NS$/, "").toUpperCase();
-        const qty = Number(h.quantity || h.remaining_quantity || 0);
-        const avg = Number(h.avg_price || h.entry_price || h.avgPrice || 0);
-        if (qty > 0) {
-          const existing = map.get(sym);
-          if (existing) {
-            const totalQty = existing.qty + qty;
-            const totalAvg = totalQty > 0 ? (existing.qty * existing.avgPrice + qty * avg) / totalQty : avg;
-            map.set(sym, { qty: totalQty, avgPrice: totalAvg });
-          } else {
-            map.set(sym, { qty, avgPrice: avg });
-          }
-        }
-      });
-      if (map.size > 0) setHoldingsMap(map);
     }
     // Update live price of selected stock
     if (selected && lastMessage.type === "TICK_PRICE") {
@@ -241,28 +223,6 @@ export default function MarketMoversPage({ onLoginClick }: { onLoginClick: () =>
       handleSelect(list[0]);
     }
   }, [gainers, losers, mostTraded, tab]);
-
-  /* ── Fetch user holdings map (for inline P&L) ── */
-  useEffect(() => {
-    if (!user) return;
-    fetch(`${HOST}/api/portfolio/summary`, { credentials: "include" })
-      .then(r => r.ok ? r.json() : null)
-      .then(d => {
-        if (!d) return;
-        const rows = d.holdings || [];
-        const map = new Map<string, { qty: number; avgPrice: number }>();
-        rows.forEach((h: any) => {
-          const sym = (h.symbol || "").replace(/\.NS$/, "").toUpperCase();
-          const qty = Number(h.quantity || 0);
-          const avg = qty > 0 ? Number(h.invested || 0) / qty : Number(h.avgPrice || 0);
-          if (qty > 0) {
-            map.set(sym, { qty, avgPrice: avg });
-          }
-        });
-        if (map.size > 0) setHoldingsMap(map);
-      })
-      .catch(() => null);
-  }, [user, refresh]);
 
   /* ── Subscribe to selected stock live and fetch holding detail ── */
   const prevSelectedRef = useRef<string | null>(null);

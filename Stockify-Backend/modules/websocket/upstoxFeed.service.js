@@ -139,6 +139,10 @@ class UpstoxFeedService {
         this._ready = this.isConnected = ready;
         if (!ready) return;
         this._heartbeat();
+        if (this.depthRefCounts.size) {
+          this._control({action: "subscribe", serviceId: SERVICE_ID + ":depth",
+            symbols: [...this.depthRefCounts.keys()], mode: "full"}).catch(() => {});
+        }
         const pending = [...this.symbolRefCounts.keys()];
         if (pending.length) this._redisSubscribe(pending).catch(() =>
           console.error("[UpstoxFeed] Unable to restore symbol subscriptions"));
@@ -201,6 +205,13 @@ class UpstoxFeedService {
         timestamp:    parsed.timestamp ?? null,
       };
 
+      const previous = this.latestTicks.get(cleanSymbol);
+      if (previous?.timestamp && tickData.timestamp &&
+          new Date(previous.timestamp) > new Date(tickData.timestamp)) return;
+      if (Object.hasOwn(parsed, "depth")) {
+        if (parsed.depth) this.latestDepth.set(cleanSymbol, parsed.depth);
+        else this.latestDepth.delete(cleanSymbol);
+      }
       this.latestTicks.set(cleanSymbol, tickData);
       this.latestTicks.set(`${cleanSymbol}.NS`, tickData);
       if (parsed.instrument_key) {
@@ -376,6 +387,9 @@ class UpstoxFeedService {
 
   async _heartbeat() {
     if (!this._ready) return;
+    if (this.depthRefCounts.size) {
+      await this._control({action: "heartbeat", serviceId: SERVICE_ID + ":depth"}).catch(() => {});
+    }
     await this._control({ action: "heartbeat", serviceId: SERVICE_ID })
       .catch(() => console.error("[UpstoxFeed] Heartbeat failed"));
   }
@@ -401,6 +415,36 @@ class UpstoxFeedService {
     } catch {}
 
     return null;
+  }
+
+  depthRefCounts = new Map();
+  latestDepth = new Map();
+
+  subscribeDepth(symbol) {
+    const clean = symbol.toUpperCase().replace(/\.NS$/, "");
+    const count = this.depthRefCounts.get(clean) || 0;
+    this.depthRefCounts.set(clean, count + 1);
+    if (!count) {
+      this.subscribe([clean]);
+      this._control({action: "heartbeat", serviceId: SERVICE_ID + ":depth"}).catch(() => {});
+      this._control({action: "subscribe", serviceId: SERVICE_ID + ":depth",
+        symbols: [clean], mode: "full"}).catch(() => {});
+    }
+  }
+
+  unsubscribeDepth(symbol) {
+    const clean = symbol.toUpperCase().replace(/\.NS$/, "");
+    const count = this.depthRefCounts.get(clean) || 0;
+    if (count > 1) this.depthRefCounts.set(clean, count - 1);
+    else if (count) {
+      this.depthRefCounts.delete(clean);
+      this._control({action: "unsubscribe", serviceId: SERVICE_ID + ":depth", symbols: [clean]}).catch(() => {});
+      this.unsubscribe([clean]);
+    }
+  }
+
+  getDepth(symbol) {
+    return this.latestDepth.get(symbol.toUpperCase().replace(/\.NS$/, "")) ?? null;
   }
 
   // ── Tick accessors ────────────────────────────────────────────────────────
@@ -494,7 +538,22 @@ class UpstoxFeedService {
     }
   }
 
+  // Concurrent holdings snapshots and the fallback poll can request the same stock.
+  quoteRequests = new Map();
+
   async fetchYahooPrices(symbols) {
+    const unique = [...new Set(symbols.map(s => s.toUpperCase().replace(/\.NS$/, "")))];
+    const missing = unique.filter(s => !this.quoteRequests.has(s));
+    if (missing.length) {
+      const request = this.loadYahooPrices(missing).finally(() => {
+        for (const s of missing) this.quoteRequests.delete(s);
+      });
+      for (const s of missing) this.quoteRequests.set(s, request);
+    }
+    await Promise.all(new Set(unique.map(s => this.quoteRequests.get(s))));
+  }
+
+  async loadYahooPrices(symbols) {
     try {
       const queries = symbols.map((s) => mapToYahooSymbol(s));
 
@@ -512,6 +571,10 @@ class UpstoxFeedService {
       results.forEach((quote) => {
         if (!quote?.symbol) return;
         const cleanSymbol = quote.symbol.replace(/\.NS$/, "").toUpperCase();
+        const existing = this.latestTicks.get(cleanSymbol);
+        if (!(quote.regularMarketPrice > 0)) return;
+        if (existing?.price > 0 && existing.timestamp &&
+            (!quote.regularMarketTime || new Date(existing.timestamp) > new Date(quote.regularMarketTime))) return;
         const tickData = {
           symbol:       cleanSymbol,
           symbolNS:     `${cleanSymbol}.NS`,

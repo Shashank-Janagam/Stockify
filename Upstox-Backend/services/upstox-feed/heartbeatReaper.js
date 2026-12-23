@@ -13,8 +13,8 @@
  */
 
 import { getRedis } from "./redisClient.js";
-import { getAllServiceIds, reapDeadServices } from "./symbolRegistry.js";
-import { unsubscribeKeys } from "./upstoxClient.js";
+import { getAllServiceIds, reapDeadServices, getAllActiveKeys } from "./symbolRegistry.js";
+import { unsubscribeKeys, subscribeKeys } from "./upstoxClient.js";
 import { evictSnapshot } from "./redisPublisher.js";
 
 const REAP_INTERVAL_MS = 20_000; // run every 20 seconds
@@ -40,9 +40,10 @@ async function reap() {
   console.log(`💀 [heartbeatReaper] Dead services: ${deadIds.join(", ")}`);
 
   const orphanKeys = await reapDeadServices(aliveIds);
+  await subscribeKeys(await getAllActiveKeys());
 
   if (orphanKeys.length > 0) {
-    unsubscribeKeys(orphanKeys);
+    await unsubscribeKeys(orphanKeys);
     orphanKeys.forEach(evictSnapshot);
     console.log(
       `🧹 [heartbeatReaper] Released ${orphanKeys.length} orphan keys from dead services`

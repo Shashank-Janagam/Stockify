@@ -45,6 +45,7 @@ export const UNIVERSE_STOCKS = {
 export async function getHoldingsSymbols(uid, port = process.env.PORT || 4000) {
   try {
     const res = await fetch(`http://127.0.0.1:${port}/api/portfolio/summary`, {
+      signal: AbortSignal.timeout(2500),
       headers: {
         "x-user-uid": uid,
         "x-bypass-auth": "true",
@@ -75,10 +76,10 @@ export async function resolveUniverseSymbols(agent) {
   if (isHoldings && agent?.userId) {
     list = await getHoldingsSymbols(agent.userId);
   }
-  if (!list.length && UNIVERSE_STOCKS[univ]) {
+  if (!isHoldings && !list.length && UNIVERSE_STOCKS[univ]) {
     list = [...UNIVERSE_STOCKS[univ]];
   }
-  if (!list.length) {
+  if (!isHoldings && !list.length) {
     list = [...UNIVERSE_STOCKS["NIFTY 50"]];
   }
 

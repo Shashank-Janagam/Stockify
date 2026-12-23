@@ -1,3 +1,5 @@
+import { StopBook } from "./stopBook.js";
+import { persistTrail } from "./trailing.js";
 import dotenv from "dotenv";
 import { fileURLToPath } from "url";
 import path from "path";
@@ -24,41 +26,38 @@ await publisher.connect();
 console.log("[SL Engine] ✅ Connected to Redis");
 
 // ─────────────────────────────────────────────────────────
-//  In-memory watch store
-//  Map<symbol, Map<Number(orderId), descriptor>>
+//  Indexed stop orders; refresh feed subscriptions only on symbol changes.
 // ─────────────────────────────────────────────────────────
-const activeOrders = new Map(); // symbol → Map<orderId, descriptor>
+const dispatched = new Set();
+const book = new StopBook();
+let refreshScheduled = false;
+
+function refreshSymbols(previousSize) {
+  if (book.symbols.size === previousSize || refreshScheduled) return;
+  refreshScheduled = true;
+  queueMicrotask(() => {
+    refreshScheduled = false;
+    updateTrackedSymbols([...book.symbols.keys()]);
+  });
+}
 
 function registerOrder(descriptor) {
-  const sym = descriptor.symbol.endsWith(".NS")
-    ? descriptor.symbol
-    : `${descriptor.symbol}.NS`;
+  if (dispatched.has(Number(descriptor.orderId))) return;
+  const size = book.symbols.size;
+  book.add(descriptor);
+  refreshSymbols(size);
+}
 
-  descriptor.symbol = sym;
-  const targetId = Number(descriptor.orderId);
-
-  if (!activeOrders.has(sym)) activeOrders.set(sym, new Map());
-  const map = activeOrders.get(sym);
-
-  if (map.has(targetId)) {
-    console.log(`[SL Engine] Already tracking order #${targetId}`);
-    return;
-  }
-
-  map.set(targetId, { ...descriptor, orderId: targetId });
-  console.log(
-    `[SL Engine] 📋 Registered ${descriptor.side} #${targetId}` +
-    ` | ${sym} | trigger ₹${descriptor.stopLoss} | qty ${descriptor.quantity}`
-  );
-  
-  updateTrackedSymbols([...activeOrders.keys()]);
+function saveRaisedStop(order) {
+  persistTrail(db, order).catch(err => console.error("[SL] Trail persistence failed", err.message));
 }
 
 // ─────────────────────────────────────────────────────────
 //  Load PENDING orders from DB
 // ─────────────────────────────────────────────────────────
-async function loadPendingOrders() {
-  console.log("[SL Engine] 🔄 Loading PENDING orders from DB...");
+async function loadPendingOrders(recoverTrails = false) {
+  // Do not remove orders registered while the snapshot was in flight.
+  const watched = [...book.trails];
   try {
     const result = await db.query(
       `SELECT o.id        AS order_id,
@@ -67,22 +66,37 @@ async function loadPendingOrders() {
               o.side,
               o.quantity,
               o.stop_trigger_price,
+              to_jsonb(o)->>'trail_unit' AS trail_unit,
+              to_jsonb(o)->>'trail_value' AS trail_value,
               o.sell_type AS product_type,
               s.symbol
        FROM orders o
        JOIN stocks s ON o.stock_id = s.id
-       WHERE o.status = 'PENDING' AND o.category = 'STOPLOSS' AND o.stop_trigger_price > 0`
+       WHERE o.status = 'PENDING' AND o.category = 'STOPLOSS' AND o.stop_trigger_price > 0
+         AND ($1::boolean = false OR to_jsonb(o)->>'trail_unit' IS NOT NULL)`, [recoverTrails]
     );
 
-    console.log(`[SL Engine] Found ${result.rows.length} PENDING order(s)`);
+    if (!recoverTrails) console.log(`[SL Engine] Found ${result.rows.length} PENDING order(s)`);
 
+    // Recover missed Redis registrations without re-enqueuing a triggered order.
+    const pending = new Set(result.rows.map(row => Number(row.order_id)));
+    for (const id of dispatched) if (!pending.has(id)) dispatched.delete(id);
+    const size = book.symbols.size;
+    for (const order of watched) {
+      if (book.orders.get(order.orderId)?.order !== order) continue;
+      if (!pending.has(order.orderId)) book.delete(order.orderId);
+      else if (order.saved !== order.stopLoss) saveRaisedStop(order);
+    }
+    refreshSymbols(size);
     for (const row of result.rows) {
+      if (dispatched.has(Number(row.order_id))) continue;
       registerOrder({
         orderId:      row.order_id,
         userId:       row.user_id,
         stockId:      row.stock_id,
         symbol:       row.symbol,
         stopLoss:     Number(row.stop_trigger_price),
+        trailing: row.trail_unit ? { unit: row.trail_unit, value: Number(row.trail_value) } : null,
         quantity:     Number(row.quantity),
         side:         row.side,
         product_type: row.product_type,
@@ -124,8 +138,10 @@ async function executeTrigger(descriptor, currentPrice, quoteTime) {
       JSON.stringify({
         orderId, side, symbol, price: currentPrice, status: "TRIGGERED",
       })
-    );
+    ).catch(err => console.error("[SL] Notification failed", err.message));
   } catch (err) {
+    dispatched.delete(orderId);
+    registerOrder({ ...descriptor, saving: false });
     console.error(`[SL Engine] ❌ Failed to produce triggered order #${orderId} to Kafka:`, err.message);
   }
 }
@@ -134,25 +150,12 @@ async function executeTrigger(descriptor, currentPrice, quoteTime) {
 //  Live Tick Handler
 // ─────────────────────────────────────────────────────────
 setTickListener((symbol, currentPrice, quoteTime) => {
-  const symNS = symbol.endsWith(".NS") ? symbol : `${symbol}.NS`;
-  
-  // Check both symbol variants
-  let orderMap = activeOrders.get(symNS) || activeOrders.get(symbol);
-  if (!orderMap) return;
-
-  for (const [orderId, descriptor] of orderMap) {
-    const { stopLoss, side } = descriptor;
-    const triggered = side === "SELL" ? currentPrice <= stopLoss : currentPrice >= stopLoss;
-
-    if (triggered) {
-      orderMap.delete(orderId);
-      if (orderMap.size === 0) {
-        activeOrders.delete(symNS);
-        activeOrders.delete(symbol);
-        updateTrackedSymbols([...activeOrders.keys()]);
-      }
-      executeTrigger(descriptor, currentPrice, quoteTime).catch(err => console.error(err));
-    }
+  const size = book.symbols.size;
+  const matches = book.take(symbol, currentPrice, quoteTime, saveRaisedStop);
+  refreshSymbols(size);
+  for (const descriptor of matches) {
+    if (descriptor.trailing) dispatched.add(descriptor.orderId);
+    executeTrigger(descriptor, currentPrice, quoteTime).catch(err => console.error(err));
   }
 });
 
@@ -168,6 +171,7 @@ await subscriber.subscribe("NEW_STOPLOSS", (message) => {
       stockId: data.stockId,
       symbol: data.symbol,
       stopLoss: Number(data.stopLoss),
+      trailing: data.trailing,
       quantity: Number(data.quantity),
       side: data.side,
       product_type: data.product_type,
@@ -187,20 +191,9 @@ await subscriber.subscribe("UPDATE_STOPLOSS", (message) => {
     const newPrice = Number(data.stop_trigger_price ?? data.stopLoss);
     const newQty = data.newQuantity != null ? Number(data.newQuantity) : null;
 
-    let found = false;
-    for (const [, orderMap] of activeOrders) {
-      if (orderMap.has(targetId)) {
-        const descriptor = orderMap.get(targetId);
-        if (!isNaN(newPrice)) descriptor.stopLoss = newPrice;
-        if (newQty !== null) descriptor.quantity = newQty;
-        
-        orderMap.set(targetId, descriptor);
-        console.log(`[SL Engine] ✏️  Updated #${targetId}: trigger ₹${descriptor.stopLoss}, qty ${descriptor.quantity}`);
-        found = true;
-        break;
-      }
-    }
-    if (!found) console.warn(`[SL Engine] UPDATE_STOPLOSS: order #${targetId} not in watch map`);
+    const size = book.symbols.size;
+    book.update(targetId, newPrice, newQty);
+    refreshSymbols(size);
   } catch (err) {
     console.error("[SL Engine] UPDATE_STOPLOSS Error:", err.message);
   }
@@ -210,25 +203,20 @@ await subscriber.subscribe("CANCEL_STOPLOSS", (message) => {
   try {
     const { orderId } = JSON.parse(message);
     const targetId = Number(orderId);
-    let found = false;
-    for (const [sym, orderMap] of activeOrders) {
-      if (orderMap.has(targetId)) {
-        orderMap.delete(targetId);
-        if (orderMap.size === 0) {
-          activeOrders.delete(sym);
-          updateTrackedSymbols([...activeOrders.keys()]);
-        }
-        console.log(`[SL Engine] 🗑  Removed order #${targetId} from watch map`);
-        found = true;
-        break;
-      }
-    }
-    if (!found) console.log(`[SL Engine] CANCEL_STOPLOSS: order #${targetId} not found`);
+    const size = book.symbols.size;
+    book.delete(targetId);
+    refreshSymbols(size);
   } catch (err) {
     console.error("[SL Engine] CANCEL_STOPLOSS Error:", err.message);
   }
 });
 
 await loadPendingOrders();
+// Pub/sub is best effort. A committed trail must also be picked up after a disconnect.
+async function reconcileTrails() {
+  await loadPendingOrders(true);
+  setTimeout(reconcileTrails, 15000).unref();
+}
+setTimeout(reconcileTrails, 15000).unref();
 
 console.log("[SL Engine] 🚀 Running — Listening for real-time Redis ticks...");

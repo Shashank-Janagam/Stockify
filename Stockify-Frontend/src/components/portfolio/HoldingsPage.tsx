@@ -1,8 +1,7 @@
-import React, { useEffect, useState, useContext, useRef } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import "../../Styles/HoldingsPage.css";
-import { AuthContext } from "../../auth/AuthProvider";
 import { useNavigate } from "react-router-dom";
-import { useWebSocket } from "../../context/WebSocketContext";
+import { useLiveHoldings } from "../../context/WebSocketContext";
 import StockLogo from "../common/StockLogo";
 
 const HOST = import.meta.env.VITE_HOST_ADDRESS || "";
@@ -22,25 +21,8 @@ const fmt = (n: number | null | undefined, d = 2) => {
 };
 
 /* ─── Types ─── */
-type Holding = {
-  symbol: string; name: string; quantity: number;
-  avgPrice: number; currentPrice: number;
-  dayChangePercent: number;
-  invested: number; current: number;
-  pnl: number; pnlPercent: number;
-  allocationPercent: number;
-  datetime: string;
-  allocatedQty?: number;
-  stopLoss?: number | null;
-};
-type HoldingsSummary = {
-  investedValue: number; currentValue: number;
-  totalReturns: number; totalReturnsPercent: number;
-  dayReturns: number; dayReturnsPercent: number;
-};
-
 /* ─── Inline Order Drawer ─── */
-type DrawerState = { symbol: string; price: number; tab: "BUY" | "SELL"; availableQty: number } | null;
+type DrawerState = { symbol: string; price: number | null; tab: "BUY" | "SELL"; availableQty: number } | null;
 
 function InlineOrderDrawer({ state, onClose, onDone }: { state: DrawerState; onClose: () => void; onDone: () => void }) {
   const [qty, setQty] = useState("");
@@ -58,7 +40,7 @@ function InlineOrderDrawer({ state, onClose, onDone }: { state: DrawerState; onC
 
   if (!state) return null;
 
-  const estimated = (Number(qty) || 0) * state.price;
+  const estimated = state.price == null ? null : (Number(qty) || 0) * state.price;
   const overSell = tab === "SELL" && Number(qty) > state.availableQty;
 
   const submit = async () => {
@@ -86,14 +68,14 @@ function InlineOrderDrawer({ state, onClose, onDone }: { state: DrawerState; onC
         <button className="h-drawer-close" onClick={onClose}>✕</button>
       </div>
       <div className="h-drawer-body">
-        <span className="h-drawer-price">@ ₹{state.price.toFixed(2)}</span>
+        <span className="h-drawer-price">@ {fmt(state.price)}</span>
         <input
           ref={inputRef} type="number" className="h-drawer-qty"
           placeholder="Qty" min={1} value={qty}
           onChange={e => setQty(e.target.value)}
           onKeyDown={e => e.key === "Enter" && !overSell && submit()}
         />
-        <span className="h-drawer-est">≈ ₹{estimated.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</span>
+        <span className="h-drawer-est">≈ {fmt(estimated)}</span>
         <button
           className={`h-drawer-btn ${tab === "BUY" ? "h-btn-buy" : "h-btn-sell"}`}
           disabled={loading || Number(qty) <= 0 || overSell}
@@ -111,31 +93,13 @@ function InlineOrderDrawer({ state, onClose, onDone }: { state: DrawerState; onC
    MAIN — Holdings Page (Delivery shares)
 ══════════════════════════════════════════ */
 const HoldingsPage: React.FC = () => {
-  const { user } = useContext(AuthContext);
   const navigate = useNavigate();
-  const [holdings, setHoldings] = useState<Holding[]>([]);
-  const [summary, setSummary] = useState<HoldingsSummary | null>(null);
-  const [loading, setLoading] = useState(true);
+  const snapshot = useLiveHoldings();
+  const holdings = snapshot?.holdings ?? [];
+  const summary = snapshot?.summary;
+  const loading = !snapshot;
   const [drawer, setDrawer] = useState<DrawerState>(null);
-
-  const { subscribe, unsubscribe, lastMessage } = useWebSocket();
-
-  /* WS — live stream */
-  useEffect(() => {
-    if (!user) return;
-    subscribe("HOLDINGS_LIVE");
-    return () => unsubscribe("HOLDINGS_LIVE");
-  }, [user]);
-
-  useEffect(() => {
-    if (lastMessage?.type === "HOLDINGS_UPDATE") {
-      setHoldings(lastMessage.data.holdings || []);
-      setSummary(lastMessage.data.summary);
-      setLoading(false);
-    }
-  }, [lastMessage]);
-
-  const handleOrderDone = () => { setDrawer(null); setLoading(true); };
+  const handleOrderDone = () => setDrawer(null);
   const profit = (summary?.totalReturns ?? 0) >= 0;
 
   return (
@@ -168,16 +132,16 @@ const HoldingsPage: React.FC = () => {
             <div className="hp-sum-block">
               <span className="hp-sum-label">Total P&amp;L</span>
               <span className={`hp-sum-val ${profit ? "hp-profit" : "hp-loss"}`}>
-                {profit ? "+" : ""}{fmt(summary.totalReturns)}
-                <span className="hp-sum-pct">({profit ? "+" : ""}{(summary.totalReturnsPercent || 0).toFixed(2)}%)</span>
+                {summary.totalReturns != null && profit ? "+" : ""}{fmt(summary.totalReturns)}
+                {summary.totalReturnsPercent != null && <span className="hp-sum-pct">({profit ? "+" : ""}{(summary.totalReturnsPercent || 0).toFixed(2)}%)</span>}
               </span>
             </div>
             <div className="hp-sum-divider" />
             <div className="hp-sum-block">
               <span className="hp-sum-label">Today's P&amp;L</span>
               <span className={`hp-sum-val ${(summary.dayReturns ?? 0) >= 0 ? "hp-profit" : "hp-loss"}`}>
-                {(summary.dayReturns ?? 0) >= 0 ? "+" : ""}{fmt(summary.dayReturns)}
-                <span className="hp-sum-pct">({(summary.dayReturns ?? 0) >= 0 ? "+" : ""}{(summary.dayReturnsPercent || 0).toFixed(2)}%)</span>
+                {summary.dayReturns != null && summary.dayReturns >= 0 ? "+" : ""}{fmt(summary.dayReturns)}
+                {summary.dayReturnsPercent != null && <span className="hp-sum-pct">({(summary.dayReturns ?? 0) >= 0 ? "+" : ""}{(summary.dayReturnsPercent || 0).toFixed(2)}%)</span>}
               </span>
             </div>
           </>)
@@ -258,7 +222,7 @@ const HoldingsPage: React.FC = () => {
                           <div className="hp-2line">
                             <span className="hp-primary">{fmt(h.currentPrice)}</span>
                             <span className={`hp-sm ${(h.dayChangePercent ?? 0) >= 0 ? "hp-profit" : "hp-loss"}`}>
-                              {(h.dayChangePercent ?? 0) >= 0 ? "▲" : "▼"} {Math.abs(h.dayChangePercent ?? 0)}%
+                              {h.dayChangePercent == null ? "—" : `${h.dayChangePercent >= 0 ? "▲" : "▼"} ${Math.abs(h.dayChangePercent)}%`}
                             </span>
                           </div>
                         </td>
@@ -270,13 +234,13 @@ const HoldingsPage: React.FC = () => {
                         </td>
                         <td>
                           <div className={`hp-pnl ${(h.pnl ?? 0) >= 0 ? "hp-profit" : "hp-loss"}`}>
-                            <span>{(h.pnl ?? 0) >= 0 ? "+" : ""}{fmt(h.pnl)}</span>
-                            <span className="hp-sm">{(h.pnlPercent ?? 0) >= 0 ? "+" : ""}{h.pnlPercent}%</span>
+                            <span>{h.pnl != null && h.pnl >= 0 ? "+" : ""}{fmt(h.pnl)}</span>
+                            <span className="hp-sm">{h.pnlPercent == null ? "—" : `${h.pnlPercent >= 0 ? "+" : ""}${h.pnlPercent}%`}</span>
                           </div>
                         </td>
                         <td>
                           <div className="hp-alloc-wrap">
-                            <span className="hp-alloc-val">{(h.allocationPercent || 0)}%</span>
+                            <span className="hp-alloc-val">{h.allocationPercent == null ? "—" : `${h.allocationPercent}%`}</span>
                             <div className="hp-alloc-bar">
                               <div className="hp-alloc-fill" style={{ width: `${h.allocationPercent || 0}%` }} />
                             </div>
@@ -304,7 +268,7 @@ const HoldingsPage: React.FC = () => {
                         <tr className="h-drawer-row">
                           <td colSpan={7} className="h-drawer-cell">
                             <InlineOrderDrawer
-                              state={drawer}
+                              state={{ ...drawer, price: h.currentPrice, availableQty: h.quantity }}
                               onClose={() => setDrawer(null)}
                               onDone={handleOrderDone}
                             />

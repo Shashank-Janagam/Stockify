@@ -21,6 +21,7 @@ router.post("/buy", requireAuth, async (req, res) => {
     const { uid, name: userName, email } = req.user;
 
     const { symbol, quantity, sl_enabled, sl_price, product_type, category } = req.body;
+    if (req.body.trailing != null) return res.status(400).json({ error: "Trailing stops require a sell order" });
     const limit = parseLimit(req.body);
     if (limit?.error) return res.status(400).json({ error: limit.error });
     if (limit && extractIdempotencyKey(req)?.startsWith("q1:"))

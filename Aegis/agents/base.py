@@ -89,6 +89,12 @@ def make_specialist_node(agent_name, tools, system_prompt, llm, use_history=Fals
         system = SystemMessage(text)
 
         available_tools = tools
+        if agent_name == "trading":
+            latest = next((str(m.content) for m in reversed(state.get("messages", []))
+                           if isinstance(m, HumanMessage)), "")
+            # Only the confirmed proposal path may submit a trailing order.
+            if "trail" in latest.lower() or "trail" in goal.lower():
+                available_tools = [t for t in tools if t.name not in ("buy_stock", "sell_stock", "prepare_order_panel")]
         if agent_name == "strategy":
             from graphs.strategy_read import draft_request, backtest_requested
             latest = next((m.content for m in reversed(state.get("messages") or [])
@@ -173,7 +179,7 @@ def make_specialist_node(agent_name, tools, system_prompt, llm, use_history=Fals
                 lower_u = last_user_msg.lower()
                 syms = state.get("intent", {}).get("symbols") or []
                 is_sell_all = bool(_re.search(r"\b(sell\s+all|exit\s+all|square\s*off\s+all)\b", lower_u))
-                if is_sell_all and exec_mode == "autonomous":
+                if is_sell_all and exec_mode == "autonomous" and "trail" not in lower_u and "trail" not in goal.lower():
                     from tools.portfolio_tools import check_portfolio
                     from tools.trading_tools import sell_stock
                     port_res = _parse(check_portfolio.invoke({}, config=config))
@@ -215,7 +221,7 @@ def make_specialist_node(agent_name, tools, system_prompt, llm, use_history=Fals
                     ))
                 )
                 is_history_or_sl = any(k in lower_u for k in ("history", "past order", "my order", "orders", "stoploss", "stop-loss", "stop loss", "cancel", "alert", "monitor"))
-                if is_buy_sell and syms and not is_history_or_sl and not is_question_or_analysis:
+                if is_buy_sell and syms and not is_history_or_sl and not is_question_or_analysis and "trail" not in lower_u and "trail" not in goal.lower():
                     from tools.trading_tools import buy_stock, sell_stock, prepare_order_panel
                     is_sell = bool(_re.search(r"\bsell\b", lower_u))
                     qty_m = _re.search(r"\b(\d+)\b", lower_u)

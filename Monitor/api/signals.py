@@ -9,19 +9,25 @@ from pydantic import BaseModel
 from typing import Optional, List
 
 from actions.signal_logger import signal_logger
-from watchers.watcher_manager import manager
+import time
+from core.agent_analysis import AgentAnalysis
+
+analysis = AgentAnalysis()
 
 router = APIRouter(prefix="/api/signals", tags=["Signals"])
 
 
 class AnalyzeRequest(BaseModel):
     symbols: List[str]
+    candles: dict[str, list[tuple[int, float]]] = {}
+    cutoff: Optional[int] = None
 
 
 @router.post("/analyze")
 async def analyze_stocks(req: AnalyzeRequest):
     """Compute live technical indicators (RSI, EMA, SMA, MACD, Bollinger) for AEGIS agents without triggering notifications."""
-    results = await manager.analyze_symbols(req.symbols)
+    now = int(time.time() // 60) * 60
+    results = await analysis.analyze(req.symbols, req.candles, min(now, req.cutoff or now))
     return {"count": len(results), "results": results}
 
 

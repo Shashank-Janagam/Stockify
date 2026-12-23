@@ -17,6 +17,7 @@ import {
   addSubscriptions,
   removeSubscriptions,
   removeAllForService,
+  getAllActiveKeys,
 } from "./symbolRegistry.js";
 import { subscribeKeys, unsubscribeKeys } from "./upstoxClient.js";
 import { evictSnapshot } from "./redisPublisher.js";
@@ -58,16 +59,32 @@ export function setStockMap(map) {
 }
 
 /**
+ * Legacy / demerged NSE symbol aliases that expand to one or more active symbols.
+ */
+const SYMBOL_ALIASES = {
+  TATAMOTORS: ["TMCV", "TMPV"],
+};
+
+/**
  * Resolve a list of mixed symbols / instrument_keys to instrument_keys.
  */
 function resolveKeys(rawList) {
-  const resolved = [];
+  const expanded = [];
   for (const item of rawList) {
     if (!item) continue;
     const raw = Array.isArray(item) ? item.join("/") : String(item);
     const q = raw.trim();
     if (!q) continue;
+    const cleanAlias = q.replace(/\.NS$/i, "").replace(/\.BO$/i, "").toUpperCase();
+    if (SYMBOL_ALIASES[cleanAlias]) {
+      expanded.push(...SYMBOL_ALIASES[cleanAlias]);
+    } else {
+      expanded.push(q);
+    }
+  }
 
+  const resolved = [];
+  for (const q of expanded) {
     // 1. Direct instrument_key match (contains "|")
     if (_stockMap.has(q)) {
       resolved.push(q);
@@ -149,12 +166,13 @@ async function handleMessage(message) {
     const newKeys = await addSubscriptions(serviceId, instrumentKeys);
 
     if (newKeys.length > 0) {
-      subscribeKeys(newKeys); // only actually subscribe new keys
+      await subscribeKeys(instrumentKeys); // only actually subscribe new keys
       console.log(
         `➕ [controlListener] ${serviceId} subscribed ${instrumentKeys.length} symbols` +
           ` (${newKeys.length} new Upstox sub)`
       );
     } else {
+      await subscribeKeys(instrumentKeys);
       console.log(
         `➕ [controlListener] ${serviceId} subscribed ${instrumentKeys.length} symbols (all already active)`
       );
@@ -168,9 +186,10 @@ async function handleMessage(message) {
     if (instrumentKeys.length === 0) return;
 
     const orphanKeys = await removeSubscriptions(serviceId, instrumentKeys);
+    await subscribeKeys(instrumentKeys);
 
     if (orphanKeys.length > 0) {
-      unsubscribeKeys(orphanKeys);
+      await unsubscribeKeys(orphanKeys);
       orphanKeys.forEach(evictSnapshot);
       console.log(
         `➖ [controlListener] ${serviceId} unsubscribed — ${orphanKeys.length} orphan keys released`
@@ -182,9 +201,10 @@ async function handleMessage(message) {
   // ── Unsubscribe All ───────────────────────────────────────────────────────
   if (action === "unsubscribe_all") {
     const orphanKeys = await removeAllForService(serviceId);
+    await subscribeKeys(await getAllActiveKeys());
 
     if (orphanKeys.length > 0) {
-      unsubscribeKeys(orphanKeys);
+      await unsubscribeKeys(orphanKeys);
       orphanKeys.forEach(evictSnapshot);
     }
 
@@ -202,9 +222,10 @@ export async function startControlListener() {
   await sub.subscribe(CONTROL_CHANNEL);
   console.log(`📻 [controlListener] Listening on Redis channel "${CONTROL_CHANNEL}"`);
 
+  let pending = Promise.resolve();
   sub.on("message", (channel, message) => {
     if (channel !== CONTROL_CHANNEL) return;
-    handleMessage(message).catch((err) =>
+    pending = pending.then(() => handleMessage(message)).catch((err) =>
       console.error("❌ [controlListener] Error handling message:", err.message)
     );
   });

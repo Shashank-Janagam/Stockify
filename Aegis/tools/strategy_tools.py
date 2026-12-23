@@ -311,7 +311,7 @@ Rules:
 - Preserve explicit symbols, exchange suffixes, capital, candle interval, dates, periods and risk units. User values override defaults. 100 bps = 1 percentage point.
 - MACD params use fast, slow, signal (integer periods) and column. Map line to macd, signal line to macd_signal and histogram to macd_hist. Never use period for MACD.
 - For missing essential details return only {"status":"needs_clarification","reason":"specific question"}. For unsupported operators or invalid requests return {"status":"rejected","reason":"specific reason"}.
-- Valid indicators: RSI, EMA, SMA, MACD, BOLLINGER, CLOSE
+- Valid indicators: RSI, EMA, SMA, MACD, BOLLINGER, CLOSE and the supplied extra Studio studies.
 - Valid comparisons: >, <, >=, <=, ==, !=, crosses_above, crosses_below.
 - A crossover requires the previous bar; never replace it with > or <.
 - MACD params require column: macd, macd_signal or macd_hist. Bollinger requires column: upper, mid or lower.
@@ -346,9 +346,15 @@ Parse this trading strategy into the JSON format:
     try:
         from models.llm_factory import get_llm
         from langchain_core.messages import HumanMessage, SystemMessage
+        from tools.strategy_config import STUDIES
+        import re
+        requested = {key: spec for key, spec in STUDIES.items()
+                     if re.search(rf"\b{key}\b", description, re.I)}
+        extra = ("\nAdditional Studio studies: " + ", ".join(STUDIES) +
+                 "\nNamed studies with default params and allowed column choices: " + json.dumps(requested))
         parser_llm = get_llm(temperature=0, model=model)
         messages = [
-            SystemMessage(content=NL_TO_DSL_SYSTEM),
+            SystemMessage(content=NL_TO_DSL_SYSTEM + extra),
             HumanMessage(content=prompt),
         ]
         response = parser_llm.invoke(messages)

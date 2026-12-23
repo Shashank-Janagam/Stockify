@@ -202,7 +202,7 @@ app.post("/api/subscribe", async (req, res) => {
   }
 
   const newKeys = await addSubscriptions(serviceId, [instrument_key]);
-  if (newKeys.length > 0) subscribeKeys(newKeys);
+  if (newKeys.length > 0) await subscribeKeys(newKeys);
 
   res.json({ ok: true, symbol: sym, instrument_key });
 });

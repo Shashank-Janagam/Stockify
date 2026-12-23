@@ -156,3 +156,8 @@ export async function reapDeadServices(aliveServiceIds) {
 
   return orphanKeys;
 }
+
+export async function getSubscriptionRegistry() {
+  const all = await getRedis().hgetall(REGISTRY_KEY);
+  return Object.fromEntries(Object.entries(all || {}).map(([key, raw]) => [key, JSON.parse(raw)]));
+}

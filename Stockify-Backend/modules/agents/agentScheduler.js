@@ -1,200 +1,129 @@
-import { dailyRisk, reconcile } from "./agentOrders.js";
+import {checkExecution,executionIssue} from "./executionHealth.js";
+import { reconcile, submitAgentOrder } from "./agentOrders.js";
 import { getDb } from "../../db/mongo.js";
-import { upstoxFeedService } from "../websocket/upstoxFeed.service.js";
-import { UNIVERSE_STOCKS, resolveUniverseSymbols } from "./universes.js";
+import { upstoxFeedService as feed } from "../websocket/upstoxFeed.service.js";
+import { resolveUniverseSymbols } from "./universes.js";
+import { book, clean, exitReason, minute, usable } from "./agentMarket.js";
+import { recordDecision, runCycle } from "./agentCycle.js";
 
-const AEGIS_URL = process.env.AEGIS_URL || "http://127.0.0.1:5050";
-const FEED_API_URL = process.env.FEED_API_URL || "http://127.0.0.1:4141";
-const CACHE_REFRESH_MS = 2000;
-const AGENT_COOLDOWN_MS = 2000;
+const subscriptions = new Set();
+const exits = new Set();
+const retryAfter = new Map();
+const queue = new Map();
+let heldBySymbol = new Map();
+let agents = new Map();
+let refreshing = false;
+let active = 0;
+let lastMinute = minute();
 
-let cachedRunningAgents = [];
-const inFlightAgents = new Set();
-const lastRunAt = new Map();
-const subscribedSymbols = new Set();
-const agentUniverseCache = new Map();
-
-function getUniverseSymbols(agent) {
-  const id = agent._id.toString();
-  if (agentUniverseCache.has(id)) return agentUniverseCache.get(id);
-  const key = String(agent.marketUniverse || "NIFTY 50").toUpperCase();
-  const base = UNIVERSE_STOCKS[key] || UNIVERSE_STOCKS["NIFTY 50"];
-  const set = new Set(base.map((s) => s.replace(/\.(NS|BO)$/i, "").toUpperCase()));
-  for (const p of agent.positions || []) {
-    if (p?.symbol) {
-      set.add(String(p.symbol).replace(/\.(NS|BO)$/i, "").toUpperCase());
-    }
-  }
-  return set;
+function report(err) {
+  console.error("[AgentScheduler]",err.message);
 }
 
-async function triggerAgentNow(doc) {
-  const id = doc._id.toString();
-  if (inFlightAgents.size >= 8) return;
-  const now = Date.now();
-  if (inFlightAgents.has(id)) return;
-  if (now - (lastRunAt.get(id) || 0) < AGENT_COOLDOWN_MS) return;
-
-  inFlightAgents.add(id);
+async function protect(agent, symbol) {
+  const id = String(agent._id);
+  if (executionIssue() || exits.has(id) || Date.now() < (retryAfter.get(id) || 0)) return;
+  exits.add(id);
   try {
     const db = getDb();
-    // Re-read latest doc so we don't act on stale positions/status
-    const fresh = await db.collection("aegis_agents").findOne({ _id: doc._id, status: "running" });
-    if (!fresh || fresh.pendingOrder) return;
-
-    const memories = await db
-      .collection("agent_memory")
-      .find({ agentId: id })
-      .sort({ createdAt: -1 })
-      .limit(6)
-      .toArray();
-
-    const response = await fetch(`${AEGIS_URL}/agents/run-cycle`, {
-      method: "POST",
-      signal: AbortSignal.timeout(60000),
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        agent: {
-          id,
-          ...await dailyRisk(db, fresh),
-          userId: fresh.userId,
-          name: fresh.name,
-          agentType: fresh.agentType,
-          status: fresh.status,
-          virtualCapital: fresh.virtualCapital,
-          cashBalance: fresh.cashBalance ?? fresh.virtualCapital,
-          objective: fresh.objective,
-          riskTolerance: fresh.riskTolerance,
-          marketUniverse: fresh.marketUniverse,
-          dailyLossLimitPct: fresh.dailyLossLimitPct,
-          maxOpenPositions: fresh.maxOpenPositions,
-          autonomyLevel: fresh.autonomyLevel,
-          positions: fresh.positions || [],
-        },
-        memories: memories.map((m) => ({
-          type: m.memoryType,
-          content: m.content,
-          createdAt: m.createdAt,
-        })),
-        uid: fresh.userId,
-      }),
-    });
-    if (!response.ok) throw Error("Cycle HTTP " + response.status);
-    lastRunAt.set(id, Date.now());
+    const current = await db.collection("aegis_agents").findOne({_id:agent._id, status:"running",
+      autonomyLevel:"autonomous", pendingOrder:null});
+    const pos = current?.positions?.find(p=>clean(p.symbol) === symbol);
+    const tick = feed.getTick(symbol);
+    if (!pos || !usable(tick)) return;
+    const reason = exitReason(current, pos, tick.ltp);
+    if (!reason) return;
+    await submitAgentOrder(db,current,{side:"SELL",quantity:pos.quantity,symbol,exitReason:reason},"autonomous");
+    await recordDecision(db,current,"SELL",reason + " requested for " + symbol,"execution");
   } catch (err) {
-    lastRunAt.set(id, Date.now() + 8000);
-    console.error(`[AgentScheduler] Immediate cycle failed for ${doc.name}:`, err.message);
+    retryAfter.set(id,Date.now()+10000);
+    await recordDecision(getDb(),agent,"ERROR","Protective exit: " + err.message,"execution");
   } finally {
-    inFlightAgents.delete(id);
+    exits.delete(id);
   }
 }
 
-async function refreshRunningAgents() {
-  try {
-    const db = getDb();
-    const pending = await db.collection("aegis_agents").find({"pendingOrder.key": {$exists:true}}).toArray();
-    await Promise.all(pending.map(a => reconcile(db, a).catch(e => console.error("Reconciliation failed", e.message))));
-    const running = await db.collection("aegis_agents").find({ status: "running" }).toArray();
-    cachedRunningAgents = running;
-
-    // Ensure UpstoxFeedService is subscribed to all symbols watched/held by running agents
-    const needed = [];
-    for (const ag of running) {
-      const resolved = await resolveUniverseSymbols(ag);
-      const cleanSet = new Set(resolved.map((s) => s.replace(/\.(NS|BO)$/i, "").toUpperCase()));
-      agentUniverseCache.set(ag._id.toString(), cleanSet);
-      for (const sym of cleanSet) {
-        if (!subscribedSymbols.has(sym)) {
-          subscribedSymbols.add(sym);
-          needed.push(sym);
-        }
-      }
-    }
-    if (needed.length > 0) {
-      upstoxFeedService.subscribe(needed);
-    }
-
-    // Fallback check via HTTP snapshot in case Redis pub/sub dropped
-    for (const ag of running) {
-      const id = ag._id.toString();
-      if (inFlightAgents.has(id) || Date.now() - (lastRunAt.get(id) || 0) < AGENT_COOLDOWN_MS) continue;
-      const positions = ag.positions || [];
-      if (positions.length === 0) continue;
-      const lossLimit = Number(ag.dailyLossLimitPct || 2.0);
-      const isAggressive = String(ag.riskTolerance || "moderate").toLowerCase() === "aggressive";
-      const takeProfit = isAggressive ? 0.8 : 1.5;
-
-      for (const pos of positions) {
-        const clean = String(pos.symbol || "").replace(/\.(NS|BO)$/i, "").toUpperCase();
-        const avgP = Number(pos.avgPrice || 0);
-        if (!clean || avgP <= 0) continue;
-        let curP = Number(upstoxFeedService.getTick(clean)?.ltp || 0);
-        if (!curP) {
-          try {
-            const r = await fetch(`${FEED_API_URL}/api/snapshot/${encodeURIComponent(clean)}`, {signal:AbortSignal.timeout(2000)});
-            if (r.ok) curP = Number((await r.json()).ltp || 0);
-          } catch { /* ignore */ }
-        }
-        if (curP > 0) {
-          const movePct = ((curP - avgP) / avgP) * 100;
-          if (movePct <= -lossLimit || movePct >= takeProfit) {
-            triggerAgentNow(ag);
-            break;
-          }
-        }
-      }
-    }
-  } catch { /* ignore during startup */ }
+function onTick(tick) {
+  if (!tick?.symbol || !usable(tick)) return;
+  const sym = clean(tick.symbol);
+  if (!subscriptions.has(sym)) return;
+  book.record(tick);
+  for (const {agent,pos} of heldBySymbol.get(sym) || []) {
+    if (exitReason(agent,pos,tick.ltp)) protect(agent,sym).catch(report);
+  }
 }
 
-/**
- * Event-driven immediate autonomous agent reactor:
- * Fires instantly on live ticks when Stop-Loss, Take-Profit, or Aggressive entry thresholds are crossed.
- */
-export function initAgentScheduler() {
-  refreshRunningAgents();
-  setInterval(refreshRunningAgents, CACHE_REFRESH_MS);
-
-  upstoxFeedService.onTick((tick) => {
-    if (!tick || !tick.symbol || !tick.ltp || cachedRunningAgents.length === 0) return;
-    const cleanSym = String(tick.symbol).replace(/\.(NS|BO)$/i, "").toUpperCase();
-    const curPrice = Number(tick.ltp);
-    const tickPct = Number(tick.percent || 0);
-
-    for (const ag of cachedRunningAgents) {
-      const id = ag._id.toString();
-      if (inFlightAgents.has(id)) continue;
-      if (Date.now() - (lastRunAt.get(id) || 0) < AGENT_COOLDOWN_MS) continue;
-
-      const universe = getUniverseSymbols(ag);
-      if (!universe.has(cleanSym)) continue;
-
-      const positions = ag.positions || [];
-      const lossLimit = Number(ag.dailyLossLimitPct || 2.0);
-      const isAggressive = String(ag.riskTolerance || "moderate").toLowerCase() === "aggressive";
-      const takeProfit = isAggressive ? 0.8 : 1.5;
-
-      // Check immediate exit triggers on held position
-      const held = positions.find(
-        (p) => String(p.symbol || "").replace(/\.(NS|BO)$/i, "").toUpperCase() === cleanSym
-      );
-      if (held) {
-        const avgP = Number(held.avgPrice || 0);
-        if (avgP > 0) {
-          const movePct = ((curPrice - avgP) / avgP) * 100;
-          if (movePct <= -lossLimit || movePct >= takeProfit) {
-            triggerAgentNow(ag);
-            continue;
-          }
-        }
-      } else if (
-        ag.autonomyLevel === "autonomous" &&
-        (positions.length === 0 || (isAggressive && positions.length < Number(ag.maxOpenPositions || 5) && Math.abs(tickPct) >= 0.8))
-      ) {
-        triggerAgentNow(ag);
+async function refresh() {
+  if (refreshing) return;
+  refreshing = true;
+  try {
+    const db = getDb();
+    const docs = await db.collection("aegis_agents").find({$or:[{status:"running"},
+      {"pendingOrder.key":{$exists:true}}]}).toArray();
+    const next = new Map(), held = new Map(), needed = new Set();
+    for (const agent of docs) {
+      const id = String(agent._id);
+      if (agent.pendingOrder) await reconcile(db,agent).catch(report);
+      if (agent.status !== "running") continue;
+      const previous = agents.get(id);
+      const entry = previous && +previous.agent.updatedAt === +agent.updatedAt &&
+        previous.expires > Date.now() ? {...previous,agent} :
+        {agent,symbols:await resolveUniverseSymbols(agent),expires:Date.now()+30000};
+      next.set(id,entry);
+      for (const s of entry.symbols) needed.add(clean(s));
+      if (agent.autonomyLevel !== "autonomous" || agent.pendingOrder) continue;
+      for (const pos of agent.positions || []) {
+        const symbol = clean(pos.symbol);
+        if (!held.has(symbol)) held.set(symbol,[]);
+        held.get(symbol).push({agent,pos});
       }
     }
-  });
+    agents = next;
+    heldBySymbol = held;
+    const add = [...needed].filter(s=>!subscriptions.has(s));
+    const drop = [...subscriptions].filter(s=>!needed.has(s));
+    if (add.length) feed.subscribe(add);
+    if (drop.length) feed.unsubscribe(drop);
+    for (const s of add) subscriptions.add(s);
+    for (const s of drop) { subscriptions.delete(s); book.rows.delete(s); }
+    for (const id of retryAfter.keys()) if (!next.has(id)) retryAfter.delete(id);
+    for (const s of subscriptions) onTick(feed.getTick(s));
+  } finally {
+    refreshing = false;
+  }
+}
 
-  console.log("✅ AEGIS Immediate Tick-Driven Agent Scheduler initialized");
+function drain() {
+  while (active < 6 && queue.size) {
+    const [id,cutoff] = queue.entries().next().value;
+    queue.delete(id);
+    const entry = agents.get(id);
+    if (!entry || cutoff !== minute() || exits.has(id) || entry.agent.pendingOrder) continue;
+    active++;
+    runCycle(getDb(),entry.agent,true,entry.symbols).catch(report).finally(()=>{
+      active--;
+      drain();
+    });
+  }
+}
+
+function schedule() {
+  const cutoff = minute();
+  if (cutoff <= lastMinute) return;
+  lastMinute = cutoff;
+  for (const [id,{agent,symbols}] of agents) {
+    if (agent.autonomyLevel === "autonomous" && executionIssue()) continue;
+    if (agent.pendingOrder || agent.lastCycleMinute === cutoff) continue;
+    if (book.snapshot(symbols,cutoff).quotes.length) queue.set(id,cutoff);
+  }
+  drain();
+}
+
+export function initAgentScheduler() {
+  void checkExecution();
+  setInterval(checkExecution,10000);
+  feed.onTick(onTick);
+  refresh().catch(report);
+  setInterval(()=>refresh().catch(report),3000);
+  setInterval(schedule,500);
 }

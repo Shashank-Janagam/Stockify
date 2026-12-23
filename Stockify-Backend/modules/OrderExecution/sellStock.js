@@ -79,9 +79,20 @@ router.post("/sell", requireAuth, async (req, res) => {
     const { uid, name: userName, email } = req.user;
 
     const { symbol, quantity, sl_enabled, sl_price, product_type, category } = req.body;
+    const trail = req.body.trailing;
     const limit = parseLimit(req.body);
+    if (trail != null && (
+      limit || sl_enabled !== true || !Number.isSafeInteger(quantity) || quantity <= 0 ||
+      !["Delivery", "Intraday"].includes(product_type ?? "Delivery") ||
+      !/^[a-z0-9][a-z0-9&_-]*(?:\.NS)?$/i.test(symbol ?? "") ||
+      !["INR", "PERCENT"].includes(trail.unit) ||
+      typeof trail.value !== "number" || !/^\d{1,9}(\.\d{1,2})?$/.test(String(trail.value)) ||
+      trail.value <= 0 || (trail.unit === "PERCENT" && trail.value >= 100)
+    )) return res.status(400).json({ error: "Invalid NSE trailing sell stop or distance" });
+    if (sl_enabled && !trail && !(Number(sl_price) > 0))
+      return res.status(400).json({ error: "Missing stop trigger" });
     if (limit?.error) return res.status(400).json({ error: limit.error });
-    if (limit && extractIdempotencyKey(req)?.startsWith("q1:"))
+    if ((limit || trail) && extractIdempotencyKey(req)?.startsWith("q1:"))
       return res.status(400).json({ error: "Reserved order key" });
     const finalProductType =
       product_type === "Intraday" ? "Intraday" : "Delivery";
@@ -109,49 +120,7 @@ router.post("/sell", requireAuth, async (req, res) => {
     const stockName = stockRes.rows[0].stock_name;
 
     // ══════════════════════════════════════════════════════
-    //  PATH A: STOPLOSS SELL
-    // ══════════════════════════════════════════════════════
-    if (sl_enabled && sl_price) {
-      await client.query("BEGIN");
-
-      const orderRes = await client.query(
-        `INSERT INTO orders
-         (user_id, stock_id, side, order_type, quantity, price,
-          stop_trigger_price, status, created_at, updated_at, sell_type, category, idempotency_key)
-         VALUES ($1, $2, 'SELL', 'MARKET', $3, NULL, $4, 'PENDING',
-                 NOW() AT TIME ZONE 'Asia/Kolkata',
-                 NOW() AT TIME ZONE 'Asia/Kolkata', $5, 'STOPLOSS', $6)
-         RETURNING id`,
-        [userId, stockId, quantity, sl_price, finalProductType, extractIdempotencyKey(req)]
-      );
-      const orderId = orderRes.rows[0].id;
-
-      await client.query("COMMIT");
-
-      await redis.publish(
-        "NEW_STOPLOSS",
-        JSON.stringify({
-          orderId, userId, stockId, symbol,
-          stopLoss: sl_price, quantity, side: "SELL",
-          product_type: finalProductType,
-        })
-      );
-
-      return res.json({
-        status: "PENDING",
-        side: "SELL",
-        order_type: "MARKET",
-        product_type: finalProductType,
-        sl_pending: true,
-        sl_price,
-        symbol,
-        quantity,
-        message: "Stoploss sell order registered — will execute when trigger price is hit",
-      });
-    }
-
-    // ══════════════════════════════════════════════════════
-    //  Regular sells check available shares before either execution path.
+    //  Validate available holdings before registering a stop or submitting a sell
     // ══════════════════════════════════════════════════════
     await client.query("BEGIN");
 
@@ -171,7 +140,7 @@ router.post("/sell", requireAuth, async (req, res) => {
          AND ($4::boolean = false OR to_jsonb(positions)->>'replay_session_id' IS NULL)
        ORDER BY created_at ASC
        FOR UPDATE`,
-      [userId, stockId, finalProductType, Boolean(limit)]
+      [userId, stockId, finalProductType, Boolean(limit || trail)]
     );
 
     let available = 0;
@@ -180,8 +149,8 @@ router.post("/sell", requireAuth, async (req, res) => {
     const pending = await client.query(
       `SELECT COALESCE(SUM(quantity),0) AS held FROM orders
         WHERE user_id=$1 AND stock_id=$2 AND sell_type=$3 AND side='SELL' AND status='PENDING'
-          AND (order_type::text='LIMIT' OR ($4::boolean AND stop_trigger_price IS NULL))`,
-      [userId, stockId, finalProductType, Boolean(limit)]
+          AND (order_type::text='LIMIT' OR ($4::boolean AND stop_trigger_price IS NULL) OR $5::boolean)`,
+      [userId, stockId, finalProductType, Boolean(limit || trail), Boolean(trail)]
     );
     available -= Number(pending.rows[0].held);
     if (available < quantity) {
@@ -191,6 +160,65 @@ router.post("/sell", requireAuth, async (req, res) => {
         : "Not enough shares" });
     }
 
+    if (sl_enabled) {
+      let trigger = Number(sl_price);
+      if (trail) {
+        const { pricePerShare } = await getCurrentPrice(nsSym);
+        const price = Number(pricePerShare);
+        trigger = Number((trail.unit === "INR" ? price - trail.value :
+          price * (1 - trail.value / 100)).toFixed(2));
+        if (!Number.isFinite(trigger) || trigger <= 0 || trigger >= price) {
+          await client.query("ROLLBACK");
+          return res.status(400).json({ error: "A valid quote and a trail smaller than the share price are required" });
+        }
+      }
+
+      const orderRes = await client.query(
+        `INSERT INTO orders
+         (user_id, stock_id, side, order_type, quantity, price,
+          stop_trigger_price, status, created_at, updated_at, sell_type, category, idempotency_key)
+         VALUES ($1, $2, 'SELL', 'MARKET', $3, NULL, $4, 'PENDING',
+                 NOW() AT TIME ZONE 'Asia/Kolkata',
+                 NOW() AT TIME ZONE 'Asia/Kolkata', $5, 'STOPLOSS', $6)
+         RETURNING id`,
+        [userId, stockId, quantity, trigger, finalProductType, extractIdempotencyKey(req)]
+      );
+      const orderId = orderRes.rows[0].id;
+
+      if (trail) await client.query(
+        "UPDATE orders SET trail_unit=$1, trail_value=$2 WHERE id=$3",
+        [trail.unit, trail.value, orderId]
+      );
+      await client.query("COMMIT");
+
+      const notification = redis.publish(
+        "NEW_STOPLOSS",
+        JSON.stringify({
+          orderId, userId, stockId, symbol: trail ? nsSym : symbol,
+          stopLoss: trigger, trailing: trail, quantity, side: "SELL",
+          product_type: finalProductType,
+        })
+      );
+
+      if (trail) notification.catch(error => console.warn("Trail registration will reconcile", error.message));
+      else await notification;
+
+      return res.json({
+        status: "PENDING",
+        side: "SELL",
+        order_type: "MARKET",
+        product_type: finalProductType,
+        sl_pending: true,
+        orderId, trailing: trail, sl_price: trigger,
+        symbol,
+        quantity,
+        message: "Stoploss sell order registered — will execute when trigger price is hit",
+      });
+    }
+
+    // ══════════════════════════════════════════════════════
+    //  Regular sells check available shares before either execution path.
+    // ══════════════════════════════════════════════════════
     if (limit) {
       return await saveLimit(client, redis, req, res, { userId, stockId, symbol: cleanSym + ".NS",
         side: "SELL", price: limit.price, productType: finalProductType, quantity });

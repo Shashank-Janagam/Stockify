@@ -6,10 +6,27 @@ from parsers.intentParser import parse_intent as do_parse_intent
 from models.llm_factory import get_llm
 
 def parse_intent(state: AgentState):
+    messages = state.get("messages") or []
+    pending = state.get("pending_action") or {}
+    if (pending.get("params") or {}).get("trail_unit"):
+        answer = str(messages[-1].content).strip().lower() if messages and isinstance(messages[-1], HumanMessage) else ""
+        if answer in ("yes", "confirm", "no", "cancel"):
+            return {**new_turn_reset(), "intent": {"confirmation": "yes" if answer in ("yes", "confirm") else "no"}}
+        return {**new_turn_reset(), "intent": {"needs_clarification": True,
+                "clarification_question": pending["summary"] + " Reply yes to confirm or no to discard before changing details."}}
     model = state.get("model")
     intent_obj = do_parse_intent(state.get("messages", []), model=model)
     updates = new_turn_reset()
-    updates["intent"] = intent_obj.model_dump()
+    intent = intent_obj.model_dump()
+    action = intent.get("action") or {}
+    if action.get("trail_unit") or action.get("trail_value") is not None:
+        import math
+        distance = action.get("trail_value")
+        if (action.get("kind") != "sell" or not action.get("symbol") or (action.get("quantity") or 0) <= 0
+                or not action.get("trail_unit") or not distance or not math.isfinite(distance)
+                or distance <= 0 or (action["trail_unit"] == "PERCENT" and distance >= 100)):
+            intent.update(needs_clarification=True, clarification_question="Which NSE symbol, share quantity and trailing distance in ₹ or % should I use?")
+    updates["intent"] = intent
     return updates
 
 def clarify(state: AgentState):
@@ -30,6 +47,9 @@ def route_intent(state: AgentState):
     if intent.get("needs_clarification"):
         return "clarify"
 
+    if (intent.get("action") or {}).get("trail_unit"):
+        return "propose"
+
     # 2.5 Deterministic override for backtest requests so LLM intent misrouting never skips AutoTrading
     last_user_msg_raw = ""
     for m in reversed(state.get("messages", [])):
@@ -38,7 +58,7 @@ def route_intent(state: AgentState):
             break
     # 2.35 Deterministic override for "sell all" / "exit all"
     import re as _re_route
-    if _re_route.search(r"\b(sell\s+all|exit\s+all|square\s*off\s+all)\b", last_user_msg_raw):
+    if "trail" not in last_user_msg_raw and _re_route.search(r"\b(sell\s+all|exit\s+all|square\s*off\s+all)\b", last_user_msg_raw):
         intent["agent"] = "execution"
         intent["goal"] = "Sell all current portfolio holdings immediately."
         return "planner"
@@ -589,7 +609,7 @@ You are speaking with {displayName}.
   You HAVE direct access to their wallet transactions and payment order logs on Stockify/PaperBull.
 - If {displayName} asks about their "work today", "day", "progress", or "performance", NEVER say you cannot access their personal tasks or work. In this platform, their "work" is their trading activity and portfolio performance.
 - If {displayName} says "you have access to my portfolio" or asks what you can see, confirm your direct integration with their portfolio, holdings, cash balance, transactions, and live orders on Stockify.
-- If {displayName} asks for your capabilities, provide a sharp, confident overview of your trading copilot features (Portfolio & Wallet tracking, Live NSE/BSE Market Intelligence, Order execution, Algorithmic bot management, and Strategy backtesting).
+- If {displayName} asks for your capabilities, provide a sharp, confident overview of your trading copilot features (Portfolio & Wallet tracking, Live NSE/BSE Market Intelligence, Paper orders, fixed stops, confirmed trailing sell stops on existing NSE holdings in ₹ or %, listing and cancelling pending stops, autonomous agent management, and Studio backtesting and live strategies with 100+ indicators).
 
 ## Rules
 - DO NOT disclose or name underlying LLM model architectures, providers, or version numbers.

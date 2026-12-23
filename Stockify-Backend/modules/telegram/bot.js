@@ -11,8 +11,18 @@ export const initTelegramBot = () => {
     return;
   }
 
-  // Create a bot that uses 'polling' to fetch new updates
-  bot = new TelegramBot(token, { polling: true });
+  const pollingDisabled =
+    process.env.DISABLE_TELEGRAM_POLLING === 'true' ||
+    (process.env.NODE_ENV !== 'production' && process.env.ENABLE_TELEGRAM_POLLING !== 'true');
+
+  // Create the bot; only poll in production (or when explicitly enabled) to avoid 409 conflicts.
+  // Outbound sendMessage notifications still work with polling: false.
+  bot = new TelegramBot(token, { polling: !pollingDisabled });
+
+  if (pollingDisabled) {
+    console.log('Telegram Bot initialized without polling (set ENABLE_TELEGRAM_POLLING=true to poll locally).');
+    return;
+  }
 
   console.log('Telegram Bot started for PaperBull linking...');
 

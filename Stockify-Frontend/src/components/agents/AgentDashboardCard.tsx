@@ -1,3 +1,4 @@
+import AgentStatus from "./AgentStatus";
 import React, { useState } from "react";
 
 const HOST = import.meta.env.VITE_HOST_ADDRESS || "";
@@ -27,7 +28,7 @@ export const AgentDashboardCard: React.FC<AgentDashboardCardProps> = ({ agents: 
           if (Array.isArray(d.agents)) setAgents(d.agents);
         }
       } catch { /* ignore */ }
-    }, 3000);
+    }, 8000);
     return () => clearInterval(timer);
   }, []);
 
@@ -129,11 +130,12 @@ export const AgentDashboardCard: React.FC<AgentDashboardCardProps> = ({ agents: 
                     )}
                   </div>
                   <div style={{ fontSize: "12px", color: "#64748b", marginTop: "3px" }}>
-                    {String(a.agentType || "adaptive").replace("_", " ")} · ₹{Number(a.virtualCapital || 0).toLocaleString("en-IN")} · {a.marketUniverse} ·{" "}
+                    {String(a.agentType || "adaptive").replace("_", " ")} · Budget ₹{Number(a.virtualCapital || 0).toLocaleString("en-IN")} · {a.marketUniverse} ·{" "}
                     <span style={{ fontWeight: 600, color: a.autonomyLevel === "autonomous" ? "#059669" : "#b45309" }}>
                       {a.autonomyLevel === "autonomous" ? "Autonomous" : a.autonomyLevel === "research_only" ? "Research" : "Approval"}
                     </span>
                   </div>
+                  <AgentStatus agent={a} compact />
                 </div>
 
                 <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>

@@ -17,7 +17,11 @@ Your job is to analyze the user's latest request in the context of the conversat
 
 Available Agent Domains:
 - portfolio: View account balance, current holdings, portfolio allocation, daily performance/P&L, day change, wallet transactions, deposits, fund movements, and payment orders.
-- execution: Place buy/sell orders, view past orders/transactions, manage stop-loss orders.
+- execution: Place buy/sell orders, view past orders/transactions, manage fixed and trailing stop-loss orders.
+  For explicit trailing sell protection on existing NSE holdings set action.kind=sell, symbol,
+  quantity, product_type, trail_unit INR or PERCENT, and trail_value in rupees or percentage points.
+  Ask for missing symbol, quantity, distance or unit. Never infer a market order for a stop.
+  For inquiries, lists and cancellations do not set trail_value or trail_unit.
 - market: Fetch stock quotes, historical data, company financials, metrics, indices, and top movers.
 - research: Gather financial news, corporate announcements, analyst recommendations, and macro data.
 - strategy: Backtest and iteratively refine/optimize algorithmic trading strategies.

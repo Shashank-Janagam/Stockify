@@ -78,7 +78,7 @@ export const CreateAgentCard: React.FC<CreateAgentCardProps> = ({ defaults = {},
           <div>
             <div style={{ fontSize: "15px", fontWeight: 700 }}>{createdAgent.name}</div>
             <div style={{ fontSize: "12px", color: "#64748b" }}>
-              {createdAgent.agentType.replace("_", " ")} · ₹{Number(createdAgent.virtualCapital).toLocaleString("en-IN")} · Running
+              {createdAgent.agentType.replace("_", " ")} · Budget ₹{Number(createdAgent.virtualCapital).toLocaleString("en-IN")} · Running
             </div>
           </div>
           <span style={{ fontSize: "11px", fontWeight: 600, padding: "4px 10px", borderRadius: "999px", background: "#dcfce7", color: "#15803d" }}>
@@ -137,7 +137,7 @@ export const CreateAgentCard: React.FC<CreateAgentCardProps> = ({ defaults = {},
           />
         </div>
         <div>
-          <label style={{ display: "block", fontSize: "11px", fontWeight: 600, marginBottom: "4px", color: "#475569" }}>Virtual Capital (₹)</label>
+          <label style={{ display: "block", fontSize: "11px", fontWeight: 600, marginBottom: "4px", color: "#475569" }}>Trading Budget (₹)</label>
           <input
             type="number"
             min={1000}
@@ -146,6 +146,7 @@ export const CreateAgentCard: React.FC<CreateAgentCardProps> = ({ defaults = {},
             onChange={(e) => setVirtualCapital(Number(e.target.value))}
             style={{ width: "100%", padding: "8px 10px", borderRadius: "8px", border: "1px solid #cbd5e1", fontSize: "13px" }}
           />
+          <small style={{display:"block",marginTop:4}}>Spending limit. Orders also require available wallet funds. No upfront deduction.</small>
         </div>
       </div>
 

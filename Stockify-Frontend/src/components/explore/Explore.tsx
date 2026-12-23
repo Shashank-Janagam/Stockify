@@ -380,12 +380,13 @@ function DonutChart({
   onStockClick,
 }: {
   holdings: any[];
-  totalValue: number;
+  totalValue: number | null;
   onStockClick?: (h: any) => void;
 }) {
   if (!holdings || holdings.length === 0) {
     return <div className="donut-empty">No holdings yet</div>;
   }
+  if (totalValue == null) return <div className="donut-empty">Waiting for prices</div>;
   const palette = [
     { top: "#bbf7d0", mid: "#6ee7b7", bot: "#34d399" }, // glossy mint
     { top: "#bae6fd", mid: "#7dd3fc", bot: "#38bdf8" }, // glossy sky
@@ -528,7 +529,7 @@ function DashboardSkeleton() {
 /* ─────────────────────────────────────────────────────────
    HELPERS
 ───────────────────────────────────────────────────────── */
-const fmt = (n: number) =>
+const fmt = (n: number | null) => n == null ? "—" :
   `₹${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 function formatTimeAgo(dateStr: string): string {
@@ -812,11 +813,11 @@ export default function Explore() {
   const handleStockClick = (stock: any) => navigate(getStockRoute(stock.symbol, stock.name));
 
   const portfolioStats = useMemo(() => ({
-    currentValue: holdingsSummary?.currentValue ?? 0,
-    dayPnl: holdingsSummary?.dayReturns ?? 0,
-    dayPnlPct: holdingsSummary?.dayReturnsPercent ?? 0,
-    totalReturns: holdingsSummary?.totalReturns ?? 0,
-    totalReturnsPct: holdingsSummary?.totalReturnsPercent ?? 0,
+    currentValue: holdingsSummary?.currentValue ?? null,
+    dayPnl: holdingsSummary?.dayReturns ?? null,
+    dayPnlPct: holdingsSummary?.dayReturnsPercent ?? null,
+    totalReturns: holdingsSummary?.totalReturns ?? null,
+    totalReturnsPct: holdingsSummary?.totalReturnsPercent ?? null,
     invested: holdingsSummary?.investedValue ?? 0,
   }), [holdingsSummary]);
 
@@ -859,19 +860,19 @@ export default function Explore() {
           <div className="db2-stat-card">
             <span className="db2-stat-label">Total P&L</span>
             <span className={`db2-stat-val ${portfolioStats.totalReturns >= 0 ? "pos" : "neg"}`}>
-              {portfolioStats.totalReturns >= 0 ? "+" : ""}{fmt(portfolioStats.totalReturns)}
+              {portfolioStats.totalReturns != null && portfolioStats.totalReturns >= 0 ? "+" : ""}{fmt(portfolioStats.totalReturns)}
             </span>
             <span className={`db2-stat-sub ${portfolioStats.totalReturnsPct >= 0 ? "pos" : "neg"}`}>
-              {portfolioStats.totalReturnsPct >= 0 ? "+" : ""}{portfolioStats.totalReturnsPct.toFixed(2)}%
+              {portfolioStats.totalReturnsPct == null ? "—" : (portfolioStats.totalReturnsPct >= 0 ? "+" : "") + portfolioStats.totalReturnsPct.toFixed(2) + "%"}
             </span>
           </div>
           <div className="db2-stat-card">
             <span className="db2-stat-label">Today's P&L</span>
             <span className={`db2-stat-val ${portfolioStats.dayPnl >= 0 ? "pos" : "neg"}`}>
-              {portfolioStats.dayPnl >= 0 ? "+" : ""}{fmt(portfolioStats.dayPnl)}
+              {portfolioStats.dayPnl != null && portfolioStats.dayPnl >= 0 ? "+" : ""}{fmt(portfolioStats.dayPnl)}
             </span>
             <span className={`db2-stat-sub ${portfolioStats.dayPnlPct >= 0 ? "pos" : "neg"}`}>
-              {portfolioStats.dayPnlPct >= 0 ? "+" : ""}{portfolioStats.dayPnlPct.toFixed(2)}%
+              {portfolioStats.dayPnlPct == null ? "—" : (portfolioStats.dayPnlPct >= 0 ? "+" : "") + portfolioStats.dayPnlPct.toFixed(2) + "%"}
             </span>
           </div>
           <div className="db2-stat-card">
@@ -996,10 +997,10 @@ export default function Explore() {
                     <BullPulseLogo size={44} />
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', flexWrap: 'wrap' }}>
                       <span className="mkt-price-val">
-                        {portfolioStats.dayPnl >= 0 ? "+" : "-"}{fmt(Math.abs(portfolioStats.dayPnl))}
+                        {portfolioStats.dayPnl == null ? "—" : (portfolioStats.dayPnl >= 0 ? "+" : "-") + fmt(Math.abs(portfolioStats.dayPnl))}
                       </span>
                       <span className={`mkt-price-chg ${portfolioStats.dayPnl >= 0 ? "pos" : "neg"}`}>
-                        ({portfolioStats.dayPnlPct >= 0 ? "+" : ""}{portfolioStats.dayPnlPct.toFixed(2)}%)
+                        ({portfolioStats.dayPnlPct == null ? "—" : (portfolioStats.dayPnlPct >= 0 ? "+" : "") + portfolioStats.dayPnlPct.toFixed(2) + "%"})
                       </span>
                     </div>
                   </div>
@@ -1285,17 +1286,17 @@ export default function Explore() {
                 <div className="db2-pf-separator" />
                 <div className="db2-portfolio-list">
                   {invested.slice(0, 3).map((h: any) => {
-                    const pct = h.percent || 0;
+                    const pct = h.dayChangePercent;
                     return (
                       <div key={h.symbol} className="db2-pf-row" onClick={() => handleStockClick(h)}>
                         <StockLogo symbol={h.symbol} name={h.name} className="db2-pf-logo" fallbackToAvatar={false} />
                         <div className="db2-pf-info">
                           <span className="db2-pf-name">{toTitleCase((h.name || "").split(" ").slice(0, 2).join(" "))} LTD</span>
-                          <span className="db2-pf-val-inv">₹{(h.current || h.price || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
+                          <span className="db2-pf-val-inv">{fmt(h.current)}</span>
                         </div>
                         <div className="db2-pf-right">
                           <span className={`db2-pf-pct ${pct >= 0 ? "pos" : "neg"}`}>
-                            {pct >= 0 ? "+" : ""}{pct.toFixed(1)}%
+                            {pct == null ? "—" : (pct >= 0 ? "+" : "") + pct.toFixed(1) + "%"}
                           </span>
                         </div>
                       </div>
@@ -1305,8 +1306,8 @@ export default function Explore() {
                 <div className="db2-pf-daypnl">
                   Today's P&L:&nbsp;
                   <span className={portfolioStats.dayPnl >= 0 ? "pos" : "neg"}>
-                    {portfolioStats.dayPnl >= 0 ? "+" : ""}{fmt(portfolioStats.dayPnl)}&nbsp;
-                    ({portfolioStats.dayPnlPct >= 0 ? "+" : ""}{portfolioStats.dayPnlPct.toFixed(2)}%)
+                    {portfolioStats.dayPnl != null && portfolioStats.dayPnl >= 0 ? "+" : ""}{fmt(portfolioStats.dayPnl)}&nbsp;
+                    ({portfolioStats.dayPnlPct == null ? "—" : (portfolioStats.dayPnlPct >= 0 ? "+" : "") + portfolioStats.dayPnlPct.toFixed(2) + "%"})
                   </span>
                 </div>
               </>
@@ -1329,9 +1330,9 @@ export default function Explore() {
               </div>
               <div className="db2-snap-item">
                 <div className={`db2-snap-num ${portfolioStats.totalReturns >= 0 ? "pos" : "neg"}`}>
-                  {portfolioStats.totalReturns >= 0 ? "+" : ""}{fmt(portfolioStats.totalReturns)}
+                  {portfolioStats.totalReturns != null && portfolioStats.totalReturns >= 0 ? "+" : ""}{fmt(portfolioStats.totalReturns)}
                   <span className="db2-snap-sub">
-                    {portfolioStats.totalReturnsPct >= 0 ? "+" : ""}{portfolioStats.totalReturnsPct.toFixed(2)}%
+                    {portfolioStats.totalReturnsPct == null ? "—" : (portfolioStats.totalReturnsPct >= 0 ? "+" : "") + portfolioStats.totalReturnsPct.toFixed(2) + "%"}
                   </span>
                 </div>
                 <div className="db2-snap-lbl">Total Returns</div>

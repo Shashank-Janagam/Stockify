@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { studyAxis } from "./stockStudies";
 // import {
 //   Chart as ChartJS,
 //   LinearScale,
@@ -803,7 +804,7 @@ function formatIndicatorValue(key: string, val: number | null | undefined): stri
   if (u.includes('RSI') || u.includes('THRESHOLD') || u.includes('SCORE') || u.includes('PCT')) {
     return val.toFixed(1);
   }
-  return `₹${val.toFixed(2)}`;
+  return studyAxis(key) === "price" ? `₹${val.toFixed(2)}` : val.toFixed(2);
 }
 
 function OscillatorSubChart({
@@ -1096,8 +1097,7 @@ export function AlgoBacktestChart({
 
   // Helper: test if an indicator is a non-price oscillator like RSI or MACD
   const isOscillator = (key: string) => {
-    const k = key.toLowerCase();
-    return (liveBars && k.includes("obi")) || k.includes("rsi") || k.includes("macd") || k.includes("atr") || k.includes("stoch");
+    return !/^threshold_/i.test(key) && studyAxis(key) !== "price";
   };
 
   const hasOscillators = indicatorSeries.some(s => isOscillator(s.key));
@@ -1209,7 +1209,7 @@ export function AlgoBacktestChart({
     return activeIndicatorSeries.filter(s => {
       const k = s.key.toLowerCase();
       if (isOscillator(k)) return false;
-      if (liveBars && k.startsWith("threshold_") && k.endsWith("_price")) return true;
+      if (liveBars && k.startsWith("threshold_") && k.split("_")[2]) return studyAxis(k) === "price";
       if (k.startsWith("threshold")) {
         const numMatch = k.match(/\d+(\.\d+)?/);
         const val = numMatch ? parseFloat(numMatch[0]) : null;
@@ -1230,7 +1230,7 @@ export function AlgoBacktestChart({
       const k = s.key.toLowerCase();
       if (k.startsWith("threshold")) {
         if (liveBars && k.endsWith("_price")) return false;
-        if (liveBars && /_(macd|obi|rsi)$/.test(k)) return true;
+        if (liveBars && k.split("_")[2]) return studyAxis(k) !== "price";
         if (liveBars && !hasOscillators) return false;
         const numMatch = k.match(/\d+(\.\d+)?/);
         const val = numMatch ? parseFloat(numMatch[0]) : null;
@@ -1241,9 +1241,8 @@ export function AlgoBacktestChart({
   }, [activeIndicatorSeries, liveBars, hasOscillators]);
 
   const oscillatorAxis = (key: string) => {
-    if (!liveBars) return "y1";
-    const family = key.toLowerCase().match(/macd|obi|atr|rsi|stoch/)?.[0];
-    return family && family !== "rsi" && family !== "stoch" ? "y" + family : "y1";
+    const family = studyAxis(key);
+    return family === "price" || family === "rsi" ? "y1" : "y" + family;
   };
 
   const activeCount = toolbarIndicators.filter(ind => visibleIndicators[ind.key] !== false).length;
@@ -1480,7 +1479,7 @@ export function AlgoBacktestChart({
         pointRadius: 0,
         tension: 0,
         parsing: false as const,
-        yAxisID: oscillatorAxis(/_(macd|obi|rsi)$/i.test(ind.key) ? ind.key : activeOscillators[0]?.key || "")
+        yAxisID: oscillatorAxis(studyAxis(ind.key) !== "price" ? ind.key : activeOscillators[0]?.key || "")
       };
     }) : [])
   ];
@@ -2027,11 +2026,10 @@ export function AlgoBacktestChart({
                     min: minPriceFinal - pad,
                     max: maxPriceFinal + pad
                   },
-                  ...(liveBars ? {
-                    ymacd: { display: false, suggestedMin: 0, suggestedMax: 0 },
-                    yobi: { display: false, suggestedMin: 0, suggestedMax: 0 },
-                    yatr: { display: false }
-                  } : {}),
+                  ...Object.fromEntries(activeOscillators
+                    .map(s => oscillatorAxis(s.key))
+                    .filter(axis => axis !== "y1")
+                    .map(axis => [axis, { type: "linear", display: false }])),
                   y1: {
                     type: "linear",
                     display: liveBars ? activeOscillators.some(s => /rsi|stoch/i.test(s.key))

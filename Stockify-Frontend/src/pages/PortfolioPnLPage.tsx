@@ -5,25 +5,10 @@ import { StockChartIndia, GraphSkeleton } from "../components/charts/StocksChart
 import TimeframeBar from "../components/charts/TimeframeBar";
 import StockLogo from "../components/common/StockLogo";
 import BullPulseLogo from "../components/common/BullPulseLogo";
-import { useExploreSSE } from "../context/ExploreSSEContext";
-import { useWebSocket } from "../context/WebSocketContext";
+import { useLiveHoldings } from "../context/WebSocketContext";
 import { AuthContext } from "../auth/AuthProvider";
 import "../Styles/stock.css";
 import "../Styles/ConstituentsContainer.css";
-
-interface HoldingItem {
-  symbol: string;
-  name: string;
-  quantity: number;
-  avgPrice: number;
-  currentPrice: number;
-  dayChangePercent: number;
-  invested: number;
-  current: number;
-  pnl: number;
-  pnlPercent: number;
-  dayReturns: number;
-}
 
 function appendOrUpdateLivePnlPoint(
   prev: { x: number; y: number }[],
@@ -68,21 +53,21 @@ const timeframeToDays: Record<string, number | "ALL"> = {
   "All": "ALL",
 };
 
-const fmt = (n: number) =>
+const fmt = (n: number | null | undefined) => n == null ? "—" :
   `₹${Math.abs(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export default function PortfolioPnLPage() {
   const navigate = useNavigate();
   const { user } = useContext(AuthContext);
-  const { holdingsSummary } = useExploreSSE();
-  const { lastMessage } = useWebSocket();
+  const snapshot = useLiveHoldings();
+  const holdingsSummary = snapshot?.summary;
+  const holdings = snapshot?.holdings ?? [];
+  const holdingsLoading = !snapshot;
   const HOST = import.meta.env.VITE_HOST_ADDRESS || "";
 
   const [timeframe, setTimeframe] = useState("1D");
   const [loading, setLoading] = useState(true);
   const [lineData, setLineData] = useState<{ x: number; y: number }[]>([]);
-  const [holdings, setHoldings] = useState<HoldingItem[]>([]);
-  const [holdingsLoading, setHoldingsLoading] = useState(true);
   const [filterText, setFilterText] = useState("");
   const [initialStats, setInitialStats] = useState({ pnl: 0, pct: 0 });
   const latestDayReturnsRef = useRef<number | null>(null);
@@ -126,50 +111,18 @@ export default function PortfolioPnLPage() {
     };
   }, [HOST, user, timeframe]);
 
-  // 2. Fetch current holdings & keep them live via HOLDINGS_UPDATE
-  useEffect(() => {
-    if (!user) return;
-    let cancelled = false;
-    setHoldingsLoading(true);
-    fetch(`${HOST}/api/holdings`, { credentials: "include" })
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((d) => {
-        if (cancelled) return;
-        const list = Array.isArray(d?.holdings) ? d.holdings : Array.isArray(d) ? d : [];
-        if (list.length > 0) setHoldings(list);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (!cancelled) setHoldingsLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [HOST, user]);
+  const displayPnl = timeframe === "1D" && holdingsSummary ? holdingsSummary.dayReturns : initialStats.pnl;
+  const displayPnlPct = timeframe === "1D" && holdingsSummary ? holdingsSummary.dayReturnsPercent : initialStats.pct;
+  const currentValue = holdingsSummary?.currentValue;
+  const investedValue = holdingsSummary?.investedValue;
+  const totalReturns = holdingsSummary?.totalReturns;
 
   useEffect(() => {
-    if (lastMessage?.type === "HOLDINGS_UPDATE" && Array.isArray(lastMessage.data?.holdings)) {
-      setHoldings(lastMessage.data.holdings);
-      setHoldingsLoading(false);
+    const dayReturns = holdingsSummary?.dayReturns;
+    if (timeframe === "1D" && dayReturns != null) {
+      setLineData(prev => appendOrUpdateLivePnlPoint(prev, dayReturns));
     }
-  }, [lastMessage]);
-
-  const displayPnl = timeframe === "1D" ? (holdingsSummary?.dayReturns ?? initialStats.pnl) : initialStats.pnl;
-  const displayPnlPct = timeframe === "1D" ? (holdingsSummary?.dayReturnsPercent ?? initialStats.pct) : initialStats.pct;
-  const currentValue = holdingsSummary?.currentValue ?? holdings.reduce((s, h) => s + Number(h.current || 0), 0);
-  const investedValue = holdingsSummary?.investedValue ?? holdings.reduce((s, h) => s + Number(h.invested || 0), 0);
-  const totalReturns = holdingsSummary?.totalReturns ?? currentValue - investedValue;
-
-  // 3. Append/update live P&L tick on the 1D chart
-  useEffect(() => {
-    if (timeframe !== "1D") return;
-    const liveDayReturns =
-      lastMessage?.type === "HOLDINGS_UPDATE" && lastMessage.data?.summary?.dayReturns != null
-        ? Number(lastMessage.data.summary.dayReturns)
-        : holdingsSummary?.dayReturns;
-    if (liveDayReturns == null) return;
-    setLineData((prev) => appendOrUpdateLivePnlPoint(prev, liveDayReturns));
-  }, [holdingsSummary?.dayReturns, lastMessage, timeframe]);
+  }, [holdingsSummary?.dayReturns, timeframe]);
 
   const filteredHoldings = useMemo(() => {
     const q = filterText.trim().toLowerCase();
@@ -181,12 +134,7 @@ export default function PortfolioPnLPage() {
     );
   }, [holdings, filterText]);
 
-  const totalCurrentForWeight = useMemo(
-    () => holdings.reduce((sum, h) => sum + Math.max(0, Number(h.current || 0)), 0) || 1,
-    [holdings]
-  );
-
-  const isNegative = displayPnl < 0;
+  const isNegative = (displayPnl ?? 0) < 0;
 
   return (
     <div className="stock-page stock-page--index">
@@ -236,10 +184,10 @@ export default function PortfolioPnLPage() {
             <div className="stock-price-area">
               <div className="price-row">
                 <span className="price">
-                  {isNegative ? "-" : "+"}{fmt(displayPnl)}
+                  {displayPnl == null ? "—" : (isNegative ? "-" : "+") + fmt(displayPnl)}
                 </span>
                 <span className={`change ${isNegative ? "negative" : "positive"}`}>
-                  {isNegative ? "-" : "+"}{Math.abs(displayPnlPct).toFixed(2)}%
+                  {displayPnlPct == null ? "—" : (isNegative ? "-" : "+") + Math.abs(displayPnlPct).toFixed(2) + "%"}
                 </span>
                 <span className="price-timeframe">{timeframe}</span>
               </div>
@@ -273,9 +221,9 @@ export default function PortfolioPnLPage() {
                 <span className="stat-label">Total P&amp;L</span>
                 <span
                   className="stat-value"
-                  style={{ color: totalReturns >= 0 ? "#059669" : "#dc2626" }}
+                  style={{ color: (totalReturns ?? 0) >= 0 ? "#059669" : "#dc2626" }}
                 >
-                  {totalReturns >= 0 ? "+" : "-"}{fmt(totalReturns)}
+                  {totalReturns == null ? "—" : (totalReturns >= 0 ? "+" : "-") + fmt(totalReturns)}
                 </span>
               </div>
             </div>
@@ -393,10 +341,7 @@ export default function PortfolioPnLPage() {
           ) : (
             <div className="constituents-grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))" }}>
               {filteredHoldings.map((item) => {
-                const weightPct = (Math.max(0, Number(item.current || 0)) / totalCurrentForWeight) * 100;
-                const itemPnl = Number(item.pnl || 0);
-                const itemDayPnl = Number(item.dayReturns ?? 0);
-                const ltp = Number(item.currentPrice || 0);
+                const { allocationPercent: weightPct, pnl: itemPnl, dayReturns: itemDayPnl, currentPrice: ltp } = item;
                 const cleanSym = item.symbol.replace(/\.(NS|BO)$/i, "").toUpperCase();
                 return (
                   <div
@@ -420,7 +365,7 @@ export default function PortfolioPnLPage() {
                         <div className="constituent-sym-row" style={{ gap: "6px", whiteSpace: "nowrap" }}>
                           <span className="constituent-symbol">{cleanSym}</span>
                           <span className="constituent-exchange" style={{ whiteSpace: "nowrap" }}>
-                            LTP ₹{ltp.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            LTP {fmt(ltp)}
                           </span>
                         </div>
                       </div>
@@ -430,18 +375,18 @@ export default function PortfolioPnLPage() {
                       <div className="weightage-data">
                         <span
                           className="weightage-val"
-                          style={{ color: itemDayPnl >= 0 ? "#059669" : "#dc2626", whiteSpace: "nowrap" }}
+                          style={{ color: (itemDayPnl ?? 0) >= 0 ? "#059669" : "#dc2626", whiteSpace: "nowrap" }}
                         >
-                          {itemDayPnl >= 0 ? "+" : "-"}{fmt(itemDayPnl)}
+                          {itemDayPnl == null ? "—" : (itemDayPnl >= 0 ? "+" : "-") + fmt(itemDayPnl)}
                         </span>
                         <span className="weightage-label" style={{ whiteSpace: "nowrap" }}>
-                          Tot {itemPnl >= 0 ? "+" : "-"}{fmt(itemPnl)} ({weightPct.toFixed(1)}%)
+                          Tot {itemPnl == null ? "—" : (itemPnl >= 0 ? "+" : "-") + fmt(itemPnl)} {weightPct != null && `(${weightPct.toFixed(1)}%)`}
                         </span>
                       </div>
                       <div className="weightage-bar-track">
                         <div
                           className="weightage-bar-fill"
-                          style={{ width: `${Math.max(weightPct, 6)}%` }}
+                          style={{ width: `${weightPct == null ? 0 : Math.max(weightPct, 6)}%` }}
                         />
                       </div>
                     </div>

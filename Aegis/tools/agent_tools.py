@@ -116,7 +116,7 @@ def create_autonomous_agent(
         payload = {"status": "agent_list", "agents": agents, "highlightedId": data["agent"]["id"]}
         return (
             f"```json\n{json.dumps(payload, indent=2, default=str)}\n```\n\n"
-            f"Created and started autonomous **{name}** ({agent_type.replace('_', ' ')}) with ₹{virtual_capital:,.0f} virtual capital."
+            f"Created and started autonomous **{name}** ({agent_type.replace('_', ' ')}) with ₹{virtual_capital:,.0f} trading budget."
         )
     except Exception as e:
         return json.dumps({"error": str(e)})
@@ -125,7 +125,7 @@ def create_autonomous_agent(
 @tool
 def list_my_agents(config: RunnableConfig = None) -> str:
     """
-    List all autonomous trading agents belonging to the user with their virtual capital, status, and P&L.
+    List all autonomous trading agents belonging to the user with their trading budget, status, and P&L.
     """
     uid = _uid(config)
     if not uid:

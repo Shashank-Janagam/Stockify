@@ -1,3 +1,4 @@
+import MarketDepth from "../components/stocks/MarketDepth";
 import ChartDropdown from "../components/charts/ChartDropdown";
 import OrderWindowHandle from "../components/stocks/OrderWindowHandle";
 import { aggregateBars, availableIntervals, sourceInterval, type Interval } from "../components/charts/stockIntervals";
@@ -222,6 +223,9 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
   const [orderSide, setOrderSide] = useState<"BUY" | "SELL" | null>(null);
   const pageRef = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
+  const [depthOpen, setDepthOpen] = useState(false);
+  const [depthDraft, setDepthDraft] = useState<{symbol:string; side:"BUY"|"SELL"; price:number} | null>(null);
+  const showDepth = !isIndex && !isFund && !simActive && !/\.BO$/i.test(symbol) && quote?.fullExchangeName !== "BSE";
   const [ticketOpen, setTicketOpen] = useState(false);
   const ticketTrigger = useRef<HTMLButtonElement>(null);
   const closeTicket = () => {
@@ -235,6 +239,7 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
   };
   const toggleChart = () => {
     if (expanded) return exitChart();
+    setDepthOpen(false);
     setTicketOpen(orderBusy);
     setExpanded(true);
     // Keep the viewport layout on browsers without element fullscreen.
@@ -376,19 +381,30 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
   const [pendingSL, setPendingSL] = useState<any[]>([]);
 
   useEffect(() => {
+    setPendingSL([]);
     if (!token) return;
-    fetch(`${HOST}/api/holdings/pending-stoploss`, {
-      method: "GET",
-      credentials: "include"
-    })
-      .then(res => res.json())
-      .then(data => {
-        if (Array.isArray(data)) {
-          const filtered = data.filter((o: any) => o.symbol === symbol);
-          setPendingSL(filtered);
-        }
-      });
-  }, [symbol, token, refresh]);
+    const controller = new AbortController();
+    let timer: number | undefined;
+    const loadStops = async () => {
+      try {
+        const response = await fetch(`${HOST}/api/holdings/pending-stoploss`, {
+          credentials: "include", signal: controller.signal
+        });
+        if (!response.ok) throw new Error("Cannot load stops");
+        const data = await response.json();
+        if (!Array.isArray(data) || controller.signal.aborted) return;
+        const ticker = symbol.toUpperCase().replace(/\.NS$/, "");
+        const stops = data.filter(o => o.symbol.toUpperCase().replace(/\.NS$/, "") === ticker);
+        setPendingSL(stops);
+        if (!stops.some(o => o.trail_unit)) return;
+      } catch {
+        if (controller.signal.aborted) return;
+      }
+      timer = window.setTimeout(loadStops, 15000);
+    };
+    void loadStops();
+    return () => { controller.abort(); window.clearTimeout(timer); };
+  }, [HOST, symbol, token, refresh]);
 
   const fetchSimState = () => {
     if (!simSessionId) return;
@@ -1100,12 +1116,16 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
             <ChartDropdown value={selectedInterval} options={choices}
               onChange={value => setPreferredInterval(value as Interval)} />
 
+            {expanded && showDepth && <button type="button" className="focus-ticket"
+              aria-expanded={depthOpen} disabled={orderBusy}
+              onClick={() => { setTicketOpen(false); setDepthOpen(!depthOpen); }}>Depth</button>}
             {expanded && !isIndex && (
               <button type="button" className="focus-ticket"
                 ref={ticketTrigger} aria-expanded={ticketOpen} aria-controls="stock-order-window"
                 disabled={orderBusy || (simActive && !simSessionId)}
                 onClick={() => {
                   if (!user) { exitChart(); onLoginClick(); return; }
+                  setDepthOpen(false);
                   setTicketOpen(!ticketOpen);
                 }}>
                 <PanelsTopLeft size={17} aria-hidden /> Order
@@ -1173,6 +1193,14 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
 
           </StockIndicators>
         </div>
+        {showDepth && <MarketDepth symbol={symbol} hidden={expanded && !depthOpen}
+          closed={marketState === "CLOSED"} busy={orderBusy}
+          onPick={(side, price) => {
+            if (!user) { if (expanded) exitChart(); onLoginClick(); return; }
+            setDepthDraft({symbol, side, price});
+            if (expanded) { setDepthOpen(false); setTicketOpen(true); }
+            else if (compact) setOrderSide(side);
+          }} />}
 
         <div style={{ marginTop: '2px', marginBottom: '8px' }}>
           <ReplayControls
@@ -1323,6 +1351,8 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
             />
           ) : (
             <OrderPanel
+              depthDraft={depthDraft?.symbol === symbol ? depthDraft : null}
+              clearDraft={() => setDepthDraft(null)}
               key={symbol}
               initialTab={orderSide ?? "BUY"}
               initialMode={orderSide === "SELL" && !deliveryQty && intradayQty > 0 ? "Intraday" : "Delivery"}

@@ -232,7 +232,20 @@ class StockSimulationState:
         self.volume = int(initial_data.get("volume") or 50000)
         self.base_price = self.ltp
         self.subscribers_count = 1
+        self.depth_rng = random.Random()
         self.trend = "random"  # 'random', 'bullish', 'bearish', 'frozen'
+
+    def _depth(self, timestamp: str) -> dict:
+        # Synthetic five-level book for UI testing. Prices use a 0.05 test tick.
+        best_bid = max(0.05, round(self.ltp / 0.05) * 0.05 - 0.05)
+        bids = [{"price": round(best_bid - i * 0.05, 2), "quantity": self.depth_rng.randint(1, 2000)}
+                for i in range(5) if best_bid - i * 0.05 > 0]
+        asks = [{"price": round(best_bid + (i + 2) * 0.05, 2), "quantity": self.depth_rng.randint(1, 2000)}
+                for i in range(5)]
+        return {"bids": bids, "asks": asks,
+                "totalBuyQuantity": sum(row["quantity"] for row in bids),
+                "totalSellQuantity": sum(row["quantity"] for row in asks),
+                "source": "simulated", "timestamp": timestamp}
 
     def _format_tick(self) -> dict:
         change = round(self.ltp - self.prev_close, 2)
@@ -254,6 +267,7 @@ class StockSimulationState:
             "percent": pct,
             "volume": self.volume,
             "timestamp": ts_now,
+            "depth": self._depth(ts_now),
         }
 
     def nudge_delta(self, delta: float) -> dict:

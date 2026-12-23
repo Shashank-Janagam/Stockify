@@ -1,3 +1,4 @@
+from indicator_engine.studies import STUDIES
 from uuid import uuid4
 import math
 import requests
@@ -165,7 +166,7 @@ def chart_requests(entry, exit_rule, visual):
         if name in ("EMA", "SMA", "RSI"):
             period = params.get("period", 14 if name == "RSI" else 20)
             specs[f"{name}_{period}"] = (name, params)
-        elif name in ("MACD", "BOLLINGER", "OBI"):
+        elif name in STUDIES or name in ("MACD", "BOLLINGER", "OBI"):
             key = "_".join([name] + [f"{k}{v}" for k, v in sorted(params.items())])
             specs[key] = (name, params)
         rhs = node.get("value")
@@ -540,12 +541,17 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
             print(f"[UPSTOX/REDIS] ⚠️ Could not resolve {symbol}. Will attempt anyway.")
 
     # ── Build the async tick iterator (always Redis pub/sub from upstox-feed/Simulatedata.py) ──
+    needs_full_feed = any(name == "OBI" or (name in STUDIES and "volume" in STUDIES[name][0])
+                          for name, _ in chart_specs.values())
+
     async def _tick_iterator():
         """Yields tick dicts directly from Redis pub/sub (no upstream WebSocket)."""
-        async for tick in redis_tick_stream(symbol, session_id, upstox_resolved_key):
+        options = {"full": True} if needs_full_feed else {}
+        async for tick in redis_tick_stream(symbol, session_id, upstox_resolved_key, **options):
             yield tick
 
     try:
+        previous_volume = None
         history = []
         current_candle = None
         warmed_up = False
@@ -664,6 +670,15 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
                             print(f"[WARN] Warmup truncation error: {e}")
 
                 candle_minute_ts = to_ist_iso(candle_minute)
+                total = data.get("volume")
+                # First snapshot is a baseline. Its partial minute cannot be a complete volume bar.
+                volume = float("nan")
+                if isinstance(total, (float, int)) and math.isfinite(total) and total >= 0:
+                    if previous_volume is not None and total >= previous_volume:
+                        volume = total - previous_volume
+                    previous_volume = total
+                else:
+                    previous_volume = None
 
                 if current_candle is None or current_candle['date'] != candle_minute:
                     if current_candle is not None:
@@ -676,15 +691,20 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
                         'high': float(tick_price),
                         'low': float(tick_price),
                         'close': float(tick_price),
-                        'volume': float(data.get('volume', 0))
+                        'volume': volume
                     }
                     candle_new = True
                 else:
                     current_candle['high'] = max(current_candle['high'], float(tick_price))
                     current_candle['low'] = min(current_candle['low'], float(tick_price))
                     current_candle['close'] = float(tick_price)
-                    current_candle['volume'] += float(data.get('volume', 0))
+                    current_candle['volume'] += volume
                     candle_new = False
+
+                if "OBI" in chart_specs:
+                    depth = data.get("depth") or {}
+                    current_candle["bid_volume"] = depth.get("totalBuyQuantity", float("nan"))
+                    current_candle["ask_volume"] = depth.get("totalSellQuantity", float("nan"))
 
                 latest_buy = latest_sell = False
                 if candle_new and history:

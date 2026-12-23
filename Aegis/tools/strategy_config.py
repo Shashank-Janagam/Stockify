@@ -1,6 +1,9 @@
 """Validate the rule tree and convert between engine and Studio units."""
 import json
 import math
+from pathlib import Path
+
+STUDIES = json.loads(Path(__file__).with_name("study_catalog.json").read_text(encoding="utf8"))
 from datetime import date, timedelta
 
 
@@ -58,6 +61,36 @@ def validated_rules(raw):
         if not isinstance(node, dict):
             raise ValueError("Expected an indicator")
         key = str(node.get("indicator", "")).upper()
+        if key in STUDIES:
+            spec = STUDIES[key]
+            params = node.get("params", {})
+            if not isinstance(params, dict):
+                raise ValueError("Invalid indicator parameters")
+            options = {**spec["params"], **params}
+            if spec["columns"] and options.pop("column", None) not in spec["columns"]:
+                raise ValueError(f"Select a {key} output from {spec['columns']}")
+            if options.keys() != spec["params"].keys():
+                raise ValueError("Unknown indicator parameters")
+            for name, value in options.items():
+                if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
+                    raise ValueError("Invalid study parameter")
+                if name in ("alpha", "offset", "beta", "accel_step", "accel_max"):
+                    valid = value <= 1
+                elif name in ("percent", "stddev", "sigma", "coef", "multiple"):
+                    valid = value <= 20
+                else:
+                    valid = (type(value) is int and value <= (500 if name == "period" else 200)
+                             and (value >= 2 or name != "period" or key == "LOGRETURN"))
+                if not valid:
+                    raise ValueError(f"Invalid {key} {name}")
+            for names in (("short_period", "medium_period", "long_period"), ("roc1", "roc2", "roc3", "roc4")):
+                periods = [options[n] for n in names if n in options]
+                if periods != sorted(set(periods)):
+                    raise ValueError("Periods must increase")
+            if options.get("accel_step", 0) > options.get("accel_max", 1):
+                raise ValueError("Invalid acceleration")
+            node["indicator"] = key
+            return
         if key not in {"EMA", "SMA", "RSI", "MACD", "BOLLINGER", "CLOSE", "OBI"}:
             raise ValueError("Unsupported indicator")
         node["indicator"] = "Close" if key == "CLOSE" else key

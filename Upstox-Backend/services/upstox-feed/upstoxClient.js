@@ -1,3 +1,4 @@
+import { marketDepth, subscriptionMode } from "./marketDepth.js";
 /**
  * upstoxClient.js
  *
@@ -14,10 +15,10 @@ import axios from "axios";
 import path from "path";
 import { fileURLToPath } from "url";
 import { publishTick } from "./redisPublisher.js";
-import { getAllActiveKeys } from "./symbolRegistry.js";
+import { getAllActiveKeys, getSubscriptionRegistry } from "./symbolRegistry.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PROTO_PATH = path.resolve(__dirname, "../../MarketDataFeed.proto");
+const PROTO_PATH = path.resolve(__dirname, "../../MarketDataFeedV3.proto");
 
 let FeedResponseProto = null;
 let _ws = null;
@@ -44,7 +45,7 @@ export function setAccessToken(token) {
 export async function initProtobuf() {
   const root = await protobuf.load(PROTO_PATH);
   FeedResponseProto = root.lookupType(
-    "com.upstox.marketdatafeeder.rpc.proto.FeedResponse"
+    "com.upstox.marketdatafeederv3udapi.rpc.proto.FeedResponse"
   );
   console.log("✅ [upstoxClient] Protobuf schema loaded");
 }
@@ -69,29 +70,57 @@ async function getMarketFeedUrl() {
 
 const CHUNK_SIZE = 500;
 
+const activeModes = new Map();
+
+let subscriptionQueue = Promise.resolve();
 export function subscribeKeys(instrumentKeys) {
-  if (!_ws || _ws.readyState !== WebSocket.OPEN) {
-    console.warn("⚠️  [upstoxClient] WS not open — queuing keys for reconnect");
-    return;
+  const next = subscriptionQueue.then(() => reconcileKeys(instrumentKeys));
+  subscriptionQueue = next.catch(() => {});
+  return next;
+}
+
+async function reconcileKeys(instrumentKeys) {
+  const registry = await getSubscriptionRegistry();
+  if (!_ws || _ws.readyState !== WebSocket.OPEN) return;
+  const fullKeys = Object.entries(registry)
+    .filter(([, services]) => subscriptionMode(services) === "full").map(([key]) => key)
+    .sort((a, b) => Number(activeModes.get(b) === "full") - Number(activeModes.get(a) === "full") || a.localeCompare(b));
+  const allowed = new Set(fullKeys.slice(0, 1500));
+  if (fullKeys.length > 1500) console.warn("[Upstox] Full-depth subscription limit reached");
+  const batches = new Map();
+  for (const key of instrumentKeys) {
+    if (!registry[key]?.length) continue;
+    const desired = subscriptionMode(registry[key]);
+    const mode = desired === "full" && allowed.has(key) ? "full" : "ltpc";
+    const current = activeModes.get(key);
+    if (mode === current) continue;
+    const method = current ? "change_mode" : "sub";
+    const group = method + ":" + mode;
+    if (!batches.has(group)) batches.set(group, []);
+    batches.get(group).push(key);
+
   }
-  for (let i = 0; i < instrumentKeys.length; i += CHUNK_SIZE) {
-    const batch = instrumentKeys.slice(i, i + CHUNK_SIZE);
-    _ws.send(
-      Buffer.from(
-        JSON.stringify({
-          guid: `sub_${Date.now()}_${Math.floor(i / CHUNK_SIZE)}`,
-          method: "sub",
-          data: { mode: "ltpc", instrumentKeys: batch },
-        })
-      )
-    );
-    console.log(
-      `📡 [upstoxClient] Subscribed batch (${batch.length} keys): ${batch.slice(0, 3).join(", ")}…`
-    );
+  for (const [group, keys] of batches) {
+    const [method, mode] = group.split(":");
+    for (let i = 0; i < keys.length; i += CHUNK_SIZE) {
+      const batch = keys.slice(i, i + CHUNK_SIZE);
+      _ws.send(Buffer.from(JSON.stringify({
+        guid: method + "_" + Date.now() + "_" + i,
+        method, data: {mode, instrumentKeys: batch}
+      })));
+      for (const key of batch) activeModes.set(key, mode);
+    }
   }
 }
 
 export function unsubscribeKeys(instrumentKeys) {
+  const next = subscriptionQueue.then(() => sendUnsubscribe(instrumentKeys));
+  subscriptionQueue = next.catch(() => {});
+  return next;
+}
+
+function sendUnsubscribe(instrumentKeys) {
+  for (const key of instrumentKeys) activeModes.delete(key);
   if (!_ws || _ws.readyState !== WebSocket.OPEN) return;
   for (let i = 0; i < instrumentKeys.length; i += CHUNK_SIZE) {
     const batch = instrumentKeys.slice(i, i + CHUNK_SIZE);
@@ -130,9 +159,11 @@ function handleMessage(data) {
       };
 
       const marketFF =
-        feedData.ff?.marketFF || feedData.ff?.indexFF;
+        feedData.fullFeed?.marketFF || feedData.fullFeed?.indexFF;
       const ltpData = marketFF?.ltpc || feedData.ltpc;
       const ohlc = marketFF?.marketOHLC;
+      const daily = ohlc?.ohlc?.find(bar => bar.interval === "1d");
+      const timestamp = new Date(Number(parsed.currentTs) || Date.now()).toISOString();
 
       const ltp = ltpData?.ltp;
       const cp = ltpData?.cp;
@@ -146,11 +177,13 @@ function handleMessage(data) {
         instrument_key: instrumentKey,
         ltp,
         prev_close: cp || null,
-        open: ohlc?.ohlc?.[0]?.open || null,
-        high: ohlc?.ohlc?.[0]?.high || null,
-        low: ohlc?.ohlc?.[0]?.low || null,
-        close: ohlc?.ohlc?.[0]?.close || null,
-        timestamp: new Date().toISOString(),
+        open: daily?.open || null,
+        high: daily?.high || null,
+        low: daily?.low || null,
+        close: daily?.close || null,
+        timestamp,
+        volume: marketFF?.vtt == null ? null : Number(marketFF.vtt),
+        depth: marketDepth(marketFF, timestamp),
       };
 
       publishTick(instrumentKey, tickPayload).catch((err) => {
@@ -188,10 +221,11 @@ export async function startUpstoxFeed() {
     _ws.on("open", async () => {
       console.log("⚡ [upstoxClient] Connected to Upstox Market Data Feed");
 
+      activeModes.clear();
       // Re-subscribe all keys currently in the Redis registry
       const activeKeys = await getAllActiveKeys();
       if (activeKeys.length > 0) {
-        subscribeKeys(activeKeys);
+        await subscribeKeys(activeKeys);
         console.log(
           `📋 [upstoxClient] Restored ${activeKeys.length} subscriptions from registry`
         );
