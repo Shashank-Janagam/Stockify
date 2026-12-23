@@ -1,4 +1,8 @@
-import { useEffect, useState, useContext } from "react";
+import ChartDropdown from "../components/charts/ChartDropdown";
+import OrderWindowHandle from "../components/stocks/OrderWindowHandle";
+import { aggregateBars, availableIntervals, sourceInterval, type Interval } from "../components/charts/stockIntervals";
+import StockIndicators from "../components/charts/StockIndicators";
+import { useEffect, useState, useContext, useMemo, useRef } from "react";
 import { useParams } from "react-router-dom";
 import StockHeader from "../components/stocks/StockHeader";
 import ConstituentsContainer from "../components/stocks/ConstituentsContainer";
@@ -8,6 +12,7 @@ import OrderPanel from "../components/stocks/OrderPanel";
 import StockSheet from "../components/stocks/StockSheet";
 import { useWebSocket } from "../context/WebSocketContext";
 import "../Styles/stock.css";
+import "../Styles/StockFullscreen.css";
 import StockPerformance from "../components/stocks/StockPerformanceFundamentals"
 import CompanyNewsPanel from "../components/stocks/CompanyNewsPanel";
 import CompanyProfile from "../components/stocks/CompanyProfile";
@@ -17,7 +22,7 @@ import StockChart from "../components/charts/StockChart";
 import ReplayControls from "../components/stocks/ReplayControls";
 import ReplayHistory from "../components/stocks/ReplayHistory";
 import ReplayTradeWidget from "../components/stocks/ReplayTradeWidget";
-import { Bell, Loader2 } from "lucide-react";
+import { Bell, Loader2, ChartLine, ChartCandlestick, Maximize2, Minimize2, PanelsTopLeft } from "lucide-react";
 import { createAegisAlert } from "../utils/alertIntentParser";
 import AegisStockSidebar from "../components/stocks/AegisStockSidebar";
 import aegisLogo from "../assets/logos/aegis.png";
@@ -168,10 +173,9 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
 
   const [timeframe, setTimeframe] = useState("1D");
   const [chartType, setChartType] = useState<"line" | "candle">("line");
-  const [candleInterval, setCandleInterval] = useState<"1m" | "5m">("1m");
+  const [preferredInterval, setPreferredInterval] = useState<Interval>("1m");
   const [loading, setLoading] = useState(true);
 
-  const [lineData, setLineData] = useState<{ x: number; y: number }[]>([]);
   const [marketState, setMarketState] = useState<string | null>(null);
 
   // --- LOCAL SIMULATION STATE ---
@@ -187,6 +191,9 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
     const dayNum = String(d.getDate()).padStart(2, '0');
     return `${y}-${m}-${dayNum}`;
   });
+  const choices = availableIntervals(simActive ? "1D" : timeframe);
+  const selectedInterval = choices.includes(preferredInterval) ? preferredInterval : choices[0];
+  const candleInterval = sourceInterval(timeframe, selectedInterval);
   const [simTime, setSimTime] = useState<number | null>(null);
   const [simSpeed, setSimSpeed] = useState(1);
   const [simPlaying, setSimPlaying] = useState(false);
@@ -213,6 +220,43 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
   const [showAlertBox, setShowAlertBox] = useState(false);
   const [compact, setCompact] = useState(() => matchMedia("(max-width: 900px)").matches);
   const [orderSide, setOrderSide] = useState<"BUY" | "SELL" | null>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [ticketOpen, setTicketOpen] = useState(false);
+  const ticketTrigger = useRef<HTMLButtonElement>(null);
+  const closeTicket = () => {
+    setTicketOpen(false);
+    ticketTrigger.current?.focus({preventScroll:true});
+  };
+  const exitChart = () => {
+    if (document.fullscreenElement === pageRef.current && document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => setExpanded(false));
+    } else setExpanded(false);
+  };
+  const toggleChart = () => {
+    if (expanded) return exitChart();
+    setTicketOpen(orderBusy);
+    setExpanded(true);
+    // Keep the viewport layout on browsers without element fullscreen.
+    pageRef.current?.requestFullscreen?.().catch(() => {});
+  };
+  useEffect(() => {
+    if (!expanded) return;
+    const page = pageRef.current;
+    const sync = () => {
+      if (document.fullscreenElement !== page) setExpanded(false);
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || document.querySelector("dialog[open]")) return;
+      if (!document.fullscreenElement) setExpanded(false);
+    };
+    document.addEventListener("fullscreenchange", sync);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("fullscreenchange", sync);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [expanded]);
   const [orderBusy, setOrderBusy] = useState(false);
   useEffect(() => {
     const query = matchMedia("(max-width: 900px)");
@@ -425,7 +469,7 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
           setPercent(((lastCandle.c - simFullData[0].o) / simFullData[0].o) * 100);
           
           setData(visibleCandles);
-          setLineData(visibleCandles.map(c => ({ x: c.x, y: c.c })));
+
         }
 
         // Stop if we reached the end
@@ -516,7 +560,7 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
           setBaseline(filtered[0].o);
           setPrice(filtered[0].o);
           setData([filtered[0]]);
-          setLineData([{ x: filtered[0].x, y: filtered[0].o }]);
+
         } else {
           alert(`No 1m market data found for ${simDate}. Please select a different trading day.`);
           setSimActive(false);
@@ -626,8 +670,7 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
   useEffect(() => {
     if (timeframe !== "1D") return;
 
-    // Reset data when symbol changes
-    setLineData([]);
+
 
     if (simActive) {
       // In simulation mode, do not connect to live websocket or fetch static data
@@ -635,6 +678,7 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
     }
 
     let isCancelled = false;
+    setData([]);
     setLoading(true);
 
     // 1. Immediately fetch the 1D chart candles via HTTP so graph loads instantly without waiting
@@ -650,12 +694,7 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
             ...d,
             x: d.x + 5.5 * 3600 * 1000,
           }));
-          setLineData(
-            shifted.map((d) => ({
-              x: d.x,
-              y: d.c,
-            }))
-          );
+
           setData(shifted);
           const last = shifted[shifted.length - 1];
           if (last) {
@@ -683,7 +722,7 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
   }, [symbol, timeframe, candleInterval, simActive]);
 
   useEffect(() => {
-    if (!lastMessage) return;
+    if (!lastMessage || simActive || timeframe !== "1D") return;
 
     const symClean = symbol.replace(/\.NS$/, "").toUpperCase();
     const msgSymClean = (lastMessage.symbol || "").replace(/\.NS$/, "").toUpperCase();
@@ -725,12 +764,10 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
         if (newPercent != null) setPercent(newPercent);
         if (prev_close != null) setBaseline((b) => b ?? prev_close);
 
-        setLineData((prev) => {
-          if (!prev || prev.length === 0) return [{ x: Date.now(), y: newPrice }];
-          const updated = [...prev];
-          const lastIdx = updated.length - 1;
-          updated[lastIdx] = { ...updated[lastIdx], y: newPrice };
-          return updated;
+        setData(prev => {
+          if (!prev.length) return prev;
+          const last = prev[prev.length - 1];
+          return [...prev.slice(0,-1), {...last, c:newPrice, h:Math.max(last.h,newPrice), l:Math.min(last.l,newPrice)}];
         });
 
         setQuote((prev) =>
@@ -767,13 +804,7 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
       if (newPrice != null) {
         setLoading(false);
         setPrice(newPrice);
-        setLineData((prev) => {
-          if (!prev || prev.length === 0) return [{ x: Date.now(), y: newPrice }];
-          const updated = [...prev];
-          const lastIdx = updated.length - 1;
-          updated[lastIdx] = { ...updated[lastIdx], y: newPrice };
-          return updated;
-        });
+
         setData((prev) => {
           if (!prev || prev.length === 0) return [{ x: Date.now(), o: newPrice, h: newPrice, l: newPrice, c: newPrice }];
           const updated = [...prev];
@@ -825,12 +856,7 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
           ...d,
           x: d.x + 5.5 * 3600 * 1000,
         }));
-        setLineData(
-          shifted.map((d: any) => ({
-            x: d.x,
-            y: d.c,
-          }))
-        );
+
         setData(shifted);
         const last = shifted[shifted.length - 1];
         if (last && newQuote?.regularMarketPrice == null) {
@@ -856,12 +882,19 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
     if (timeframe === "1D" || simActive) return;
 
     const days = timeframeToDays[timeframe];
+    const controller = new AbortController();
+    setLoading(true);
+    setData([]);
 
-    fetch(`${HOST}/api/stocks/${symbol}/history?days=${days}`)
+    fetch(`${HOST}/api/stocks/${encodeURIComponent(symbol)}/history?days=${days}&interval=${candleInterval}`, { signal: controller.signal })
       .then(res => res.json())
       .then((data: Candle2[]) => {
-        if (!data.length) return;
-
+        if (controller.signal.aborted || !Array.isArray(data) || !data.length) return;
+        if (typeof days === "number" && days > 365) {
+          const cutoff = Date.now() - days * 86400000;
+          data = data.filter(bar => bar.x >= cutoff);
+          if (!data.length) return;
+        }
         const shifted = data.map(d => ({
           ...d,
           x: d.x + 5.5 * 3600 * 1000
@@ -870,12 +903,7 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
         const first = shifted[0];
         const last = shifted[shifted.length - 1];
 
-        setLineData(
-          shifted.map(d => ({
-            x: d.x,
-            y: d.c
-          }))
-        );
+
 
         setPrice(last.c);
         setBaseline(first.c);
@@ -883,11 +911,12 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
         setPercent(((last.c - first.c) / first.c) * 100);
         setData(shifted);
       })
-      .finally(() => setLoading(false));
-  }, [symbol, timeframe]);
-  const formattedData = [...data]
-    .filter((v, i, a) => a.findIndex(t => t.x === v.x) === i) // Unique timestamps
-    .sort((a, b) => a.x - b.x) // Chronological order
+      .catch(err => { if (!controller.signal.aborted) console.warn(err.message); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [symbol, timeframe, candleInterval, simActive]);
+  const chartBars = useMemo(() => aggregateBars(data, selectedInterval), [data, selectedInterval]);
+  const formattedData = chartBars
     .map((c) => ({
       // Timestamp already shifted by 5.5 hours at the source
       time: (c.x / 1000) as any,
@@ -1024,7 +1053,7 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
           </div>
         </div>
       )}
-      <div className={`stock-page ${isIndex ? 'stock-page--index' : ''}`}>
+      <div ref={pageRef} className={`stock-page ${expanded ? "stock-expanded" : ""} ${expanded && ticketOpen ? "ticket-open" : ""} ${isIndex ? 'stock-page--index' : ''}`}>
       <div className="stock-left">
         <StockHeader
           companyName={companyName}
@@ -1042,45 +1071,51 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
           }}
           isAlertOpen={showAlertBox}
         />
-        {!simActive && (
-          <div className="chart-controls">
-            <TimeframeBar
+        <div className="chart-controls">
+            {expanded && <div className="focus-quote">
+              <strong>{simActive ? "Replay · " : ""}{symbol.replace(/\.(NS|BO)$/i, "")}</strong>
+              <span>{price == null ? "—" : "₹" + price.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+            </div>}
+            {!simActive && <TimeframeBar compact={expanded}
               active={timeframe}
               onChange={setTimeframe}
-            />
+            />}
 
-            <div className="chart-type-toggle">
+            <div className="chart-type-toggle" role="group" aria-label="Chart type">
               <button
+                type="button" title="Line" aria-label="Line" aria-pressed={chartType === "line"}
                 className={chartType === "line" ? "active" : ""}
                 onClick={() => setChartType("line")}
               >
-                Line
+                <ChartLine size={19} aria-hidden="true" />
               </button>
               <button
+                type="button" title="Candles" aria-label="Candles" aria-pressed={chartType === "candle"}
                 className={chartType === "candle" ? "active" : ""}
                 onClick={() => setChartType("candle")}
               >
-                Candles
+                <ChartCandlestick size={19} aria-hidden="true" />
               </button>
-              {chartType === "candle" && timeframe === "1D" && (
-                <>
-                  <div style={{width: 1, backgroundColor: 'var(--pb-edge, #e2e8f0)', margin: '0 4px', height: '16px'}}></div>
-                  <button
-                    className={candleInterval === "1m" ? "active" : ""}
-                    onClick={() => setCandleInterval("1m")}
-                  >
-                    1m
-                  </button>
-                  <button
-                    className={candleInterval === "5m" ? "active" : ""}
-                    onClick={() => setCandleInterval("5m")}
-                  >
-                    5m
-                  </button>
-                </>
-              )}
             </div>
+            <ChartDropdown value={selectedInterval} options={choices}
+              onChange={value => setPreferredInterval(value as Interval)} />
 
+            {expanded && !isIndex && (
+              <button type="button" className="focus-ticket"
+                ref={ticketTrigger} aria-expanded={ticketOpen} aria-controls="stock-order-window"
+                disabled={orderBusy || (simActive && !simSessionId)}
+                onClick={() => {
+                  if (!user) { exitChart(); onLoginClick(); return; }
+                  setTicketOpen(!ticketOpen);
+                }}>
+                <PanelsTopLeft size={17} aria-hidden /> Order
+              </button>
+            )}
+            <button type="button" className="focus-toggle" onClick={toggleChart}
+              aria-label={expanded ? "Exit fullscreen" : "Fullscreen chart"}
+              title={expanded ? "Exit fullscreen (Esc)" : "Fullscreen chart"}>
+              {expanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+            </button>
             <button
               className="terminal-btn"
               onClick={() => window.open(`https://www.tradingview.com/chart/?symbol=NSE:${(symbol || "").replace(".NS", "")}`, "_blank")}
@@ -1092,46 +1127,52 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
                 <line x1="10" y1="14" x2="21" y2="3"></line>
               </svg>
             </button>
-          </div>
-        )}
+        </div>
 
-        {loading && <GraphSkeleton />}
+        <div className="main-chart-container">
+          {loading && <GraphSkeleton />}
+          {!loading && !chartBars.length && !simActive && <p role="status">No candles available for this interval. Try another interval or range.</p>}
 
-        {!loading && (() => {
-          const replayDisplayTrades = simActive
-            ? simTrades.filter((t: any) => {
-                const rawDate = t.createdAtIST || t.created_at || t.createdAt;
-                const tTime = typeof rawDate === 'number' ? rawDate : new Date(rawDate).getTime();
-                return !simTime || isNaN(tTime) || tTime <= simTime + 30000;
-              })
-            : realTrades;
+          <StockIndicators expanded={expanded} bars={chartBars} daily={timeframe === "1D" || simActive} loading={loading}>
+          {overlays => !loading && (() => {
+            const replayDisplayTrades = simActive
+              ? simTrades.filter((t: any) => {
+                  const rawDate = t.createdAtIST || t.created_at || t.createdAt;
+                  const tTime = typeof rawDate === 'number' ? rawDate : new Date(rawDate).getTime();
+                  return !simTime || isNaN(tTime) || tTime <= simTime + 30000;
+                })
+              : realTrades;
 
-          return (
-            <div className="main-chart-container" style={{ height: "400px", width: "100%", position: "relative" }}>
-              {chartType === "line" ? (
-                <StockChartIndia
-                  lineData={lineData}
-                  timeframe={timeframe}
-                  referencePrice={baseline}
-                  marketState={simActive ? "SIMULATION" : (marketState ?? "")}
-                  trades={replayDisplayTrades}
-                  percent={percent.toString()}
-                  pendingSL={simActive ? [] : pendingSL}
-                />
-              ) : (() => {
-                let fixedRange = undefined;
-                if (timeframe === "1D" || simActive) {
-                  const anchorTs = data.length > 0 ? data[data.length - 1].x : Date.now();
-                  const d = new Date(anchorTs);
-                  const marketOpen = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 9, 15, 0);
-                  const marketClose = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 15, 30, 0);
-                  fixedRange = { min: marketOpen / 1000, max: Math.max(marketClose, anchorTs) / 1000 };
-                }
-                return <StockChart data={formattedData} fixedXRange={fixedRange} />;
-              })()}
-            </div>
-          );
-        })()}
+            return (
+              <div className="stock-price-pane" style={{ height: "400px", width: "100%", position: "relative" }}>
+                {chartType === "line" ? (
+                  <StockChartIndia
+                    lineData={chartBars.map(bar => ({ x: bar.x, y: bar.c }))}
+                    indicatorSeries={overlays}
+                    timeframe={simActive ? "1D" : timeframe}
+                    referencePrice={baseline}
+                    marketState={simActive ? "SIMULATION" : (marketState ?? "")}
+                    trades={replayDisplayTrades}
+                    percent={percent.toString()}
+                    pendingSL={simActive ? [] : pendingSL}
+                  />
+                ) : (() => {
+                  let fixedRange = undefined;
+                  if (timeframe === "1D" || simActive) {
+                    const anchorTs = data.length > 0 ? data[data.length - 1].x : Date.now();
+                    const d = new Date(anchorTs);
+                    const marketOpen = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 9, 15, 0);
+                    const marketClose = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 15, 30, 0);
+                    fixedRange = { min: marketOpen / 1000, max: Math.max(marketClose, anchorTs) / 1000 };
+                  }
+                  return <StockChart overlays={overlays} data={formattedData} fixedXRange={fixedRange} />;
+                })()}
+              </div>
+            );
+          })()}
+
+          </StockIndicators>
+        </div>
 
         <div style={{ marginTop: '2px', marginBottom: '8px' }}>
           <ReplayControls
@@ -1158,7 +1199,7 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
                   setChange(lastCandle.c - simFullData[0].o);
                   setPercent(((lastCandle.c - simFullData[0].o) / simFullData[0].o) * 100);
                   setData(visibleCandles);
-                  setLineData(visibleCandles.map(c => ({ x: c.x, y: c.c })));
+
                 }
               }
             }}
@@ -1189,9 +1230,13 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
 
       </div>
       {!isIndex && (
-        <div className="stock-right">
+        <div className="stock-right" id="stock-order-window"
+          role={expanded && ticketOpen ? "dialog" : undefined}
+          aria-label={expanded && ticketOpen ? "Order window" : undefined}>
+          {expanded && ticketOpen && <OrderWindowHandle busy={orderBusy} close={closeTicket}
+            title={(simActive ? "Replay · " : "") + symbol.replace(/\.(NS|BO)$/i, "") + " order"} />}
           {/* Smooth shifting Inline Alert Component above OrderPanel */}
-          {showAlertBox && (() => {
+          {!expanded && showAlertBox && (() => {
             const alertForm = (
             <div className="mm-inline-alert-container">
               <div className="mm-inline-alert-card">
@@ -1261,7 +1306,7 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
             ) : alertForm;
           })()}
 
-          {(!compact || orderSide) && (() => {
+          {(!compact || orderSide || (expanded && ticketOpen)) && (() => {
             const panel = simActive ? (
             <ReplayTradeWidget
               initialTab={orderSide ?? "BUY"}
@@ -1282,7 +1327,7 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
               initialTab={orderSide ?? "BUY"}
               initialMode={orderSide === "SELL" && !deliveryQty && intradayQty > 0 ? "Intraday" : "Delivery"}
               onBusyChange={setOrderBusy}
-              inSheet={!!orderSide}
+              inSheet={!!orderSide || (expanded && compact)}
               companyName={companyName}
               symbol={symbol}
               price={price ?? 0}
@@ -1302,14 +1347,14 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
                 busy={orderBusy} onDismiss={() => setOrderSide(null)}>
                 {panel}
               </StockSheet>
-            ) : panel;
+            ) : <div className={expanded ? "ticket-body" + (compact ? " stock-sheet" : "") : "stock-order-content"}>{panel}</div>;
           })()}
-          <CompanyNewsPanel symbol={symbol} />
+          {!expanded && <CompanyNewsPanel symbol={symbol} />}
         </div>
       )}
     </div>
 
-    {compact && !isIndex && !showAegisSidebar && (
+    {!expanded && compact && !isIndex && !showAegisSidebar && (
       <div className="stock-action-dock" role="group" aria-label="Stock actions">
         <button className="stock-ask" onClick={() => setShowAegisSidebar(true)}>
           <img src={aegisLogo} alt="" />AEGIS
@@ -1326,7 +1371,7 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
         ))}
       </div>
     )}
-    {!showAegisSidebar && (!compact || isIndex) && (
+    {!expanded && !showAegisSidebar && (!compact || isIndex) && (
       <button
         type="button"
         className="aegis-right-edge-tab"

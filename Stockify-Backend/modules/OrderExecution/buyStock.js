@@ -1,3 +1,4 @@
+import { parseLimit, saveLimit } from "./limitOrders.js";
 import express from "express";
 import { db } from "../../db/sql.js";
 import requireAuth from "../../Middleware/requireAuth.js";
@@ -12,12 +13,6 @@ import { getCurrentPrice } from "./marketQuote.js";
 
 const router = express.Router();
 
-// ──────────────────────────────────────────────────────────
-//  BUY — two paths:
-//  PATH A: sl_enabled = true  → PENDING order, NO debit, NO trade,
-//                               NO position — stoploss engine handles it
-//  PATH B: sl_enabled = false → execute immediately at market
-// ──────────────────────────────────────────────────────────
 router.post("/buy", requireAuth, async (req, res) => {
   const client = await db.connect();
   console.log("Executing buy order");
@@ -25,8 +20,11 @@ router.post("/buy", requireAuth, async (req, res) => {
   try {
     const { uid, name: userName, email } = req.user;
 
-    // Always MARKET — ignore order_type / limit_price from frontend
     const { symbol, quantity, sl_enabled, sl_price, product_type, category } = req.body;
+    const limit = parseLimit(req.body);
+    if (limit?.error) return res.status(400).json({ error: limit.error });
+    if (limit && extractIdempotencyKey(req)?.startsWith("q1:"))
+      return res.status(400).json({ error: "Reserved order key" });
     const idempotencyKey = extractIdempotencyKey(req);
     const finalProductType =
       product_type === "Intraday" ? "Intraday" : "Delivery";
@@ -76,7 +74,7 @@ router.post("/buy", requireAuth, async (req, res) => {
     // ── Resolve / create stock ──
     const { symbol: finalSymbol, pricePerShare, name, exchange, tickSize, quoteTime } =
       await getCurrentPrice(symbol, { simulatorOnly: category === "ALGO" && req.body.simulated === true });
-    if (!pricePerShare && !(sl_enabled && sl_price))
+    if (!pricePerShare && !limit && !(sl_enabled && sl_price))
       return res.status(400).json({ error: "Price unavailable" });
 
     await client.query("BEGIN");
@@ -95,6 +93,10 @@ router.post("/buy", requireAuth, async (req, res) => {
     );
     let stockId;
     if (stockRes.rows.length === 0) {
+      if (limit && !pricePerShare) {
+        await client.query("ROLLBACK");
+        return res.status(400).json({ error: "Cannot verify this NSE stock" });
+      }
       const ins = await client.query(
         `INSERT INTO stocks (symbol, stock_name, exchange, tick_size, lot_size)
          VALUES ($1, $2, $3, $4, 1) RETURNING id`,
@@ -150,9 +152,9 @@ router.post("/buy", requireAuth, async (req, res) => {
     }
 
     // ══════════════════════════════════════════════════════
-    //  PATH B: REGULAR MARKET BUY (Produced to Kafka)
+    //  Regular buys reserve pending costs, including outstanding buy limits.
     // ══════════════════════════════════════════════════════
-    const totalPrice = pricePerShare * quantity;
+    const totalPrice = limit ? Number((limit.price * quantity).toFixed(2)) : pricePerShare * quantity;
     if (req.body.maxCost != null && !(totalPrice <= Number(req.body.maxCost))) {
       await client.query("ROLLBACK");
       return res.status(409).json({ error: "Price exceeds the remaining budget", pricePerShare });
@@ -177,9 +179,16 @@ router.post("/buy", requireAuth, async (req, res) => {
     const pendingTotal = Number(pendingRes.rows[0]?.pending_total ?? 0);
     const effectiveBalance = balance - pendingTotal;
 
-    if (effectiveBalance < totalPrice) {
+    if ((limit ? Number(effectiveBalance.toFixed(2)) : effectiveBalance) < totalPrice) {
       await client.query("ROLLBACK");
-      return res.status(400).json({ error: "Insufficient balance" });
+      return res.status(400).json({ error: pendingTotal > 0
+        ? "Insufficient balance after open buy orders. Check Orders before buying again."
+        : "Insufficient balance" });
+    }
+
+    if (limit) {
+      return await saveLimit(client, redis, req, res, { userId, stockId, symbol: finalSymbol,
+        side: "BUY", price: limit.price, productType: finalProductType, quantity });
     }
 
     const orderRes = await client.query(

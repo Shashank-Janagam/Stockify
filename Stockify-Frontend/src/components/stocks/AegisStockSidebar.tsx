@@ -1,12 +1,13 @@
 import { useTheme } from "../../context/ThemeContext";
 import { useState, useRef, useEffect, useContext, useCallback } from "react";
-import { X, Clock } from "lucide-react";
+import { X, Clock, ArrowUp, Square, SquarePen } from "lucide-react";
 import { AuthContext } from "../../auth/AuthProvider";
 import StockLogo from "../common/StockLogo";
 import aegisLogo from "../../assets/logos/aegis.png";
 import { HOST } from "../../config/api";
 import { AegisIcons as I, SmartMessage } from "../../pages/AegisPage";
 import "../../Styles/Aegis.css";
+import "../../Styles/AegisChat.css";
 import "../../Styles/AegisStockSidebar.css";
 
 interface TempMessage {
@@ -317,6 +318,7 @@ export default function AegisStockSidebar({
     <aside
       className={`aegis-shell aegis-stock-drawer-shell${isDark ? " dark" : " light"}${isOpen ? " open" : ""}${isResizing ? " resizing" : ""}`}
       style={{ width: `${drawerWidth}px` }}
+      inert={!isOpen}
       aria-label={`AEGIS temporary chat for ${cleanSymbol}`}
     >
       <div
@@ -332,7 +334,7 @@ export default function AegisStockSidebar({
               <div>
                 <div className="aegis-brand-name" style={{ fontSize: "16px", lineHeight: 1.2 }}>AEGIS</div>
                 <div className="aegis-stock-drawer-temp-badge">
-                  <Clock size={11} /> Temporary chat • Not saved
+                  <Clock size={11} /> Temporary chat
                 </div>
               </div>
             </div>
@@ -342,9 +344,9 @@ export default function AegisStockSidebar({
                 type="button"
                 className="aegis-stock-drawer-btn pill"
                 onClick={handleClearTempChat}
-                title="New Temporary Chat"
+                aria-label="New temporary chat" title="New temporary chat"
               >
-                <I.Plus /> New chat
+                <SquarePen size={17} /><span>New chat</span>
               </button>
               <button
                 type="button"
@@ -394,52 +396,20 @@ export default function AegisStockSidebar({
 
         {/* ── MAIN AEGIS CANVAS ── */}
         <main className="aegis-main">
-          <div className="aegis-bg-canvas" aria-hidden="true">
-            <div className="aegis-orb" />
-            <svg
-              className="aegis-elegant-waves"
-              viewBox="0 0 1600 900"
-              preserveAspectRatio="xMidYMid slice"
-              xmlns="http://www.w3.org/2000/svg"
-              style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
-            >
-              <g fill="none" strokeLinecap="round">
-                <path
-                  d="M -200 1100 Q 500 200 900 550 T 1900 -200"
-                  stroke="var(--elegant-wave-1, #e0ece4)"
-                  strokeWidth="6"
-                  className="aegis-wave-path"
-                />
-                <path
-                  d="M -150 1200 Q 600 300 1000 650 T 2000 -100"
-                  stroke="var(--elegant-wave-2, #ebf2ee)"
-                  strokeWidth="10"
-                  className="aegis-wave-path"
-                />
-              </g>
-            </svg>
-          </div>
-
           {showHero && (
             <div className="aegis-hero-container">
               <div className="aegis-hero">
                 <div className="aegis-hero-logo-wrap">
                   <img src={aegisLogo} alt="AEGIS AI" className="aegis-hero-logo" />
                 </div>
-                <div className="aegis-hero-eyebrow">{cleanSymbol} • TEMPORARY SESSION</div>
-                <h1 className="aegis-hero-heading">
-                  <span className="aegis-hero-heading-white">Ask AEGIS about </span>
-                  <span className="aegis-hero-heading-gold">{cleanSymbol}</span>
-                </h1>
-                <p className="aegis-hero-sub">
-                  Ephemeral stock enquiry — chats are cleared when you switch stocks or close the session.
-                </p>
+                <h1>Ask about {cleanSymbol}</h1>
+                <p>This temporary chat clears when you switch stocks.</p>
               </div>
               <div className="aegis-quick-actions">
-                {quickActions.map(({ icon, label }) => (
+                {quickActions.map(({ icon, label }, index) => (
                   <button key={label} className="aegis-chip" onClick={() => handleSend(label)}>
                     {icon}
-                    {label}
+                    {["Fundamentals", "Technical levels", "Latest news", "Bull vs bear"][index]}
                   </button>
                 ))}
               </div>
@@ -540,6 +510,7 @@ export default function AegisStockSidebar({
               <textarea
                 className="aegis-input-field"
                 rows={1}
+                aria-label={`Ask AEGIS about ${cleanSymbol}`}
                 placeholder={`Ask AEGIS about ${cleanSymbol}…`}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
@@ -648,13 +619,14 @@ export default function AegisStockSidebar({
                 className="aegis-send-btn"
                 onClick={streaming ? handleStop : () => handleSend()}
                 title={streaming ? "Stop" : "Send"}
-                style={streaming ? { background: "#dc2626" } : {}}
+                disabled={!streaming && !input.trim()}
+                aria-label={streaming ? "Stop response" : "Send message"}
               >
-                {streaming ? <I.Loader /> : <I.Send />}
+                {streaming ? <Square size={14} fill="currentColor" /> : <ArrowUp size={20} />}
               </button>
             </div>
             <div className="aegis-input-disclaimer">
-              Temporary session for {cleanSymbol} • AEGIS provides educational insights, not financial advice.
+              For education only. Verify important information.
             </div>
           </div>
         </main>

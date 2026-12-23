@@ -625,9 +625,13 @@ router.get("/history", requireAuth, async (req, res) => {
     if (userRes.rows.length === 0) return res.json([]);
     const userId = userRes.rows[0].id;
     const detailedResult = await db.query(
-      `SELECT o.id, s.symbol, s.stock_name as name, o.side, o.quantity, o.price,
-              o.order_type as status, o.updated_at as created_at, (o.quantity * o.price) as total_price
+      `SELECT o.id, s.symbol, s.stock_name as name, o.side, o.quantity, o.order_type,
+              CASE WHEN o.order_type::text='LIMIT' THEN o.price END AS limit_price,
+              CASE WHEN o.order_type::text='LIMIT' THEN t.price ELSE o.price END AS price,
+              o.status, o.updated_at as created_at,
+              o.quantity * CASE WHEN o.order_type::text='LIMIT' THEN t.price ELSE o.price END AS total_price
        FROM orders o JOIN stocks s ON o.stock_id = s.id
+       LEFT JOIN trades t ON t.order_id=o.id
        WHERE o.user_id = $1 ORDER BY o.updated_at DESC`, [userId]
     );
     res.json(detailedResult.rows);

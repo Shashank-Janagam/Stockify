@@ -1,4 +1,5 @@
 import express from "express";
+import { notifyLimitChange } from "./limitOrders.js";
 import requireAuth from "../../Middleware/requireAuth.js";
 import admin from "../../Middleware/admin.js";
 import { db } from "../../db/sql.js";
@@ -24,12 +25,12 @@ export async function fetchHoldings(userId) {
       COALESCE((
         SELECT SUM(o.quantity) 
         FROM orders o 
-        WHERE o.user_id = $1 AND o.stock_id = s.id AND o.status = 'PENDING' AND o.side = 'SELL' AND o.sell_type = 'Delivery'
+        WHERE o.user_id = $1 AND o.stock_id = s.id AND o.status = 'PENDING' AND o.category='STOPLOSS' AND o.side = 'SELL' AND o.sell_type = 'Delivery'
       ), 0) as allocated_qty,
       (
         SELECT MAX(o.stop_trigger_price)
         FROM orders o
-        WHERE o.user_id = $1 AND o.stock_id = s.id AND o.status = 'PENDING' AND o.side = 'SELL' AND o.sell_type = 'Delivery'
+        WHERE o.user_id = $1 AND o.stock_id = s.id AND o.status = 'PENDING' AND o.category='STOPLOSS' AND o.side = 'SELL' AND o.sell_type = 'Delivery'
       ) as stop_loss
     FROM positions p
     JOIN stocks s ON p.stock_id = s.id
@@ -204,12 +205,12 @@ export async function fetchDetailedPositions(userId) {
       COALESCE((
         SELECT SUM(o.quantity) 
         FROM orders o 
-        WHERE o.user_id = $1 AND o.stock_id = s.id AND o.status = 'PENDING' AND o.side = 'SELL' AND o.sell_type = p.sell_type
+        WHERE o.user_id = $1 AND o.stock_id = s.id AND o.status = 'PENDING' AND o.category='STOPLOSS' AND o.side = 'SELL' AND o.sell_type = p.sell_type
       ), 0) as allocated_qty,
       (
         SELECT MAX(o.stop_trigger_price)
         FROM orders o
-        WHERE o.user_id = $1 AND o.stock_id = s.id AND o.status = 'PENDING' AND o.side = 'SELL' AND o.sell_type = p.sell_type
+        WHERE o.user_id = $1 AND o.stock_id = s.id AND o.status = 'PENDING' AND o.category='STOPLOSS' AND o.side = 'SELL' AND o.sell_type = p.sell_type
       ) as stop_loss
     FROM positions p
     JOIN stocks s ON p.stock_id = s.id
@@ -545,7 +546,9 @@ router.get("/orders", requireAuth, async (req, res) => {
     const { rows } = await db.query(
       `SELECT
          o.id, s.symbol, s.stock_name AS name,
-         o.side, o.order_type, o.quantity, o.price,
+         o.side, o.order_type, o.quantity,
+         CASE WHEN o.order_type::text='LIMIT' THEN o.price END AS limit_price,
+         CASE WHEN o.order_type::text='LIMIT' THEN t.price ELSE o.price END AS price,
          o.stop_trigger_price, o.status, o.category, o.sell_type,
          o.created_at, o.executed_at, o.updated_at,
          o.reason, o.algo_session_id,
@@ -577,6 +580,24 @@ router.get("/orders", requireAuth, async (req, res) => {
   } catch (err) { res.status(500).json({ error: "Failed" }); }
 });
 
+// Cancellation and execution compete for the same row lock.
+router.delete("/cancel-limit/:id", requireAuth, async (req, res) => {
+  try {
+    const { rows } = await db.query(
+      `UPDATE orders SET status='CANCELLED', updated_at=NOW() AT TIME ZONE 'Asia/Kolkata'
+       WHERE id=$1 AND user_id=(SELECT id FROM users WHERE uid=$2)
+         AND status='PENDING' AND order_type::text='LIMIT'
+       RETURNING id, status, updated_at AS updated_at_ist`,
+      [req.params.id, req.user.uid]
+    );
+    if (!rows.length) return res.status(409).json({ error: "This limit order is no longer open" });
+    res.json(rows[0]);
+    notifyLimitChange(redis, rows[0].id);
+  } catch {
+    res.status(500).json({ error: "Could not cancel limit order" });
+  }
+});
+
 // 4. Pending Stoploss
 router.get("/pending-stoploss", requireAuth, async (req, res) => {
   try {
@@ -591,7 +612,7 @@ router.get("/pending-stoploss", requireAuth, async (req, res) => {
               o.created_at, o.updated_at
        FROM orders o
        JOIN stocks s ON o.stock_id = s.id
-       WHERE o.user_id = $1 AND o.status = 'PENDING'
+       WHERE o.user_id = $1 AND o.status = 'PENDING' AND o.category='STOPLOSS'
        ORDER BY o.created_at DESC`,
       [userId]
     );
@@ -610,7 +631,7 @@ router.delete("/cancel-stoploss/:id", requireAuth, async (req, res) => {
 
     const resOrder = await db.query(
       `UPDATE orders SET status = 'CANCELLED', updated_at = NOW() AT TIME ZONE 'Asia/Kolkata'
-       WHERE id = $1 AND user_id = $2 AND status = 'PENDING'
+       WHERE id = $1 AND user_id = $2 AND status = 'PENDING' AND category='STOPLOSS'
        RETURNING id`,
       [id, userId]
     );
@@ -635,7 +656,7 @@ router.patch("/edit-stoploss/:id", requireAuth, async (req, res) => {
 
     const resOrder = await db.query(
       `UPDATE orders SET stop_trigger_price = $1, updated_at = NOW() AT TIME ZONE 'Asia/Kolkata'
-       WHERE id = $2 AND user_id = $3 AND status = 'PENDING'
+       WHERE id = $2 AND user_id = $3 AND status = 'PENDING' AND category='STOPLOSS'
        RETURNING id, stop_trigger_price`,
       [stop_trigger_price, id, userId]
     );

@@ -6,6 +6,7 @@
   "description": "Centralized Kafka-driven stock order execution service for Stockify",
   "scripts": {
     "start": "node server.js",
+    "monitor": "node limitMonitor.js",
     "dev": "node server.js"
   },
   "dependencies": {

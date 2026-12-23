@@ -7,6 +7,7 @@ COPY Kafka-communication ./Kafka-communication
 RUN cd Kafka-communication && npm install --omit=dev
 
 # Copy OrderExecution service files
+COPY Upstox-Backend/subscriptions.json ./Upstox-Backend/subscriptions.json
 COPY OrderExecution ./OrderExecution
 WORKDIR /app/OrderExecution
 RUN npm install --omit=dev

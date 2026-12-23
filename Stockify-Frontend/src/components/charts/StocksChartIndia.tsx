@@ -506,16 +506,17 @@ if (!Array.isArray(dataPoints) || !dataPoints.length) return;
 
     if (!Number.isFinite(tradeTime) || !Number.isFinite(tradePrice)) return;
 
-    let x = xScale.getPixelForValue(tradeTime);
-    const y = yScale.getPixelForValue(tradePrice);
-
-    if (!Number.isFinite(x)) {
-      // Fallback for timeseries scale where exact timestamp might not be plotted
-      const closest = dataPoints.reduce((prev, curr) =>
-        Math.abs(curr.x - tradeTime) < Math.abs(prev.x - tradeTime) ? curr : prev
-      );
-      x = xScale.getPixelForValue(closest.x);
+    // Anchor the arrow to the containing bar. The tooltip retains the fill price.
+    if (tradeTime < dataPoints[0].x || tradeTime > xScale.max) return;
+    let lo = 0, hi = dataPoints.length;
+    while (lo + 1 < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (dataPoints[mid].x <= tradeTime) lo = mid;
+      else hi = mid;
     }
+    const anchor = dataPoints[lo];
+    const x = xScale.getPixelForValue(anchor.x);
+    const y = yScale.getPixelForValue(anchor.y);
 
     if (!Number.isFinite(x) || !Number.isFinite(y)) return;
 
@@ -804,7 +805,8 @@ export function StockChartIndia({
   referencePrice,
   percent,
   trades,
-  pendingSL
+  pendingSL,
+  indicatorSeries = []
 }: Props) {
   const { theme } = useTheme();
   if (!lineData.length) return null;
@@ -845,17 +847,8 @@ export function StockChartIndia({
     return ts;
   }
 
-  const validTradeTimestamps = trades
-    .map((t: any) => {
-      const rawDate = t.createdAtIST || t.created_at || t.createdAt;
-      return toChartTimestamp(rawDate, lastCandleTs);
-    })
-    .filter((t: number) => !isNaN(t));
-  const maxTradeTs = validTradeTimestamps.length ? Math.max(...validTradeTimestamps) : 0;
-  const chartMax = Math.max(lastCandleTs, maxTradeTs);
-
   const { marketOpen, marketClose } = getNseMarketWindowIST(lastCandleTs);
-  const finalMarketClose = Math.max(marketClose, chartMax);
+  const finalMarketClose = Math.max(marketClose, lastCandleTs);
 
   const tradePoints = trades
     .map((t: any) => {
@@ -863,7 +856,7 @@ export function StockChartIndia({
       const ts = toChartTimestamp(rawDate, lastCandleTs);
       const rawPrice = t.pricePerShare ?? t.price_per_share ?? t.price ?? 0;
       return {
-        x: isNaN(ts) ? Date.now() : ts,
+        x: ts,
         y: Number(rawPrice) || 0,
         side: t.side,
         quantity: t.quantity || 1
@@ -874,19 +867,12 @@ export function StockChartIndia({
   currentIndex = lineData.length - 1;
   const is1D = timeframe === "1D";
 
-  // Include trade prices in the scale so markers aren't cut off vertically
-  const allVisiblePrices: number[] = lineData.map(d => d.y).filter(y => y != null && !isNaN(y));
-  trades.forEach((t: any) => {
-    const rawDate = t.createdAtIST || t.created_at || t.createdAt;
-    const ts = toChartTimestamp(rawDate, lastCandleTs);
-    const rawPrice = t.pricePerShare ?? t.price_per_share ?? t.price;
-    if (!isNaN(ts) && ts >= marketOpen && ts <= finalMarketClose && rawPrice != null && !isNaN(Number(rawPrice))) {
-      allVisiblePrices.push(Number(rawPrice));
-    }
-  });
-
+  const allVisiblePrices = lineData.map(d => d.y).filter(y => Number.isFinite(y));
   if (!allVisiblePrices.length) allVisiblePrices.push(100);
 
+  for (const series of indicatorSeries) {
+    for (const point of series.values) allVisiblePrices.push(point.y);
+  }
   const minPriceFinal = Math.min(...allVisiblePrices);
   const maxPriceFinal = Math.max(...allVisiblePrices);
   const pad = (maxPriceFinal - minPriceFinal) * 0.15 || minPriceFinal * 0.01 || 2;
@@ -913,7 +899,13 @@ export function StockChartIndia({
                 pointRadius: 0,
                 tension: 0,
                 parsing: false
-              }
+              },
+              ...indicatorSeries.map(series => ({
+                label: series.key,
+                data: series.values.map(({x,y}) => ({ x: Number(x), y })),
+                borderColor: series.color, borderWidth: series.width ?? 2,
+                pointRadius: 0, tension: 0, parsing: false as const
+              }))
             ]
           }}
           options={{
@@ -948,7 +940,7 @@ export function StockChartIndia({
                 type: "timeseries",
                 display: false,
                 min: undefined,
-                max: finalMarketClose > lastCandleTs ? finalMarketClose : undefined,
+                max: lastCandleTs,
                 time: {
                   unit: is1D ? "minute" : "day",
                   tooltipFormat: is1D ? "HH:mm" : "dd MMM"
