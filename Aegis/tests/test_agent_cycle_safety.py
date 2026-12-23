@@ -17,7 +17,7 @@ def test_quote_age_and_daily_loss():
     assert runner.fresh_quote(100,time.time())
     assert not runner.fresh_quote(100,time.time()-61)
     assert not runner.fresh_quote(100,None)
-    state = {"agent":{"virtualCapital":1000,"cashBalance":1000},
+    state = {"agent":{"virtualCapital":1000,"cashBalance":1000,"walletAvailable":1000},
              "planned_order":{"symbol":"TCS.NS","quantity":1,"price":100,"side":"BUY"}}
     assert not runner.validation_node(state)["validation_ok"]
     state["agent"]["dailyPnl"] = -20

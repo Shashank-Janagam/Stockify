@@ -1,3 +1,6 @@
+import { catalog, components, title } from './charts/stockStudies';
+
+const additional = Object.keys(catalog).filter(key => !['ema','sma','rsi','macd','bbands'].includes(key)).sort();
 
 
 export const updateNodeInTree = (node: any, path: number[], updater: (n: any) => any): any => {
@@ -35,28 +38,35 @@ export const addNodeInTree = (node: any, path: number[], newNode: any): any => {
 const IndicatorInputs = ({ node, onChange }: { node: any, onChange: (value: any) => void }) => {
   const kind = node.indicator || 'EMA';
   const update = (key: string, value: any) => onChange({ ...node, params: { ...node.params, [key]: value } });
-  const periods = kind === 'MACD' ? ['fast', 'slow', 'signal'] :
+  const keyName = kind.toLowerCase();
+  const extended = additional.includes(keyName);
+  const outputs = extended ? components[keyName] : undefined;
+  const periods = extended ? Object.keys(catalog[keyName][1]) : kind === 'MACD' ? ['fast', 'slow', 'signal'] :
     ['Close', 'CLOSE', 'OBI'].includes(kind) ? [] : ['period'];
   return <>
     <select className="pb-select" value={kind} onChange={e => {
       const next = e.target.value;
-      const params = next === 'MACD' ? { fast: 12, slow: 26, signal: 9, column: 'macd' } :
+      const key = next.toLowerCase();
+      const params = additional.includes(key) ? { ...catalog[key][1], ...(components[key] ? { column: components[key][0] } : {}) } : next === 'MACD' ? { fast: 12, slow: 26, signal: 9, column: 'macd' } :
         next === 'BOLLINGER' ? { period: 20, std_dev: 2, column: 'upper' } :
         ['Close', 'OBI'].includes(next) ? {} : { period: 14 };
       onChange({ ...node, indicator: next, params });
     }}>
       {['EMA','SMA','RSI','MACD','BOLLINGER','OBI','Close'].map(name => <option key={name} value={name}>{name}</option>)}
+      <optgroup label="Stock indicators">
+        {additional.map(key => <option key={key} value={key.toUpperCase()}>{key.toUpperCase()}{title(key) !== key.toUpperCase() ? " · " + title(key) : ""}</option>)}
+      </optgroup>
     </select>
-    {periods.map(key => <input key={key} aria-label={key} type="number" min={1} className="pb-input"
+    {periods.map(key => <label key={key} style={{fontSize:11}}>{key.replace(/_/g, " ")} <input aria-label={key} type="number" min={0} step="any" className="pb-input"
       style={{width:'60px'}} value={node.params?.[key] ?? ''} placeholder={key}
-      onChange={e => update(key, Number(e.target.value))} />)}
+      onChange={e => update(key, Number(e.target.value))} /></label>)}
     {kind === 'BOLLINGER' && <input aria-label="std_dev" type="number" min={0.1} step={0.1}
       className="pb-input" style={{width:'60px'}} value={node.params?.std_dev ?? 2}
       onChange={e => update('std_dev', Number(e.target.value))} />}
-    {['MACD','BOLLINGER'].includes(kind) && <select aria-label="Indicator component" className="pb-select"
+    {(outputs || ['MACD','BOLLINGER'].includes(kind)) && <select aria-label="Indicator component" className="pb-select"
       value={node.params?.column ?? ''} onChange={e => update('column',e.target.value)}>
       <option value="" disabled>Select component</option>
-      {(kind === 'MACD' ? ['macd','macd_signal','macd_hist'] : ['upper','mid','middle','lower','upper_band','middle_band','lower_band'])
+      {(outputs ?? (kind === 'MACD' ? ['macd','macd_signal','macd_hist'] : ['upper','mid','middle','lower','upper_band','middle_band','lower_band']))
         .map(column => <option key={column} value={column}>{column}</option>)}
     </select>}
   </>;

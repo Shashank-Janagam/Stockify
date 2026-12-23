@@ -39,7 +39,7 @@ Each condition must be a dict. Crossovers use crosses_above/crosses_below with t
 current and previous bar. MACD and Bollinger require an explicit params.column.
 For comparing to a number: `{"indicator": "RSI", "params": {"period": 14}, "comparison": ">", "value": 65}` 
 For comparing to another indicator (e.g., EMA crossover): `{"indicator": "EMA", "params": {"period": 9}, "comparison": ">", "value": {"indicator": "EMA", "params": {"period": 21}}}`
-(Valid indicators: Close, EMA, SMA, RSI, MACD, BOLLINGER. Valid comparisons: >, <, ==, >=, <=)
+(Valid indicators: Close, EMA, SMA, RSI, MACD, BOLLINGER and the Studio stock indicator catalog. Valid comparisons: >, <, ==, >=, <=)
 - `stopLossPct`: use percentage points (5 for 5%, 0.5 for 0.5%, 0 for none)
 - `stop_loss_type` or `stopLossType`: "none", "fixed", or "trailing"
 - `timeframe`: e.g. "1D", "1h", "15m", "5m", "1m", "1W"

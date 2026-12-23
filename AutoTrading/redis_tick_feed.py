@@ -130,6 +130,7 @@ async def redis_tick_stream(
     symbol: str,
     session_id: str,
     resolved_key: Optional[str] = None,
+    *, full: bool = False,
 ) -> AsyncGenerator[dict, None]:
     """
     Async generator that yields tick dicts compatible with the old WS JSON format:
@@ -164,7 +165,7 @@ async def redis_tick_stream(
         else:
             log.warning(f"[redis_tick_feed] Could not resolve {symbol}. Tick stream will be empty.")
 
-    service_id = f"autotrading-{session_id}"
+    service_id = f"autotrading-{session_id}" + (":depth" if full else "")
     channel    = f"ticks:{instrument_key}" if instrument_key else None
 
     # ── Step 2 & 3: Connect to Redis and subscribe ────────────────────────────

@@ -113,7 +113,7 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def fresh_quote(price, stamp):
+def fresh_quote(price, stamp, at=None):
     try:
         if isinstance(stamp, (int, float)):
             ts = stamp / 1000 if stamp > 1e12 else stamp
@@ -122,7 +122,9 @@ def fresh_quote(price, stamp):
             if not dt.tzinfo:
                 return False
             ts = dt.timestamp()
-        return math.isfinite(float(price)) and float(price) > 0 and 0 <= time.time() - ts < 60
+        age = (time.time() if at is None else at) - ts
+        valid = 0 <= age < 60 if at is None else 0 < age <= 60
+        return math.isfinite(float(price)) and float(price) > 0 and valid
     except (ValueError, TypeError, AttributeError, OverflowError):
         return False
 
@@ -166,48 +168,18 @@ def _fetch_quote(symbol: str) -> Optional[Dict[str, Any]]:
     return None
 
 
-def _fetch_monitor_signals(uid: str, agent: Dict[str, Any]) -> List[Dict[str, Any]]:
-    """Read-only check of Monitor service watchers; cleans up any legacy agent watchers so zero user notifications fire."""
-    signals: List[Dict[str, Any]] = []
-    agent_name = agent.get("name", "Agent")
-    group_name = f"AEGIS Agent: {agent_name}"
-
+def _fetch_monitor_signals(uid, symbols):
+    if not uid:
+        return []
     try:
-        g_res = requests.get(f"{MONITOR_URL}/api/watchers/groups?user_id={uid}", timeout=4)
-        if g_res.status_code == 200:
-            for g in g_res.json().get("groups", []):
-                if g.get("name") == group_name and g.get("group_id"):
-                    requests.delete(f"{MONITOR_URL}/api/watchers/groups/{g['group_id']}", timeout=4)
-    except Exception:
-        pass
-
-    try:
-        w_res = requests.get(f"{MONITOR_URL}/api/watchers/", timeout=4)
-        if w_res.status_code == 200:
-            w_data = w_res.json()
-            watchers = w_data.get("watchers", []) if isinstance(w_data, dict) else w_data
-            for w in (watchers or [])[:30]:
-                if not isinstance(w, dict):
-                    continue
-                w_name = str(w.get("name") or "")
-                if w_name.startswith("AEGIS Agent:") or "SL Guard:" in w_name:
-                    wid = w.get("watcher_id") or w.get("id")
-                    if wid:
-                        try:
-                            requests.delete(f"{MONITOR_URL}/api/watchers/{wid}", timeout=3)
-                        except Exception:
-                            pass
-                    continue
-                signals.append({
-                    "symbol": w.get("symbol"),
-                    "name": w.get("name"),
-                    "last_price": w.get("last_price"),
-                    "triggered": w.get("triggered", False),
-                    "condition": w.get("summary") or w.get("rule_type"),
-                })
-    except Exception:
-        pass
-    return signals
+        response = requests.get(f"{MONITOR_URL}/api/watchers/", timeout=2)
+        response.raise_for_status()
+        return [{key: w.get(key) for key in ("symbol", "name", "last_price", "triggered", "condition")}
+                for w in response.json().get("watchers", [])
+                if str((w.get("actions") or {}).get("user_id") or "") == str(uid)
+                and str(w.get("symbol", "")).upper().removesuffix(".NS") in symbols][:12]
+    except (requests.RequestException, ValueError, AttributeError):
+        return []
 
 
 def _fetch_user_holdings_symbols(uid: str) -> List[str]:
@@ -244,7 +216,7 @@ def _get_cached_news_headlines() -> List[str]:
         n_res = requests.get(f"{NODE_BACKEND_URL}/api/news", timeout=3)
         if n_res.status_code == 200:
             n_data = n_res.json()
-            articles = n_data.get("articles") or n_data.get("news") or (n_data if isinstance(n_data, list) else [])
+            articles = n_data if isinstance(n_data, list) else n_data.get("articles") or n_data.get("news") or []
             headlines = [
                 str(a.get("title") or a.get("headline") or "")
                 for a in articles[:5]
@@ -257,53 +229,20 @@ def _get_cached_news_headlines() -> List[str]:
     return headlines
 
 
-def _fetch_monitor_analysis(symbols: List[str]) -> Dict[str, Dict[str, Any]]:
-    """Fetch technical indicator analysis (RSI, EMA, SMA, MACD, Bollinger) from Monitor service."""
+def _fetch_monitor_analysis(symbols, agent):
     if not symbols:
-        return {}
-    clean_syms = [s.upper().replace(".NS", "").replace(".BO", "").strip() for s in symbols if s]
+        return {}, "No eligible quotes."
     try:
-        res = requests.post(
-            f"{MONITOR_URL}/api/signals/analyze",
-            json={"symbols": clean_syms},
-            timeout=10,
-        )
-        if res.status_code == 200:
-            return res.json().get("results") or {}
-    except Exception:
-        pass
-    return {}
-
-
-def _self_calculate_indicators(symbol: str) -> Optional[Dict[str, Any]]:
-    """Self-calculate RSI-14, EMA-9, EMA-21, SMA-50 locally if Monitor is unavailable for a symbol."""
-    try:
-        import yfinance as yf
-        import pandas as pd
-        yf_sym = symbol if symbol.endswith((".NS", ".BO")) or symbol.startswith("^") else f"{symbol}.NS"
-        hist = yf.Ticker(yf_sym).history(period="5d", interval="5m")
-        if hist is None or hist.empty or len(hist) < 15:
-            return None
-        close = hist["Close"].astype(float)
-        ema9 = float(close.ewm(span=9, adjust=False).mean().iloc[-1])
-        ema21 = float(close.ewm(span=21, adjust=False).mean().iloc[-1])
-        sma50 = float(close.rolling(window=50, min_periods=1).mean().iloc[-1])
-        delta = close.diff()
-        gain = delta.clip(lower=0).ewm(alpha=1.0 / 14, min_periods=1, adjust=False).mean()
-        loss = (-delta.clip(upper=0)).ewm(alpha=1.0 / 14, min_periods=1, adjust=False).mean()
-        rs = gain.iloc[-1] / (loss.iloc[-1] if loss.iloc[-1] != 0 else 1e-9)
-        rsi14 = float(100.0 - (100.0 / (1.0 + rs)))
-        sig = "OVERSOLD" if rsi14 <= 32 else "OVERBOUGHT" if rsi14 >= 72 else ("BULLISH_CROSS" if ema9 > ema21 else "BEARISH_CROSS" if ema9 < ema21 else "NEUTRAL")
-        return {
-            "rsi14": round(rsi14, 2),
-            "ema9": round(ema9, 2),
-            "ema21": round(ema21, 2),
-            "sma50": round(sma50, 2),
-            "signal": sig,
-            "source": "self_calculated",
-        }
-    except Exception:
-        return None
+        res = requests.post(f"{MONITOR_URL}/api/signals/analyze", json={
+            "symbols": symbols, "candles": agent.get("candles", {}), "cutoff": agent.get("cutoff"),
+        }, timeout=8)
+        res.raise_for_status()
+        data = res.json().get("results")
+        if not isinstance(data, dict):
+            return {}, "Unexpected Monitor response."
+        return data, "" if data else "Waiting for completed 1m history."
+    except (requests.RequestException, ValueError, AttributeError) as exc:
+        return {}, f"Monitor unavailable ({type(exc).__name__})."
 
 
 def perception_node(state: AutonomousCycleState) -> AutonomousCycleState:
@@ -312,55 +251,50 @@ def perception_node(state: AutonomousCycleState) -> AutonomousCycleState:
     universe = str(agent.get("marketUniverse", "NIFTY 50")).upper()
     obj_lower = str(agent.get("objective", "")).lower()
 
-    if universe in ("MY HOLDINGS", "HOLDINGS") or "monitor my holdings" in obj_lower or "my holdings" in obj_lower:
-        symbols = _fetch_user_holdings_symbols(uid)
-        if not symbols:
-            symbols = list(UNIVERSE_TICKERS["NIFTY 50"][:10])
+    if "quotes" in agent:
+        # A closed candle is historical. Validate it against the requested bucket.
+        # The backend separately verifies the current execution quote.
+        cutoff = agent.get("cutoff") if agent.get("closedOnly") else None
+        snapshots = [dict(q) for q in agent["quotes"] if fresh_quote(q.get("price"), q.get("timestamp"), cutoff)]
     else:
-        symbols = list(UNIVERSE_TICKERS.get(universe, UNIVERSE_TICKERS["NIFTY 50"]))
-
-    # Also include any currently held positions so we can monitor exits
-    for pos in agent.get("positions", []):
-        sym = pos.get("symbol")
-        if sym and sym not in symbols:
-            symbols.append(sym)
-
-    # Scan ALL universe stocks concurrently
-    snapshots = []
-    with ThreadPoolExecutor(max_workers=12) as pool:
-        for q in pool.map(_fetch_quote, symbols):
-            if q:
-                snapshots.append(q)
-
-    # Prefer Monitor service indicator analysis; self-calculate for any missing symbols
-    monitor_analysis = _fetch_monitor_analysis(symbols)
-    mon_hits = 0
-    self_hits = 0
-    for s in snapshots:
-        clean_s = s["symbol"].upper().replace(".NS", "").replace(".BO", "").strip()
-        ind = monitor_analysis.get(clean_s)
-        if ind:
-            mon_hits += 1
+        if universe in ("MY HOLDINGS", "HOLDINGS") or "my holdings" in obj_lower:
+            symbols = _fetch_user_holdings_symbols(uid)
         else:
-            ind = _self_calculate_indicators(s["symbol"])
-            if ind:
-                self_hits += 1
-        if ind:
-            s["indicators"] = {
-                "rsi14": ind.get("rsi14"),
-                "ema9": ind.get("ema9"),
-                "ema21": ind.get("ema21"),
-                "sma50": ind.get("sma50"),
-                "macdHist": ind.get("macdHist"),
-                "signal": ind.get("signal"),
-                "source": ind.get("source", "monitor"),
-            }
+            symbols = list(UNIVERSE_TICKERS.get(universe, []))
+        symbols.extend(p["symbol"] for p in agent.get("positions", []) if p.get("symbol"))
+        with ThreadPoolExecutor(max_workers=12) as pool:
+            snapshots = [q for q in pool.map(_fetch_quote, dict.fromkeys(symbols)) if q]
 
-    monitor_signals = _fetch_monitor_signals(uid, agent)
+    clean = lambda sym: sym.upper().removesuffix(".NS")
+    held = {clean(p["symbol"]) for p in agent.get("positions", [])}
+    allocation = {"conservative": .10, "moderate": .18, "aggressive": .25}.get(
+        str(agent.get("riskTolerance", "moderate")).lower(), .15)
+    capital = float(agent.get("virtualCapital", 0))
+    budget = min(float(agent.get("cashBalance", 0)), max(0, float(agent.get("walletAvailable", 0))), capital * allocation)
+    pnl = agent.get("dailyPnl")
+    if not isinstance(pnl, (int, float)) or not math.isfinite(pnl) or pnl <= -capital * float(agent.get("dailyLossLimitPct", 2)) / 100:
+        budget = 0
+    eligible = [q for q in snapshots if clean(q["symbol"]) in held or
+                (q["price"] <= budget and len(held) < int(agent.get("maxOpenPositions", 5)))]
+    keys = [clean(q["symbol"]) for q in eligible]
+    analysis, issue = _fetch_monitor_analysis(keys, agent)
+    for q in eligible:
+        ind = analysis.get(clean(q["symbol"]))
+        if ind and all(isinstance(ind.get(k), (float, int)) and math.isfinite(ind[k])
+                       for k in ("rsi14", "ema9", "ema21", "sma50", "macdHist")):
+            q["indicators"] = {k: ind.get(k) for k in ("rsi14", "ema9", "ema21", "sma50", "macdHist", "signal")}
+    if not eligible:
+        issue = "No fresh quotes." if not snapshots else "No eligible positions or affordable entries within risk limits."
+        if snapshots and budget == 0:
+            issue = "Buy blocked by wallet funds, agent budget or daily risk limits." if pnl is not None else "Daily P&L unavailable."
+    mon_hits = sum("indicators" in q for q in eligible)
+    # Keep held symbols for deterministic protection, even during a Monitor outage.
+    candidates = [q for q in eligible if clean(q["symbol"]) in held or "indicators" in q]
+    monitor_signals = _fetch_monitor_signals(uid, set(keys)) if mon_hits else []
     triggered_count = sum(1 for m in monitor_signals if m.get("triggered"))
 
     news_headlines: List[str] = []
-    if agent.get("agentType") in ("news_sentiment", "adaptive", "fundamental"):
+    if mon_hits and agent.get("agentType") in ("news_sentiment", "adaptive", "fundamental"):
         news_headlines = _get_cached_news_headlines()
 
     top_summary = ", ".join(
@@ -373,13 +307,13 @@ def perception_node(state: AutonomousCycleState) -> AutonomousCycleState:
         "phase": "perception",
         "description": (
             f"Scanned {len(snapshots)} stocks in {universe} ({top_summary}), "
-            f"indicators via Monitor ({mon_hits}) + self-calc ({self_hits}), "
+            f"closed 1m indicators {mon_hits}/{len(eligible)}. {issue} "
             f"checked {len(monitor_signals)} watchers ({triggered_count} triggered)"
             + (f", and analyzed {len(news_headlines)} news headlines." if news_headlines else ".")
         ),
-        "details": {"scannedCount": len(snapshots), "monitorIndicators": mon_hits, "selfCalcIndicators": self_hits, "triggeredCount": triggered_count},
+        "details": {"scannedCount": len(snapshots), "monitorIndicators": mon_hits, "issue": issue, "triggeredCount": triggered_count},
     })
-    return {"market_snapshot": snapshots, "monitor_signals": monitor_signals, "news_headlines": news_headlines, "logs": logs}
+    return {"market_snapshot": candidates, "monitor_signals": monitor_signals, "news_headlines": news_headlines, "logs": logs}
 
 
 def reasoning_node(state: AutonomousCycleState) -> AutonomousCycleState:
@@ -442,6 +376,15 @@ def reasoning_node(state: AutonomousCycleState) -> AutonomousCycleState:
                     })
                     return {"reasoning_output": decision, "logs": logs}
 
+    if "quotes" in agent:
+        snapshots = [s for s in snapshots if s.get("indicators")]
+        if not snapshots:
+            logs = list(state.get("logs") or [])
+            reason = (logs[-1].get("details", {}).get("issue") if logs else "") or "No valid closed indicators."
+            logs.append({"timestamp": _now_iso(), "phase": "reasoning", "description": reason,
+                         "details": {"action": "HOLD"}})
+            return {"reasoning_output": {"action": "HOLD", "rationale": reason}, "logs": logs}
+
     action_guidance = (
         "Since this agent is ACTIVE and AUTONOMOUS, prefer selecting the strongest BUY (or SELL if an existing position is weak) opportunity that fits the objective; only choose HOLD if no valid setup exists."
         if is_autonomous_active
@@ -451,7 +394,8 @@ def reasoning_node(state: AutonomousCycleState) -> AutonomousCycleState:
     prompt = f"""You are {agent.get('name')} ({persona}).
 Objective: {agent.get('objective')}
 Risk tolerance: {agent.get('riskTolerance')}
-Cash available: ₹{agent.get('cashBalance', 0):,.2f}
+Agent cash budget: ₹{agent.get('cashBalance', 0):,.2f}
+Wallet available after pending buys: ₹{agent.get('walletAvailable', 0):,.2f}
 Current open positions: {json.dumps(agent.get('positions', []))}
 Recent memories: {json.dumps(memories[:4], default=str)}
 Live market snapshot: {json.dumps(snapshots)}
@@ -467,35 +411,83 @@ Respond ONLY with valid JSON:
   "rationale": "1-2 concise sentences explaining why"
 }}"""
 
-    decision = {
-        "action": "HOLD",
-        "symbol": None,
-        "strategy": agent_type,
-        "rationale": "Maintaining current positions while monitoring market breadth.",
-    }
+    attempts = 0
+    used_model = os.getenv("AEGIS_MODEL") or "gemini-3.5-flash-lite"
+    used_fallback = False
+    fallback_model = "gemini-3.1-flash-lite"
+
+    def _invoke_with_retry(target_llm):
+        nonlocal attempts
+        for local_attempt in (1, 2):
+            attempts += 1
+            try:
+                return target_llm.invoke([
+                    SystemMessage(content="Return strict JSON only, no markdown fences."),
+                    HumanMessage(content=prompt),
+                ])
+            except Exception as exc:
+                status = getattr(exc, "status_code", None) or getattr(exc, "code", None)
+                transient = (isinstance(exc, (TimeoutError, ConnectionError, requests.Timeout, requests.ConnectionError))
+                             or "timeout" in type(exc).__name__.lower()
+                             or status in (408, 429, 500, 502, 503, 504))
+                if local_attempt == 2 or not transient:
+                    raise
+                delay = getattr(getattr(exc, "response", None), "headers", {}).get("Retry-After", "1")
+                if not str(delay).isdigit() or int(delay) > 3:
+                    raise
+                time.sleep(max(1, int(delay)))
+
     try:
-        llm = get_llm(temperature=0.1)
-        resp = llm.invoke([
-            SystemMessage(content="Return strict JSON only, no markdown fences."),
-            HumanMessage(content=prompt),
-        ])
-        raw = str(resp.content).strip()
+        llm = get_llm(temperature=0.1, agent_cycle=True)
+        try:
+            resp = _invoke_with_retry(llm)
+        except Exception:
+            if used_model == fallback_model:
+                raise
+            used_fallback = True
+            used_model = fallback_model
+            fallback_llm = get_llm(temperature=0.1, model=fallback_model, agent_cycle=True)
+            resp = fallback_llm.invoke([
+                SystemMessage(content="Return strict JSON only, no markdown fences."),
+                HumanMessage(content=prompt),
+            ])
+            attempts += 1
+        raw = resp.content
+        if isinstance(raw, list):
+            raw = "".join(part.get("text", "") if isinstance(part, dict) else str(part) for part in raw)
+        raw = str(raw).strip()
         if "```" in raw:
-            raw = raw.split("```")[1].replace("json", "", 1).strip()
-        parsed = json.loads(raw)
-        if isinstance(parsed, dict) and parsed.get("action") in ("BUY", "SELL", "HOLD"):
-            decision = parsed
-        else:
+            raw = raw.split("```")[1].removeprefix("json").strip()
+        decision = json.loads(raw)
+        if not isinstance(decision, dict) or decision.get("action") not in ("BUY", "SELL", "HOLD"):
             raise ValueError("Invalid decision")
-    except Exception:
-        decision = {"action":"HOLD", "rationale":"Model unavailable or invalid response. No order."}
+        if decision["action"] != "HOLD":
+            ticker = str(decision.get("symbol")).upper().strip().removesuffix(".NS")
+            match = next((q for q in snapshots if q["symbol"].upper().removesuffix(".NS") == ticker), None)
+            if not match:
+                raise ValueError("Unavailable symbol")
+            decision["symbol"] = match["symbol"]
+        for key in ("strategy", "rationale"):
+            if key in decision and not isinstance(decision[key], str):
+                raise ValueError("Invalid decision field")
+    except Exception as exc:
+        code = getattr(exc, "status_code", None) or getattr(exc, "code", None)
+        error = type(exc).__name__ + (f" HTTP {code}" if isinstance(code, int) else "")
+        decision = {"action": "HOLD", "error": error,
+                    "rationale": f"Model unavailable or invalid response ({error}, {attempts} attempts). No order."}
 
     logs = list(state.get("logs") or [])
     logs.append({
         "timestamp": _now_iso(),
         "phase": "reasoning",
         "description": decision.get("rationale", "Completed market reasoning."),
-        "details": {"action": decision.get("action"), "symbol": decision.get("symbol")},
+        "details": {
+            "action": decision.get("action"),
+            "symbol": decision.get("symbol"),
+            "attempts": attempts,
+            "model": used_model,
+            "fallback": used_fallback,
+        },
     })
     return {"reasoning_output": decision, "logs": logs}
 
@@ -517,7 +509,7 @@ def planning_node(state: AutonomousCycleState) -> AutonomousCycleState:
         })
         return {"planned_order": None, "logs": logs}
 
-    snap = next((s for s in snapshots if s["symbol"].upper() == str(symbol).upper()), None)
+    snap = next((s for s in snapshots if s["symbol"].upper().removesuffix(".NS") == str(symbol).upper().removesuffix(".NS")), None)
 
     if not snap or snap["price"] <= 0:
         logs.append({
@@ -534,7 +526,10 @@ def planning_node(state: AutonomousCycleState) -> AutonomousCycleState:
     )
     cash = float(agent.get("cashBalance", 0))
     if action == "BUY":
-        budget = min(cash, float(agent.get("virtualCapital", 100000)) * risk_alloc)
+        held = next((p for p in agent.get("positions", []) if str(p.get("symbol", "")).upper().removesuffix(".NS") == str(snap["symbol"]).upper().removesuffix(".NS")), {})
+        capital = float(agent.get("virtualCapital", 0))
+        budget = max(0, min(cash, float(agent.get("walletAvailable", 0)), capital * risk_alloc,
+                            capital * .35 - float(held.get("quantity", 0)) * price))
         qty = max(1, int(budget // price)) if budget >= price else 0
     else:
         snap_clean = str(snap["symbol"]).upper().replace(".NS", "").replace(".BO", "")
@@ -551,7 +546,7 @@ def planning_node(state: AutonomousCycleState) -> AutonomousCycleState:
         logs.append({
             "timestamp": _now_iso(),
             "phase": "planning",
-            "description": f"Insufficient cash or position for {action} {snap['symbol']}; holding.",
+            "description": f"Insufficient wallet funds, agent budget or position for {action} {snap['symbol']}; holding.",
             "details": {},
         })
         return {"planned_order": None, "logs": logs}
@@ -610,11 +605,14 @@ def validation_node(state: AutonomousCycleState) -> AutonomousCycleState:
 
     # 3. Capital isolation check
     if order["side"] == "BUY" and order["quantity"] * order["price"] > float(agent.get("cashBalance", 0)):
-        reason = "Blocked BUY: exceeds agent's isolated cash balance."
+        reason = "Blocked BUY: exceeds agent's remaining trading budget."
         logs.append({"timestamp": _now_iso(), "phase": "validation", "description": reason, "details": {"ok": False}})
         return {"validation_ok": False, "validation_reason": reason, "logs": logs}
 
-    # 4. Single-stock concentration check (max 35% of virtual capital)
+    if order["side"] == "BUY" and order["quantity"] * order["price"] > max(0, float(agent.get("walletAvailable", 0))):
+        return {"validation_ok": False, "validation_reason": "Insufficient available wallet funds", "logs": logs}
+
+    # 4. Single-stock concentration check (max 35% of trading budget)
     if order["side"] == "BUY" and virtual_cap > 0:
         existing_pos = next((p for p in positions if p.get("symbol") == order["symbol"]), None)
         existing_val = float(existing_pos.get("quantity", 0)) * float(existing_pos.get("currentPrice") or existing_pos.get("avgPrice") or 0) if existing_pos else 0.0
@@ -663,7 +661,7 @@ def execution_node(state: AutonomousCycleState) -> AutonomousCycleState:
     if autonomy != "autonomous" or agent.get("status") != "running":
         return {"order_request": None, "logs": logs}
     logs.append({"timestamp": _now_iso(), "phase": "execution",
-                 "description": "Requested paper order. Awaiting fill.", "details": order})
+                 "description": "Validated paper order request.", "details": order})
     return {"order_request": order, "trade_executed": None, "pending_approval": None, "logs": logs}
 
 
@@ -729,25 +727,14 @@ def run_autonomous_cycle(agent: Dict[str, Any], memories: List[Dict[str, Any]], 
     }
     payload = {
         "logs": result.get("logs", []),
+        "decision": result.get("reasoning_output"),
+        "validationReason": result.get("validation_reason"),
+
         "trade": None,
         "orderRequest": result.get("order_request"),
         "pendingApproval": result.get("pending_approval"),
         "memory": result.get("memory_entry"),
         "positionPrices": position_prices,
     }
-    # Persist cycle result back to Node.js backend
-    try:
-        response = requests.post(
-            f"{NODE_BACKEND_URL}/api/agents/{agent['id']}/cycle-result",
-            json=payload,
-            headers={
-                "x-user-uid": uid,
-                "x-bypass-auth": "true",
-                "Content-Type": "application/json",
-            },
-            timeout=30,
-        )
-        response.raise_for_status()
-    except Exception as e:
-        raise RuntimeError("Cycle persistence failed") from e
+    # Only the requesting scheduler can persist and submit a timely result.
     return payload

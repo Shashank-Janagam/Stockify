@@ -70,6 +70,8 @@ def normalize_order_result(raw_res: str, *, proposal_id: str = "", idempotency_k
 
     if backend_status == "EXECUTED":
         summary = f"Executed **{side}** order for {qty} share(s) of **{sym}**{id_suffix}."
+    elif backend_status == "PENDING" and parsed.get("trailing"):
+        summary = f"Trailing sell stop placed for {qty} **{sym}** at an initial stop of ₹{parsed['sl_price']}{id_suffix}."
     elif backend_status == "PENDING":
         summary = f"Order queued for execution (**PENDING**) for {qty} share(s) of **{sym}**{id_suffix}."
     elif backend_status in ("FAILED", "REJECTED", "CANCELLED", "CANCELED"):
@@ -107,6 +109,11 @@ def propose(state: AgentState, config: Optional[RunnableConfig] = None):
         params=dict(action),
     )
     summary = f"You are proposing to {kind} {action.get('quantity', '')} shares of {action.get('symbol', '')}."
+    if action.get("trail_unit"):
+        unit = "%" if action["trail_unit"] == "PERCENT" else " INR"
+        summary = (f"Place a trailing sell stop for {action['quantity']} {action['symbol']} "
+                   f"({action.get('product_type', 'Delivery')}) with a {action['trail_value']:g}{unit} trail? "
+                   "The stop rises with new highs. A market sell triggers on a drop to the stop. Fill price may vary.")
     if action.get("transport"):
         summary += " Delivery market order. The execution price may change."
     pending["summary"] = summary
@@ -177,6 +184,9 @@ def execute(state: AgentState, config: Optional[RunnableConfig] = None):
                 config=config,
             )
         elif kind == "sell":
+            if params.get("trail_unit"):
+                config = {**(config or {}), "configurable": {**((config or {}).get("configurable") or {}),
+                          "confirmed_trailing": {"unit": params["trail_unit"], "value": params["trail_value"]}}}
             res = sell_stock.invoke(
                 {
                     "symbol": params.get("symbol"),

@@ -1,3 +1,4 @@
+import AgentStatus from "./AgentStatus";
 import React, { useState, useEffect, useCallback } from "react";
 import { useWebSocket } from "../../context/WebSocketContext";
 import { ResponsiveContainer, ComposedChart, Area, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
@@ -81,14 +82,14 @@ export const AgentWorkspaceView: React.FC<AgentWorkspaceViewProps> = ({
     loadAgent();
   }, [loadAgent]);
 
-  // Auto-refresh every 1.5s while active
+  // Auto-refresh while active
   useEffect(() => {
     if (!agent || agent.status === "stopped") return;
-    const timer = setInterval(loadAgent, 1500);
+    const timer = setInterval(loadAgent, 8000);
     return () => clearInterval(timer);
   }, [agent?.status, loadAgent]);
 
-  // Live refresh selected stock indicators every 1.5s
+  // Live refresh selected stock indicators after each minute closes
   useEffect(() => {
     if (!selectedStock) return;
     let active = true;
@@ -103,10 +104,17 @@ export const AgentWorkspaceView: React.FC<AgentWorkspaceViewProps> = ({
         }
       } catch { /* ignore */ }
     };
-    const timer = setInterval(refreshInd, 1500);
+    let timer: ReturnType<typeof setTimeout>;
+    const schedule = () => {
+      timer = setTimeout(async () => {
+        await refreshInd();
+        if (active) schedule();
+      }, 62000 - Date.now() % 60000);
+    };
+    schedule();
     return () => {
       active = false;
-      clearInterval(timer);
+      clearTimeout(timer);
     };
   }, [selectedStock, agentId]);
 
@@ -321,6 +329,7 @@ export const AgentWorkspaceView: React.FC<AgentWorkspaceViewProps> = ({
               <div style={{ fontSize: "12.5px", color: "#64748b", marginTop: "8px" }}>
                 <strong>Objective:</strong> {agent.objective} · <strong>Universe:</strong> {agent.marketUniverse} · <strong>Risk:</strong> {agent.riskTolerance} · <strong>Loss Limit:</strong> {agent.dailyLossLimitPct}% · <strong>Max Pos:</strong> {agent.maxOpenPositions}
               </div>
+              <AgentStatus agent={agent} />
             </div>
 
             <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
@@ -447,8 +456,9 @@ export const AgentWorkspaceView: React.FC<AgentWorkspaceViewProps> = ({
                 </select>
               </div>
               <div>
-                <label style={{ display: "block", fontSize: "11px", fontWeight: 600, color: "#64748b", marginBottom: "3px" }}>Virtual Capital (₹)</label>
+                <label style={{ display: "block", fontSize: "11px", fontWeight: 600, color: "#64748b", marginBottom: "3px" }}>Trading Budget (₹)</label>
                 <input type="number" min={1000} step={1000} value={editForm.virtualCapital || 100000} onChange={(e) => setEditForm({ ...editForm, virtualCapital: Number(e.target.value) })} style={{ width: "100%", padding: "6px 8px", borderRadius: "7px", border: "1px solid #cbd5e1", fontSize: "12px", background: "transparent", color: "inherit" }} />
+                <small style={{display:"block",marginTop:4}}>Spending limit. Orders also require available wallet funds. No upfront deduction.</small>
               </div>
               <div>
                 <label style={{ display: "block", fontSize: "11px", fontWeight: 600, color: "#64748b", marginBottom: "3px" }}>Daily Loss Limit (%)</label>
@@ -473,9 +483,9 @@ export const AgentWorkspaceView: React.FC<AgentWorkspaceViewProps> = ({
           {/* KPI Strip */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: "12px" }}>
             {[
-              { label: "Virtual Capital", val: `₹${Number(agent.virtualCapital || 0).toLocaleString("en-IN")}` },
+              { label: "Trading Budget", val: `₹${Number(agent.virtualCapital || 0).toLocaleString("en-IN")}` },
               { label: "Total Value", val: `₹${Number(agent.totalValue || 0).toLocaleString("en-IN")}` },
-              { label: "Cash Available", val: `₹${Number(agent.cashBalance || 0).toLocaleString("en-IN")}` },
+              { label: "Remaining Budget", val: `₹${Number(agent.cashBalance || 0).toLocaleString("en-IN")}` },
               {
                 label: "Total P&L",
                 val: `${isPos ? "+" : ""}₹${Number(agent.pnl || 0).toLocaleString("en-IN")} (${isPos ? "+" : ""}${pnlPct.toFixed(2)}%)`,

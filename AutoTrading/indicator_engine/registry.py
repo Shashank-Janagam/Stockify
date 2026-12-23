@@ -1,3 +1,4 @@
+from .studies import STUDIES, calculate as calculate_study, validate as validate_study
 from typing import Callable, Dict, Any
 import pandas as pd
 from .indicators import (
@@ -28,11 +29,15 @@ class IndicatorRegistry:
 
     def get_indicator(self, name: str) -> Callable:
         name_upper = name.upper()
+        if name_upper in STUDIES:
+            return lambda data, **params: calculate_study(name_upper, data, params)
         if name_upper not in self._registry:
             raise ValueError(f"Indicator '{name}' not found in registry.")
         return self._registry[name_upper]
 
     def validate(self, name, params, require_column=True):
+        if name.upper() in STUDIES:
+            return validate_study(name.upper(), params)
         import inspect
         func = self.get_indicator(name)
         signature = inspect.signature(func)
@@ -55,6 +60,8 @@ class IndicatorRegistry:
             raise ValueError("Invalid standard deviation")
 
     def calculate(self, name: str, data: pd.DataFrame, params: Dict[str, Any]) -> Any:
+        if name.upper() in STUDIES:
+            return calculate_study(name.upper(), data, params)
         self.validate(name, params, require_column=False)
         func = self.get_indicator(name)
         # For simplicity, assuming data contains the necessary columns based on the indicator

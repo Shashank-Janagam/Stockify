@@ -11,6 +11,9 @@ class ActionRequest(BaseModel):
     symbol: Optional[str] = None
     quantity: Optional[int] = Field(default=None, description="Whole number of shares")
     order_id: Optional[str] = None
+    product_type: Literal["Delivery", "Intraday"] = "Delivery"
+    trail_unit: Optional[Literal["INR", "PERCENT"]] = None
+    trail_value: Optional[float] = None
 
 
 class Intent(BaseModel):

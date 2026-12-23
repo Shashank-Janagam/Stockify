@@ -1,3 +1,4 @@
+import { applyHoldingTicks, type HoldingsSnapshot } from "./holdings";
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { AuthContext } from "../auth/AuthProvider";
@@ -9,6 +10,7 @@ type WebSocketContextType = {
   subscribe: (topic: string, params?: any) => void;
   unsubscribe: (topic: string, params?: any) => void;
   lastMessage: any;
+  listen: (callback: (message: any) => void) => () => void;
   isConnected: boolean;
   /** Call on stock-page mount: pauses all background feeds on the server */
   pauseBackgroundFeeds: () => void;
@@ -18,14 +20,23 @@ type WebSocketContextType = {
   isFeedsPaused: boolean;
 };
 
+const HoldingsContext = createContext<HoldingsSnapshot | null>(null);
+export const useLiveHoldings = () => useContext(HoldingsContext);
+
 const WebSocketContext = createContext<WebSocketContextType | null>(null);
 
 export function WebSocketProvider({ children }: { children: React.ReactNode }) {
   const { user } = useContext(AuthContext);
+  const [account, setAccount] = useState<{ uid: string; snapshot: HoldingsSnapshot } | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [lastMessage, setLastMessage] = useState<any>(null);
   const [isFeedsPaused, setIsFeedsPaused] = useState(false);
   const ws = useRef<WebSocket | null>(null);
+  const listeners = useRef(new Set<(message: any) => void>());
+  const listen = useCallback((callback: (message: any) => void) => {
+    listeners.current.add(callback);
+    return () => { listeners.current.delete(callback); };
+  }, []);
   const subscriptions = useRef<Map<string, number>>(new Map());
   const userRef = useRef(user);
   const feedsPausedRef = useRef(false);
@@ -57,7 +68,10 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
   }, [HOST]);
 
   useEffect(() => {
-    let timeout: any;
+    let timeout: ReturnType<typeof setTimeout>;
+    let disposed = false;
+    setAccount(null);
+    setLastMessage(null);
     
     function connect() {
       console.log("🔌 Connecting to WebSocket...");
@@ -66,6 +80,7 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
       ws.current = socket;
 
       socket.onopen = () => {
+        if (disposed) return;
         console.log("✅ WebSocket connected");
         setIsConnected(true);
         // Re-subscribe to existing topics (skip background if paused)
@@ -79,7 +94,21 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
 
       socket.onmessage = (event) => {
         try {
+          if (disposed) return;
           const data = JSON.parse(event.data);
+          for (const callback of listeners.current) callback(data);
+          if (data.type === "MARKET_DEPTH") return;
+          if (data.type === "HOLDINGS_UPDATE" || data.type === "HOLDINGS_TICKS") {
+            const uid = userRef.current?.uid;
+            if (!uid || (data.uid && data.uid !== uid)) return;
+            if (data.type === "HOLDINGS_UPDATE") {
+              setAccount({ uid, snapshot: data.data });
+            } else {
+              setAccount(prev => prev?.uid === uid
+                ? { uid, snapshot: applyHoldingTicks(prev.snapshot, data.data) } : prev);
+            }
+            return;
+          }
           setLastMessage(data);
         } catch (err) {
           console.error("WS Message parse error:", err);
@@ -87,6 +116,7 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
       };
 
       socket.onclose = () => {
+        if (disposed) return;
         console.log("❌ WebSocket disconnected");
         setIsConnected(false);
         ws.current = null;
@@ -103,18 +133,22 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
     connect();
 
     return () => {
+      disposed = true;
       if (ws.current) ws.current.close();
       clearTimeout(timeout);
     };
-  }, [WS_URL]);
+  }, [WS_URL, user?.uid]);
 
   async function sendSubscription(topic: string, params: any = {}) {
-    if (ws.current?.readyState === WebSocket.OPEN) {
+    const socket = ws.current;
+    if (socket?.readyState === WebSocket.OPEN) {
       let token = null;
       if (userRef.current) {
         token = await userRef.current.getIdToken();
       }
-      ws.current.send(JSON.stringify({
+      if (socket !== ws.current || socket.readyState !== WebSocket.OPEN) return;
+      if (topic === "HOLDINGS_LIVE" && (feedsPausedRef.current || !subscriptions.current.has("HOLDINGS_LIVE|{}"))) return;
+      socket.send(JSON.stringify({
         type: "SUBSCRIBE",
         topic,
         token,
@@ -219,8 +253,10 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <WebSocketContext.Provider value={{ subscribe, unsubscribe, lastMessage, isConnected, pauseBackgroundFeeds, resumeBackgroundFeeds, isFeedsPaused }}>
-      {children}
+    <WebSocketContext.Provider value={{ subscribe, unsubscribe, listen, lastMessage, isConnected, pauseBackgroundFeeds, resumeBackgroundFeeds, isFeedsPaused }}>
+      <HoldingsContext.Provider value={account && account.uid === user?.uid ? account.snapshot : null}>
+        {children}
+      </HoldingsContext.Provider>
     </WebSocketContext.Provider>
   );
 }

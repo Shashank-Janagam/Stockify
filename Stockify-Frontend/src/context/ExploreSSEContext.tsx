@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { AuthContext } from "../auth/AuthProvider";
-import { useWebSocket } from "./WebSocketContext";
+import { useLiveHoldings, useWebSocket } from "./WebSocketContext";
 
 type ExploreContextType = {
   data: any;
@@ -18,8 +18,9 @@ export function ExploreSSEProvider({ children }: { children: React.ReactNode }) 
 
   const [data, setData] = useState<any>(null);
   const [followedData, setFollowedData] = useState<any[]>([]);
-  const [invested, setInvested] = useState<any[]>([]);
-  const [holdingsSummary, setHoldingsSummary] = useState<any | null>(null);
+  const snapshot = useLiveHoldings();
+  const invested = snapshot?.holdings ?? [];
+  const holdingsSummary = snapshot?.summary ?? null;
   const [indicesData, setIndicesData] = useState<any>(null);
   const [ready, setReady] = useState(false);
   
@@ -32,8 +33,6 @@ export function ExploreSSEProvider({ children }: { children: React.ReactNode }) 
       setReady(false);
       setData(null);
       setFollowedData([]);
-      setInvested([]);
-      setHoldingsSummary(null);
       setIndicesData([]);
       return;
     }
@@ -70,12 +69,8 @@ export function ExploreSSEProvider({ children }: { children: React.ReactNode }) 
 
     if (lastMessage.type === "FOLLOWED_UPDATE") {
       setFollowedData(lastMessage.data.followedData ?? []);
-      setInvested(lastMessage.data.invested ?? []);
     }
 
-    if (lastMessage.type === "HOLDINGS_UPDATE") {
-      setHoldingsSummary(lastMessage.data.summary ?? null);
-    }
   }, [lastMessage]);
 
 

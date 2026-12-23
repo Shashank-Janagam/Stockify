@@ -1,14 +1,15 @@
-import {dailyRisk, submitAgentOrder} from "./agentOrders.js";
+import {executionIssue} from "./executionHealth.js";
+import {runCycle} from "./agentCycle.js";
+import {book} from "./agentMarket.js";
+import {submitAgentOrder} from "./agentOrders.js";
 import express from "express";
 import { ObjectId } from "mongodb";
 import { getDb } from "../../db/mongo.js";
 import requireAuth from "../../Middleware/requireAuth.js";
 import { upstoxFeedService } from "../websocket/upstoxFeed.service.js";
-import { getYahooIndiaHistory } from "../stocks/yahooIndiaHistory.service.js";
-import { UNIVERSE_STOCKS, resolveUniverseSymbols } from "./universes.js";
+import { resolveUniverseSymbols } from "./universes.js";
 
 const router = express.Router();
-const AEGIS_URL = process.env.AEGIS_URL || "http://127.0.0.1:5050";
 const MONITOR_URL = process.env.MONITOR_URL || "http://127.0.0.1:8001";
 const FEED_API_URL = process.env.FEED_API_URL || "http://127.0.0.1:4141";
 
@@ -44,7 +45,7 @@ async function getLiveTickPrice(symbol) {
     };
   }
   try {
-    const r = await fetch(`${FEED_API_URL}/api/snapshot/${encodeURIComponent(clean)}`);
+    const r = await fetch(`${FEED_API_URL}/api/snapshot/${encodeURIComponent(clean)}`, {signal:AbortSignal.timeout(1500)});
     if (r.ok) {
       const d = await r.json();
       const p = Number(d.ltp || d.price || 0);
@@ -98,40 +99,16 @@ function serializeAgent(doc, pendingCount = 0) {
     openPositionsCount: positions.length,
     pendingApprovalsCount: pendingCount,
     lastRunAt: doc.lastRunAt || null,
+    executionIssue: doc.autonomyLevel === "research_only" ? null : executionIssue(),
+    lastDecision: doc.lastDecision,
+    lastReason: doc.lastReason,
+    lastOrderStatus: doc.pendingOrder ? "Awaiting order confirmation" : doc.lastOrderStatus,
+    evaluating: doc.cycleUntil > new Date(),
+    nextRunAt: doc.status === "running" && !doc.pendingOrder && !(doc.autonomyLevel === "autonomous" && executionIssue()) ?
+      new Date((Math.floor(Date.now()/60000)+1)*60000) : null,
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,
   };
-}
-
-async function triggerAgentCycle(db, doc, uid) {
-  try {
-    const memories = await db
-      .collection("agent_memory")
-      .find({ agentId: doc._id.toString() })
-      .sort({ createdAt: -1 })
-      .limit(8)
-      .toArray();
-
-    const response = await fetch(`${AEGIS_URL}/agents/run-cycle`, {
-      signal: AbortSignal.timeout(60000),
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        agent: {...serializeAgent(doc), ...await dailyRisk(db, doc)},
-        memories: memories.map((m) => ({
-          type: m.memoryType,
-          content: m.content,
-          createdAt: m.createdAt,
-        })),
-        uid,
-      }),
-    });
-    if (!response.ok) return null;
-    return await response.json();
-  } catch (err) {
-    console.error(`[Agents] Trigger cycle error for ${doc.name}:`, err.message);
-    return null;
-  }
 }
 
 // Create a new autonomous agent
@@ -207,7 +184,7 @@ router.post("/", requireAuth, async (req, res) => {
       userId: req.user.uid,
       timestamp: now,
       phase: "perception",
-      description: `Agent "${doc.name}" initialized (${cleanType.replace("_", " ")}, ₹${capital.toLocaleString("en-IN")} virtual capital, ${autonomyLevel.replace("_", " ")}).`,
+      description: `Agent "${doc.name}" initialized (${cleanType.replace("_", " ")}, ₹${capital.toLocaleString("en-IN")} trading budget, ${autonomyLevel.replace("_", " ")}).`,
       details: {
         marketUniverse: doc.marketUniverse,
         dailyLossLimitPct: doc.dailyLossLimitPct,
@@ -220,9 +197,6 @@ router.post("/", requireAuth, async (req, res) => {
       agent: serializeAgent(doc, 0),
     });
 
-    if (doc.status === "running") {
-      triggerAgentCycle(db, doc, req.user.uid).catch(() => {});
-    }
   } catch (err) {
     console.error("[Agents] Create error:", err);
     res.status(500).json({ success: false, message: "Failed to create agent." });
@@ -274,7 +248,8 @@ router.get("/:id/indicators/:symbol", requireAuth, async (req, res) => {
       const mRes = await fetch(`${MONITOR_URL}/api/signals/analyze`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ symbols: [cleanSym] }),
+        signal: AbortSignal.timeout(7500),
+        body: JSON.stringify({ symbols: [cleanSym], candles:book.snapshot([cleanSym]).candles }),
       });
       if (mRes.ok) {
         const mData = await mRes.json();
@@ -283,59 +258,6 @@ router.get("/:id/indicators/:symbol", requireAuth, async (req, res) => {
     } catch { /* Monitor offline */ }
 
     if (!indicators) {
-      // Self-calculate indicators from Yahoo history if Monitor is offline
-      try {
-        const candles = await getYahooIndiaHistory(`${cleanSym}.NS`, 5, "5m");
-        const closes = (candles || []).map((c) => Number(c.c ?? c.close)).filter((n) => n > 0);
-        if (closes.length >= 15) {
-          const calcEma = (arr, period) => {
-            const k = 2 / (period + 1);
-            let e = arr[0];
-            for (let i = 1; i < arr.length; i++) e = arr[i] * k + e * (1 - k);
-            return e;
-          };
-          const ema9 = calcEma(closes, 9);
-          const ema21 = calcEma(closes, 21);
-          const ema12 = calcEma(closes, 12);
-          const ema26 = calcEma(closes, 26);
-          const macdHist = (ema12 - ema26) * 0.25;
-          const slice50 = closes.slice(-50);
-          const sma50 = slice50.reduce((a, b) => a + b, 0) / slice50.length;
-          const slice20 = closes.slice(-20);
-          const mean20 = slice20.reduce((a, b) => a + b, 0) / slice20.length;
-          const std20 = Math.sqrt(slice20.reduce((a, b) => a + (b - mean20) ** 2, 0) / slice20.length);
-
-          let avgGain = 0, avgLoss = 0;
-          for (let i = 1; i < closes.length; i++) {
-            const diff = closes[i] - closes[i - 1];
-            const g = diff > 0 ? diff : 0;
-            const l = diff < 0 ? -diff : 0;
-            avgGain = (avgGain * 13 + g) / 14;
-            avgLoss = (avgLoss * 13 + l) / 14;
-          }
-          const rsi14 = avgLoss === 0 ? 100 : 100 - 100 / (1 + avgGain / avgLoss);
-          const sig = rsi14 <= 32 ? "OVERSOLD" : rsi14 >= 72 ? "OVERBOUGHT" : ema9 > ema21 ? "BULLISH_CROSS" : ema9 < ema21 ? "BEARISH_CROSS" : "NEUTRAL";
-          const tick = await getLiveTickPrice(cleanSym);
-          return res.json({
-            success: true,
-            indicators: {
-              symbol: cleanSym,
-              price: tick?.price ?? closes[closes.length - 1],
-              changePct: tick?.percent ?? 0,
-              rsi14: Number(rsi14.toFixed(2)),
-              ema9: Number(ema9.toFixed(2)),
-              ema21: Number(ema21.toFixed(2)),
-              sma50: Number(sma50.toFixed(2)),
-              macdHist: Number(macdHist.toFixed(4)),
-              bbUpper: Number((mean20 + 2 * std20).toFixed(2)),
-              bbLower: Number((mean20 - 2 * std20).toFixed(2)),
-              signal: sig,
-              source: "self_calculated",
-            },
-          });
-        }
-      } catch { /* fallback below */ }
-
       const tick = await getLiveTickPrice(cleanSym);
       return res.json({
         success: true,
@@ -344,7 +266,7 @@ router.get("/:id/indicators/:symbol", requireAuth, async (req, res) => {
           price: tick?.price ?? null,
           changePct: tick?.percent ?? 0,
           signal: "UNAVAILABLE",
-          source: "monitor_offline",
+          source: "awaiting_closed_history",
         },
       });
     }
@@ -383,13 +305,14 @@ router.get("/:id", requireAuth, async (req, res) => {
     const watchedSymbols = await resolveUniverseSymbols(doc);
     let monitors = [];
     try {
-      const mRes = await fetch(`${MONITOR_URL}/api/watchers/`);
+      const mRes = await fetch(`${MONITOR_URL}/api/watchers/`, {signal:AbortSignal.timeout(2000)});
       if (mRes.ok) {
         const mData = await mRes.json();
         const allW = Array.isArray(mData) ? mData : mData.watchers || [];
         const universeSet = new Set(watchedSymbols.map((s) => s.replace(/\.(NS|BO)$/i, "")));
         monitors = allW
-          .filter((w) => universeSet.has(String(w.symbol || "").toUpperCase()) || String(w.name || "").includes(doc.name))
+          .filter(w => w.actions?.user_id && String(w.actions.user_id) === String(req.user.uid) && universeSet.has(String(w.symbol || "").toUpperCase()))
+          .map(({symbol,name,last_price,triggered,watcher_id})=>({symbol,name,last_price,triggered,watcher_id}))
           .slice(0, 20);
       }
     } catch { /* monitor service optional */ }
@@ -491,74 +414,6 @@ router.get("/:id/activity", requireAuth, async (req, res) => {
   }
 });
 
-// Append activity / memory / trade state from Python runner
-router.post("/:id/cycle-result", requireAuth, async (req, res) => {
-  try {
-    const oid = toObjectId(req.params.id);
-    if (!oid) return res.status(400).json({ success: false, message: "Invalid agent ID." });
-
-    const db = getDb();
-    const agentsCol = db.collection("aegis_agents");
-    const doc = await agentsCol.findOne({ _id: oid, userId: req.user.uid });
-    if (!doc) return res.status(404).json({ success: false, message: "Agent not found." });
-
-    const { logs = [], orderRequest, pendingApproval, memory, positionPrices } = req.body || {};
-    const now = new Date();
-
-    if (orderRequest) await submitAgentOrder(db, doc, orderRequest, "autonomous");
-
-    if (Array.isArray(logs) && logs.length > 0) {
-      await db.collection("agent_activity_log").insertMany(
-        logs.map((l) => ({
-          agentId: doc._id.toString(),
-          userId: req.user.uid,
-          timestamp: l.timestamp ? new Date(l.timestamp) : now,
-          phase: l.phase || "reasoning",
-          description: l.description || "",
-          details: l.details || {},
-        }))
-      );
-    }
-
-    if (memory && memory.content) {
-      await db.collection("agent_memory").insertOne({
-        agentId: doc._id.toString(),
-        userId: req.user.uid,
-        memoryType: memory.memoryType || "decision",
-        content: memory.content,
-        metadata: memory.metadata || {},
-        createdAt: now,
-      });
-    }
-
-    const updates = { lastRunAt: now, updatedAt: now };
-
-    if (pendingApproval && pendingApproval.symbol) {
-      await db.collection("agent_pending_approvals").insertOne({
-        agentId: doc._id.toString(),
-        agentName: doc.name,
-        userId: req.user.uid,
-        side: String(pendingApproval.side || "BUY").toUpperCase(),
-        symbol: pendingApproval.symbol,
-        quantity: Number(pendingApproval.quantity || 1),
-        price: Number(pendingApproval.price || 0),
-        strategy: pendingApproval.strategy || doc.agentType,
-        rationale: pendingApproval.rationale || "",
-        status: "pending",
-        createdAt: now,
-      });
-    }
-
-    await agentsCol.updateOne({ _id: oid }, { $set: updates });
-    const updated = await agentsCol.findOne({ _id: oid });
-
-    res.json({ success: true, agent: serializeAgent(updated) });
-  } catch (err) {
-    console.error("[Agents] Cycle result error:", err);
-    res.status(500).json({ success: false, message: "Failed to save cycle result." });
-  }
-});
-
 // Modify agent configuration
 router.patch("/:id", requireAuth, async (req, res) => {
   try {
@@ -631,12 +486,8 @@ router.patch("/:id", requireAuth, async (req, res) => {
       });
     }
 
-    const updated = await agentsCol.findOne({ _id: oid });
-    if (updates.status === "running" && updated) {
-      await triggerAgentCycle(db, updated, req.user.uid);
-    }
     const refreshed = await agentsCol.findOne({ _id: oid });
-    res.json({ success: true, agent: serializeAgent(refreshed || updated) });
+    res.json({ success: true, agent: serializeAgent(refreshed) });
   } catch (err) {
     console.error("[Agents] Update error:", err);
     res.status(500).json({ success: false, message: "Failed to modify agent." });
@@ -694,11 +545,12 @@ router.post("/:id/command", requireAuth, async (req, res) => {
 
     // Action commands
     if (/\b(run now|run cycle|execute now|trade now|run)\b/.test(lower) && !/running/.test(lower)) {
-      const cycleRes = await triggerAgentCycle(db, doc, req.user.uid);
+      const cycleRes = await runCycle(db, doc);
+      if (!cycleRes) return res.status(409).json({success:false,message:"Agent unavailable or already evaluating."});
       const refreshed = await agentsCol.findOne({ _id: oid });
       return res.json({
         success: true,
-        message: cycleRes ? `Executed cycle for ${doc.name}.` : `Triggered cycle for ${doc.name}.`,
+        message: refreshed?.lastReason || "Evaluation complete.",
         agent: serializeAgent(refreshed || doc),
       });
     }
@@ -812,16 +664,12 @@ router.post("/:id/command", requireAuth, async (req, res) => {
       details: updates,
     });
 
-    const updated = await agentsCol.findOne({ _id: oid });
-    if (updates.status === "running" && updated) {
-      await triggerAgentCycle(db, updated, req.user.uid);
-    }
     const refreshed = await agentsCol.findOne({ _id: oid });
 
     res.json({
       success: true,
       message: `Updated ${doc.name}: ${notes.join(", ")}`,
-      agent: serializeAgent(refreshed || updated),
+      agent: serializeAgent(refreshed),
     });
   } catch (err) {
     console.error("[Agents] Command error:", err);
@@ -873,12 +721,8 @@ router.patch("/:id/status", requireAuth, async (req, res) => {
       details: { previousStatus: doc.status, newStatus: nextStatus },
     });
 
-    const updated = await agentsCol.findOne({ _id: oid });
-    if (updates.status === "running" && updated) {
-      await triggerAgentCycle(db, updated, req.user.uid);
-    }
     const refreshed = await agentsCol.findOne({ _id: oid });
-    res.json({ success: true, agent: serializeAgent(refreshed || updated) });
+    res.json({ success: true, agent: serializeAgent(refreshed) });
   } catch (err) {
     console.error("[Agents] Status update error:", err);
     res.status(500).json({ success: false, message: "Failed to update agent status." });
@@ -899,34 +743,8 @@ router.post("/:id/run", requireAuth, async (req, res) => {
       return res.status(400).json({ success: false, message: "Agent is stopped. Start it first." });
     }
 
-    const memories = await db
-      .collection("agent_memory")
-      .find({ agentId: doc._id.toString() })
-      .sort({ createdAt: -1 })
-      .limit(8)
-      .toArray();
-
-    const response = await fetch(`${AEGIS_URL}/agents/run-cycle`, {
-      signal: AbortSignal.timeout(60000),
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        agent: {...serializeAgent(doc), ...await dailyRisk(db, doc)},
-        memories: memories.map((m) => ({
-          type: m.memoryType,
-          content: m.content,
-          createdAt: m.createdAt,
-        })),
-        uid: req.user.uid,
-      }),
-    });
-
-    if (!response.ok) {
-      const text = await response.text();
-      return res.status(502).json({ success: false, message: `Orchestrator error: ${text}` });
-    }
-
-    const cycleData = await response.json();
+    const cycleData = await runCycle(db, doc);
+    if (!cycleData) return res.status(409).json({success:false,message:"Agent unavailable or already evaluating."});
     res.json({ success: true, ...cycleData });
   } catch (err) {
     console.error("[Agents] Run cycle error:", err);

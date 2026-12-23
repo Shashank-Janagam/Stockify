@@ -214,7 +214,7 @@ app.use("/api/simulation", simBuyStock);
 app.use("/api/simulation", simSellStock);
 app.use("/api/replay", replaySessionRoutes);
 
-app.get("api/health", (req, res) => {
+app.get("/api/health", (req, res) => {
   res.status(200).send("OK");
 });
 
@@ -256,7 +256,7 @@ async function startServer() {
     import("./modules/websocket/wsManager.js").then(m => m.setHoldingsService(holdings));
 
     // Connect Kafka Order Producer for instantaneous order publishing
-    await initOrderProducer();
+    void initOrderProducer();
     initAgentScheduler();
 
     server.listen(PORT, () => {

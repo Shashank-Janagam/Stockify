@@ -137,7 +137,10 @@ jobs:
               echo "$CHANGED" | grep -qE '^(Stockify-Backend/|Kafka-communication/|docker-compose\.yml)' && build_service backend || true
               echo "$CHANGED" | grep -qE '^(OrderExecution/|Kafka-communication/|Stockify-Backend/db/)' && build_service order-execution || true
               echo "$CHANGED" | grep -qE '^(Notification_Service/|Kafka-communication/)' && build_service notification-worker || true
-              echo "$CHANGED" | grep -qE '^(Stockify-Backend/modules/OrderExecution/|Kafka-communication/)' && { build_service intraday-squareoff; build_service stoploss-engine; } || true
+              echo "$CHANGED" | grep -qE '^(Stockify-Backend/modules/OrderExecution/|Kafka-communication/)' && build_service intraday-squareoff || true
+              if echo "$CHANGED" | grep -qE '^(AlgoTrading/|OrderExecution/services/priceHeap\.mjs$|Stockify-Backend/modules/OrderExecution/|Kafka-communication/)'; then
+                build_service stoploss-engine
+              fi
               echo "$CHANGED" | grep -qE '^Upstox-Backend/' && build_service upstox-backend || true
               echo "$CHANGED" | grep -qE '^NewsAnalysis/' && build_service news-analysis || true
               echo "$CHANGED" | grep -qE '^Aegis/' && build_service aegis || true

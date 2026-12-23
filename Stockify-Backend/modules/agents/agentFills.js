@@ -3,7 +3,7 @@ const clean = s => String(s).toUpperCase().replace(/\.NS$/, "");
 export function fillChanges(agent, row) {
   const pending = agent.pendingOrder;
   if (!pending || !["EXECUTED","FAILED","CANCELLED","REJECTED"].includes(row.status)) return;
-  const updates = {updatedAt: new Date()};
+  const updates = {updatedAt: new Date(), lastOrderStatus: row.status + " " + row.side + " " + row.quantity + " " + row.symbol};
   const qty = Number(row.quantity), price = Number(row.price);
   if (row.side !== pending.side || qty !== pending.quantity || clean(row.symbol) !== clean(pending.symbol)) return;
   if (row.status === "EXECUTED") {

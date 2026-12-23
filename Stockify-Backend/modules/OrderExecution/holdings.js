@@ -1,3 +1,4 @@
+import { createHoldingStream } from "./holdingStream.js";
 import express from "express";
 import { notifyLimitChange } from "./limitOrders.js";
 import requireAuth from "../../Middleware/requireAuth.js";
@@ -14,181 +15,11 @@ const yahoo = new YahooFinance({ suppressNotices: ["yahooSurvey"] });
    HOLDINGS (AGGREGATED BY SYMBOL)
 ────────────────────────────────────────────────────────── */
 
+export const holdingStream = createHoldingStream(db, upstoxFeedService);
+
 export async function fetchHoldings(userId) {
-  const { rows: positions } = await db.query(
-    `SELECT
-      s.symbol,
-      s.stock_name as name,
-      SUM(p.remaining_quantity) as quantity,
-      SUM(p.remaining_quantity * p.entry_price) / NULLIF(SUM(p.remaining_quantity), 0) as avg_price,
-      MIN(p.created_at) as created_at,
-      COALESCE((
-        SELECT SUM(o.quantity) 
-        FROM orders o 
-        WHERE o.user_id = $1 AND o.stock_id = s.id AND o.status = 'PENDING' AND o.category='STOPLOSS' AND o.side = 'SELL' AND o.sell_type = 'Delivery'
-      ), 0) as allocated_qty,
-      (
-        SELECT MAX(o.stop_trigger_price)
-        FROM orders o
-        WHERE o.user_id = $1 AND o.stock_id = s.id AND o.status = 'PENDING' AND o.category='STOPLOSS' AND o.side = 'SELL' AND o.sell_type = 'Delivery'
-      ) as stop_loss
-    FROM positions p
-    JOIN stocks s ON p.stock_id = s.id
-    WHERE p.user_id = $1
-      AND (p.status = 'OPEN' OR (p.status = 'CLOSED' AND p.updated_at >= CURRENT_DATE AT TIME ZONE 'Asia/Kolkata'))
-      AND p.sell_type = 'Delivery'
-    GROUP BY s.symbol, s.stock_name, s.id`,
-    [userId]
-  );
-  return positions;
-}
-
-export async function computeHoldingsPayload(holdings, userId) {
-  let tradesMap = {};
-  if (userId) {
-    try {
-      const { rows: tradesToday } = await db.query(
-        `SELECT s.symbol, t.side, t.quantity, t.price
-         FROM trades t
-         JOIN stocks s ON t.stock_id = s.id
-         WHERE t.user_id = $1 AND t.created_at >= CURRENT_DATE AT TIME ZONE 'Asia/Kolkata'`,
-        [userId]
-      );
-      tradesToday.forEach(t => {
-        if (!tradesMap[t.symbol]) {
-          tradesMap[t.symbol] = { boughtQty: 0, boughtValue: 0, soldQty: 0, soldValue: 0 };
-        }
-        const qty = Number(t.quantity);
-        const val = qty * Number(t.price);
-        if (t.side === 'BUY') {
-          tradesMap[t.symbol].boughtQty += qty;
-          tradesMap[t.symbol].boughtValue += val;
-        } else if (t.side === 'SELL') {
-          tradesMap[t.symbol].soldQty += qty;
-          tradesMap[t.symbol].soldValue += val;
-        }
-      });
-    } catch (err) {
-      console.error("Error fetching tradesToday for holdings:", err);
-    }
-  }
-
-  // Combine symbols
-  const allSymbols = [...new Set([
-    ...holdings.map(r => r.symbol),
-    ...Object.keys(tradesMap)
-  ])];
-
-  if (allSymbols.length === 0) {
-    return {
-      summary: { investedValue: 0, currentValue: 0, totalReturns: 0, totalReturnsPercent: 0, dayReturns: 0, dayReturnsPercent: 0 },
-      holdings: []
-    };
-  }
-
-  upstoxFeedService.subscribe(allSymbols);
-  const quoteMap = {};
-  const missingForYahoo = [];
-
-  allSymbols.forEach(s => {
-    const tick = upstoxFeedService.getTick(s);
-    if (tick) {
-      const formattedQuote = {
-        symbol: s.endsWith(".NS") ? s : `${s}.NS`,
-        regularMarketPrice: tick.price,
-        regularMarketChange: tick.change,
-        regularMarketChangePercent: tick.percent,
-        regularMarketPreviousClose: tick.prev_close,
-        regularMarketOpen: tick.open,
-        regularMarketDayHigh: tick.high,
-        regularMarketDayLow: tick.low,
-      };
-      quoteMap[s] = formattedQuote;
-      quoteMap[`${s}.NS`] = formattedQuote;
-      quoteMap[s.replace(/\.NS$/, "")] = formattedQuote;
-    } else {
-      missingForYahoo.push(s.endsWith(".NS") ? s : `${s}.NS`);
-    }
-  });
-
-  let quotes = [];
-  if (missingForYahoo.length > 0) {
-    try {
-      const quotesRaw = await yahoo.quote(missingForYahoo);
-      quotes = Array.isArray(quotesRaw) ? quotesRaw : [quotesRaw];
-      quotes.forEach(q => { if (q?.symbol) quoteMap[q.symbol] = q; });
-    } catch (e) {
-      console.error("Yahoo holdings fallback quote error:", e.message);
-    }
-  }
-
-  let investedValue = 0, currentValue = 0, dayReturns = 0;
-  const enriched = [];
-
-  allSymbols.forEach(symbol => {
-    const pos = holdings.find(r => r.symbol === symbol);
-    const qty = pos ? Number(pos.quantity) : 0;
-    const avg = pos ? Number(pos.avg_price) : 0;
-    const quote = quoteMap[symbol] || quoteMap[`${symbol}.NS`];
-    const ltp = quote?.regularMarketPrice ?? 0;
-    const dayChangePerc = quote?.regularMarketChangePercent ?? 0;
-    const dayChange = quote?.regularMarketChange ?? 0;
-    const prevClose = quote?.regularMarketPreviousClose ?? (ltp - dayChange);
-
-    const invested = qty * avg;
-    const current = qty * ltp;
-    const pnl = current - invested;
-
-    const tr = tradesMap[symbol] || { boughtQty: 0, boughtValue: 0, soldQty: 0, soldValue: 0 };
-    const qtyYesterday = Math.max(0, qty - tr.boughtQty + tr.soldQty);
-
-    let todayPnl;
-    if (userId) {
-      todayPnl = (current + tr.soldValue) - (qtyYesterday * prevClose + tr.boughtValue);
-    } else {
-      todayPnl = qty * dayChange;
-    }
-
-    investedValue += invested;
-    currentValue += current;
-    dayReturns += todayPnl;
-
-    if (qty > 0) {
-      enriched.push({
-        symbol, name: pos ? pos.name : (quote?.shortName || quote?.longName || symbol), datetime: pos ? pos.created_at : new Date().toISOString(), quantity: qty,
-        avgPrice: avg,
-        currentPrice: ltp, dayChangePercent: Number(dayChangePerc.toFixed(2)),
-        invested: Number(invested.toFixed(2)), current: Number(current.toFixed(2)),
-        pnl: Number(pnl.toFixed(2)), pnlPercent: invested > 0 ? Number(((pnl / invested) * 100).toFixed(2)) : 0,
-        allocatedQty: pos ? Number(pos.allocated_qty || 0) : 0,
-        stopLoss: pos && pos.stop_loss ? Number(pos.stop_loss) : null,
-        dayReturns: Number(todayPnl.toFixed(2))
-      });
-    }
-  });
-
-  const totalPnL = currentValue - investedValue;
-  const prevValue = currentValue - dayReturns;
-
-  const finalHoldings = enriched.map(h => ({
-    ...h,
-    allocationPercent: currentValue > 0 ? Number(((h.current / currentValue) * 100).toFixed(2)) : 0
-  }));
-
-  const isMarketClosed = quotes[0]?.marketState && quotes[0].marketState !== "REGULAR";
-
-  return {
-    summary: {
-      investedValue: Number(investedValue.toFixed(2)),
-      currentValue: Number(currentValue.toFixed(2)),
-      totalReturns: Number(totalPnL.toFixed(2)),
-      totalReturnsPercent: investedValue > 0 ? Number(((totalPnL / investedValue) * 100).toFixed(2)) : 0,
-      dayReturns: Number(dayReturns.toFixed(2)),
-      dayReturnsPercent: prevValue > 0 ? Number(((dayReturns / prevValue) * 100).toFixed(2)) : 0
-    },
-    holdings: finalHoldings,
-    isMarketClosed
-  };
+  const rows = await holdingStream.get(userId);
+  return rows.map(({net_qty, net_cost, ...position}) => position);
 }
 
 /* ──────────────────────────────────────────────────────────
@@ -478,17 +309,10 @@ router.get("/stocks/stream", async (req, res) => {
     res.setHeader("Connection", "keep-alive");
     res.flushHeaders();
 
-    const send = async () => {
-      try {
-        const holdings = await fetchHoldings(userId);
-        const payload = await computeHoldingsPayload(holdings, userId);
-        res.write(`data: ${JSON.stringify(payload)}\n\n`);
-      } catch (err) { console.error("SSE Error:", err); }
-    };
-
-    await send();
-    const interval = setInterval(send, 15000);
-    req.on("close", () => clearInterval(interval));
+    const release = holdingStream.subscribeSse(userId, data => {
+      res.write(`data: ${JSON.stringify(data)}\n\n`);
+    });
+    res.on("close", release);
   } catch (e) { res.status(401).end(); }
 });
 
@@ -609,6 +433,7 @@ router.get("/pending-stoploss", requireAuth, async (req, res) => {
     const { rows } = await db.query(
       `SELECT o.id, s.symbol, s.stock_name as name, o.side, o.order_type,
               o.quantity, o.stop_trigger_price, o.sell_type, o.status,
+              to_jsonb(o)->>'trail_unit' AS trail_unit, to_jsonb(o)->>'trail_value' AS trail_value,
               o.created_at, o.updated_at
        FROM orders o
        JOIN stocks s ON o.stock_id = s.id
@@ -637,7 +462,7 @@ router.delete("/cancel-stoploss/:id", requireAuth, async (req, res) => {
     );
 
     if (resOrder.rows.length > 0) {
-      await redis.publish("CANCEL_STOPLOSS", JSON.stringify({ orderId: id }));
+      await redis.publish("CANCEL_STOPLOSS", JSON.stringify({ orderId: id, userId }));
       return res.json({ success: true });
     }
     res.status(404).json({ error: "Order not found or not pending" });
@@ -657,12 +482,13 @@ router.patch("/edit-stoploss/:id", requireAuth, async (req, res) => {
     const resOrder = await db.query(
       `UPDATE orders SET stop_trigger_price = $1, updated_at = NOW() AT TIME ZONE 'Asia/Kolkata'
        WHERE id = $2 AND user_id = $3 AND status = 'PENDING' AND category='STOPLOSS'
+         AND to_jsonb(orders)->>'trail_unit' IS NULL
        RETURNING id, stop_trigger_price`,
       [stop_trigger_price, id, userId]
     );
 
     if (resOrder.rows.length > 0) {
-      await redis.publish("UPDATE_STOPLOSS", JSON.stringify({ orderId: id, stop_trigger_price }));
+      await redis.publish("UPDATE_STOPLOSS", JSON.stringify({ orderId: id, userId, stop_trigger_price }));
       return res.json(resOrder.rows[0]);
     }
     res.status(404).json({ error: "Not found" });

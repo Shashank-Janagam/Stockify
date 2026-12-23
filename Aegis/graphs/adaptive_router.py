@@ -55,6 +55,11 @@ def casual_response(state):
     if not messages or not isinstance(messages[-1], HumanMessage) or not isinstance(messages[-1].content, str):
         return None
     text = " ".join(messages[-1].content.lower().strip().split()).rstrip(".?!")
+    if re.fullmatch(r"(?:what can you do|(?:show |list )?(?:your |aegis )?capabilities|what are your capabilities)", text):
+        return ("I can check your holdings, wallet, market data and news, help with paper orders, "
+                "and manage autonomous agents. I can also propose a trailing sell stop on existing NSE shares. "
+                "For example, try “Set a 2% trailing stop on 5 INFY shares.” I’ll ask you to confirm first. "
+                "Studio supports 100+ stock indicators for strategy backtests and live paper trading.")
     if re.fullmatch(r"(?:hi+|hey+|hello+|hiya|good (?:morning|afternoon|evening))(?:[, ]+aegis)?", text):
         return "Hi! How can I help you?"
     if re.fullmatch(r"(?:i (?:just|only) said (?:hi+|hey+|hello+)|it was just a greeting)", text):

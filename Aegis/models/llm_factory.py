@@ -34,7 +34,7 @@ def next_gemini_key():
 load_dotenv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"))
 
 
-def get_llm(temperature=0.1, model: str = None):
+def get_llm(temperature=0.1, model: str = None, *, agent_cycle=False):
     """
     Factory function to return the exact LLM requested by the user.
     Strictly uses the specified model with ZERO rerouting or substitution.
@@ -64,6 +64,8 @@ def get_llm(temperature=0.1, model: str = None):
             model=model_name,
             temperature=temperature,
             api_key=gemini_key,
+            # Gemini rejects requests whose explicit deadline is below 10 seconds.
+            **({"timeout": 10, "max_retries": 1} if agent_cycle else {}),
         )
     else:
         if not groq_key:
@@ -73,4 +75,5 @@ def get_llm(temperature=0.1, model: str = None):
             model=model_name,
             temperature=temperature,
             api_key=groq_key,
+            **({"timeout": 9, "max_retries": 0} if agent_cycle else {}),
         )

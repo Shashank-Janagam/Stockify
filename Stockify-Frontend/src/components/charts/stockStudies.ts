@@ -202,7 +202,7 @@ const titles: Record<string, string> = {
   relativevolume: "Relative volume",
 };
 export const title = (key: string) => titles[key] || key.toUpperCase();
-const components: Record<string, string[]> = {
+export const components: Record<string, string[]> = {
   macd: ["MACD", "Signal", "Histogram"],
   bbands: ["Lower", "Mean", "Upper"],
   dc: ["Upper", "Middle", "Lower"],
@@ -348,4 +348,12 @@ export function computeStudies(bars: Bar[], studies: Study[]) {
       };
     }
   });
+}
+
+// A study's threshold must use the same scale as its line.
+export function studyAxis(key: string) {
+  const parts = key.toLowerCase().replace(/^indicator_/, "").split("_");
+  const name = parts[0] === "threshold" ? parts[2] : parts[0];
+  if (name === "obi" || name === "macd" || name === "rsi") return name;
+  return Object.prototype.hasOwnProperty.call(catalog, name) && !overlays.has(name) ? name : "price";
 }

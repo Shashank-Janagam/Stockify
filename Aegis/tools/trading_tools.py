@@ -269,7 +269,10 @@ def sell_stock(
         "sl_enabled": bool(sl_enabled),
         "category": "AEGIS",
     }
-    if sl_price is not None:
+    trail = ((config or {}).get("configurable") or {}).get("confirmed_trailing")
+    if trail:
+        body.update(sl_enabled=True, trailing=trail)
+    elif sl_price is not None:
         body["sl_price"] = float(sl_price)
 
     return _submit_order_request("/api/sellStock/sell", body, uid, _turn_key(config, "SELL", symbol, idempotency_key))

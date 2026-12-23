@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { catalog, studyAxis } from '../components/charts/stockStudies';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { persistStrategy } from '../components/studio/strategyPersistence';
@@ -60,7 +61,7 @@ function liveRules(buy, sell) {
       keys.add(name + "_" + period);
       return name + "(" + period + ")";
     }
-    if (!["MACD", "BOLLINGER", "OBI"].includes(name)) throw Error("Unknown study");
+    if (!catalog[name.toLowerCase()] && !["MACD", "BOLLINGER", "OBI"].includes(name)) throw Error("Unknown study");
     const args = Object.keys(params).sort().map(k => k + params[k]);
     keys.add([name, ...args].join("_"));
     return [name, params.column].filter(Boolean).join(" ");
@@ -74,7 +75,7 @@ function liveRules(buy, sell) {
     const numeric = Number.isFinite(node.value);
     if (numeric) {
       const study = node.indicator.toUpperCase();
-      const axis = ["RSI", "MACD", "OBI"].includes(study) ? study : "PRICE";
+      const axis = studyAxis(study).toUpperCase();
       thresholds.add(`Threshold_${node.value}_${axis}`);
     }
     return [left, node.comparison, numeric ? node.value : study(node.value)].join(" ");
@@ -110,7 +111,7 @@ function chartSeries(keys: string[], bars: StudioBar[]) {
   const oscillators = ['#259dc9', '#e879a3', '#d59a29'];
   return keys.map(key => {
     const threshold = /^threshold_/i.test(key);
-    const oscillator = /rsi|macd|obi/i.test(key);
+    const oscillator = studyAxis(key) !== "price";
     const color = threshold ? '#f59e0b' : oscillator
       ? oscillators[oscillatorIndex++ % oscillators.length]
       : colors[priceIndex++ % colors.length];

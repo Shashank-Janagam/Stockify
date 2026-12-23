@@ -48,16 +48,22 @@ export  class WebSocketManager {
     try {
       this.redisSub = getSubscriber();
       const subscribeEvents = () => {
-        this.redisSub.subscribe("ORDER_EXECUTED", "ORDER_FAILED", "IN_APP_ALERT", "ALERT_TRIGGERED")
+        this.redisSub.subscribe("NEW_STOPLOSS", "UPDATE_STOPLOSS", "CANCEL_STOPLOSS", "ORDER_EXECUTED", "ORDER_FAILED", "IN_APP_ALERT", "ALERT_TRIGGERED")
           .catch(() => console.error("[Redis/events] Notification subscription failed"));
       };
       this.redisSub.on("ready", subscribeEvents);
       if (this.redisSub.status === "ready") subscribeEvents();
       this.redisSub.on("message", (channel, message) => {
+        if (["NEW_STOPLOSS", "UPDATE_STOPLOSS", "CANCEL_STOPLOSS"].includes(channel)) {
+          try { holdingsService?.holdingStream.invalidate(JSON.parse(message).userId); }
+          catch (err) { console.warn("Invalid stop update:", err.message); }
+          return;
+        }
         if (channel === "ORDER_EXECUTED") {
           try {
             const data = JSON.parse(message);
             const { userId, symbol, stockName, category, isStoploss, side, quantity, price, orderId, tradeId, orderType } = data;
+            holdingsService?.holdingStream.invalidate(userId);
             const stoplossTriggered = isStoploss === true || (category && String(category).toUpperCase() === "STOPLOSS");
 
             this.clients.forEach((client, ws) => {
@@ -263,6 +269,11 @@ export  class WebSocketManager {
 
     let interval;
     switch (topic) {
+      case "MARKET_DEPTH":
+        if (typeof params.symbol === "string" && /^[A-Z0-9][A-Z0-9&_\-]*(?:\.NS)?$/i.test(params.symbol)) {
+          interval = this.startMarketDepth(ws, params.symbol);
+        }
+        break;
       case "STOCK_LIVE":
         interval = this.startStockLive(ws, params.symbol, params.interval);
         break;
@@ -360,6 +371,40 @@ export  class WebSocketManager {
   }
 
   // --- Topic Implementations ---
+
+  depthSubscribers = new Map();
+
+  startMarketDepth(ws, symbol) {
+    const clean = symbol.toUpperCase().replace(/\.NS$/, "");
+    let stream = this.depthSubscribers.get(clean);
+    const send = () => {
+      if (ws.readyState === 1) ws.send(JSON.stringify({
+        type: "MARKET_DEPTH", symbol: clean, data: upstoxFeedService.getDepth(clean)
+      }));
+    };
+    if (!stream) {
+      stream = {viewers: new Set(), timer: null};
+      this.depthSubscribers.set(clean, stream);
+      stream.off = upstoxFeedService.onTick(tick => {
+        if (tick.symbol !== clean || stream.timer) return;
+        stream.timer = setTimeout(() => {
+          stream.timer = null;
+          for (const notify of stream.viewers) notify();
+        }, 250);
+      });
+      upstoxFeedService.subscribeDepth(clean);
+    }
+    stream.viewers.add(send);
+    send();
+    return () => {
+      stream.viewers.delete(send);
+      if (stream.viewers.size) return;
+      clearTimeout(stream.timer);
+      stream.off();
+      this.depthSubscribers.delete(clean);
+      upstoxFeedService.unsubscribeDepth(clean);
+    };
+  }
 
   startStockLive(ws, symbol, customInterval = null) {
     upstoxFeedService.subscribe([symbol]);
@@ -752,30 +797,21 @@ export  class WebSocketManager {
 
     // Track which symbols this client has subscribed to Upstox
     client.recentUpstoxSymbols = new Set();
-    let followedSymbols  = [];
-    let investedSymbols  = [];
+    let stopped = false;
     let allSymbols       = [];
     let removeTickListener = null;
     // Refresh DB lists every 30 s (not every tick)
     let dbRefreshTimer   = null;
 
-    // ── Fetch followed + invested symbol lists from DB ────────────────────────
+    // ── Fetch followed symbol lists from DB ────────────────────────
     const refreshSymbolLists = async () => {
       try {
         const dbMongo = getDb();
         const users = dbMongo.collection("users");
         const user = await users.findOne({ _id: client.userId }, { projection: { followedStocks: 1 } });
-        followedSymbols = (user?.followedStocks || []).map(r => r.symbol);
-
-        if (client.sqlUserId) {
-          const { rows: investedRows } = await db.query(
-            `SELECT symbol FROM positions p JOIN stocks s ON p.stock_id = s.id WHERE p.user_id = $1 AND p.status = 'OPEN' GROUP BY s.symbol HAVING SUM(p.remaining_quantity) > 0`,
-            [client.sqlUserId]
-          );
-          investedSymbols = investedRows.map(r => r.symbol);
-        }
-
-        const newAll = [...new Set([...followedSymbols, ...investedSymbols])];
+        if (stopped) return;
+        const followedSymbols = (user?.followedStocks || []).map(r => r.symbol);
+        const newAll = [...new Set(followedSymbols)];
 
         // Diff-subscribe Upstox only for changed symbols
         const neededNow = new Set(newAll.map(s => s.replace(/\.NS$/, "").toUpperCase()));
@@ -791,11 +827,11 @@ export  class WebSocketManager {
       }
     };
 
-    // ── Build and send current followed/invested prices from RAM ticks ────────
+    // ── Build and send current followed prices from RAM ticks ────────
     const broadcast = () => {
       if (ws.readyState !== ws.OPEN) return;
       if (allSymbols.length === 0) {
-        ws.send(JSON.stringify({ type: "FOLLOWED_UPDATE", data: { followedData: [], invested: [] } }));
+        ws.send(JSON.stringify({ type: "FOLLOWED_UPDATE", data: { followedData: [] } }));
         return;
       }
       const quotes = allSymbols.map(sym => {
@@ -816,14 +852,13 @@ export  class WebSocketManager {
           marketState: "REGULAR",
         };
       });
-      const followedData   = quotes.filter(q => followedSymbols.includes(q.symbol));
-      const investedData   = quotes.filter(q => investedSymbols.includes(q.symbol));
-      ws.send(JSON.stringify({ type: "FOLLOWED_UPDATE", data: { followedData, invested: investedData } }));
+      ws.send(JSON.stringify({ type: "FOLLOWED_UPDATE", data: { followedData: quotes } }));
     };
 
     // ── Boot: load symbol lists, then hook tick listener ─────────────────────
     const boot = async () => {
       await refreshSymbolLists();
+      if (stopped) return;
       broadcast(); // immediate snapshot
 
       // Fire broadcast on every Upstox tick for any symbol this user cares about
@@ -831,7 +866,7 @@ export  class WebSocketManager {
         if (client.recentUpstoxSymbols.has(tick.symbol)) broadcast();
       });
 
-      // Refresh DB lists (followed/invested may change) every 30 s
+      // Refresh DB lists (followed may change) every 30 s
       dbRefreshTimer = setInterval(refreshSymbolLists, 30_000);
     };
 
@@ -839,6 +874,7 @@ export  class WebSocketManager {
 
     // Cleanup function: release Upstox subscriptions when this client disconnects
     return () => {
+      stopped = true;
       if (removeTickListener) removeTickListener();
       if (dbRefreshTimer) clearInterval(dbRefreshTimer);
       if (client.recentUpstoxSymbols?.size > 0) {
@@ -849,86 +885,10 @@ export  class WebSocketManager {
   }
 
   startHoldingsLive(ws, client) {
-    if (!holdingsService) return null;
-
-    let timerId = null;
-    let tickTimer = null;
-    let inFlight = false;
-    let cachedHoldings = null;
-    const subscribedSymbols = new Set();
-
-    const syncSubscriptions = (holdings) => {
-      if (!Array.isArray(holdings)) return;
-      const toSubscribe = [];
-      for (const h of holdings) {
-        const clean = String(h?.symbol || "").replace(/\.(NS|BO)$/i, "").toUpperCase();
-        if (clean && !subscribedSymbols.has(clean)) {
-          subscribedSymbols.add(clean);
-          toSubscribe.push(clean);
-        }
-      }
-      if (toSubscribe.length > 0) {
-        upstoxFeedService.subscribe(toSubscribe);
-      }
-    };
-
-    const sendUpdate = async ({ refreshDb = true } = {}) => {
-      if (inFlight) return;
-      inFlight = true;
-      try {
-        if (!client.sqlUserId) return;
-        if (refreshDb || !cachedHoldings) {
-          cachedHoldings = await holdingsService.fetchHoldings(client.sqlUserId);
-          syncSubscriptions(cachedHoldings);
-        }
-        const payload = await holdingsService.computeHoldingsPayload(cachedHoldings, client.sqlUserId);
-
-        if (ws.readyState === ws.OPEN) {
-          ws.send(JSON.stringify({
-            type: "HOLDINGS_UPDATE",
-            data: payload
-          }));
-        }
-
-        if (payload.isMarketClosed && !upstoxFeedService.isConnected) {
-          if (timerId) {
-            clearInterval(timerId);
-            timerId = null;
-            const subKey = `HOLDINGS_LIVE:${JSON.stringify("")}`;
-            client.subscriptions.delete(subKey);
-          }
-        }
-      } catch (err) {
-        console.error("WS Holdings Update Error:", err);
-      } finally {
-        inFlight = false;
-      }
-    };
-
-    const removeTickListener = upstoxFeedService.onTick((tick) => {
-      if (!tick?.symbol || subscribedSymbols.size === 0) return;
-      const cleanTick = String(tick.symbol).replace(/\.(NS|BO)$/i, "").toUpperCase();
-      if (!subscribedSymbols.has(cleanTick)) return;
-
-      if (!tickTimer) {
-        tickTimer = setTimeout(() => {
-          tickTimer = null;
-          sendUpdate({ refreshDb: false });
-        }, 200);
-      }
+    if (!holdingsService || !client.sqlUserId || this.clients.get(ws) !== client) return null;
+    return holdingsService.holdingStream.subscribe(client.sqlUserId, (type, data) => {
+      if (ws.readyState === ws.OPEN) ws.send(JSON.stringify({ type, data, uid: client.userId }));
     });
-
-    timerId = setInterval(() => sendUpdate({ refreshDb: true }), 5_000);
-    sendUpdate({ refreshDb: true });
-
-    return () => {
-      if (timerId) clearInterval(timerId);
-      if (tickTimer) clearTimeout(tickTimer);
-      removeTickListener();
-      if (subscribedSymbols.size > 0) {
-        upstoxFeedService.unsubscribe([...subscribedSymbols]);
-      }
-    };
   }
 
   startPositionsLive(ws, client) {

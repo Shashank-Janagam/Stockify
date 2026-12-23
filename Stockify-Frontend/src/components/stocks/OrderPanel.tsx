@@ -6,6 +6,8 @@ const imageinvest = "https://mystockifyassets.blob.core.windows.net/assets/image
 import AddMoneyCard from "../funds/AddMoneyCard";
 
 type OrderPanelProps = {
+  depthDraft?: {side:"BUY"|"SELL"; price:number} | null;
+  clearDraft?: () => void;
   inSheet?: boolean;
   onBusyChange?: (busy: boolean) => void;
   symbol: string;
@@ -49,6 +51,7 @@ type Trade = {
 };
 
 export default function OrderPanel({
+  depthDraft, clearDraft,
   inSheet = false,
   onBusyChange,
   trades,
@@ -79,6 +82,7 @@ export default function OrderPanel({
   const [qty, setQty] = useState<string>(initialQty !== "" && initialQty != null ? String(initialQty) : "");
   const currentAvailable = mode === "Delivery" ? deliveryQty : intradayQty;
   const [slEnabled, setSlEnabled] = useState(false);
+  const [trailMode, setTrailMode] = useState(false);
   const [slType, setSlType] = useState<"PRICE" | "PERCENT">("PERCENT");
   const [slValue, setSlValue] = useState<string>("");
   const [orderType, setOrderType] = useState<"Market" | "Limit">("Market");
@@ -96,14 +100,24 @@ export default function OrderPanel({
   const [balance, setBalance] = useState<Balance | null>(null);
   const qtyNum = Number(qty);
   const supportsLimit = !isSimulation && fullExchangeName === "NSE" && !/\.BO$/i.test(symbol);
+  useEffect(() => {
+    if (!depthDraft || !supportsLimit || inFlightRef.current) return;
+    setTab(depthDraft.side);
+    setSlEnabled(false);
+    setOrderType("Limit");
+    setLimitPrice(depthDraft.price.toFixed(2));
+    setOrderFeedback(null);
+    clearDraft?.();
+  }, [depthDraft, supportsLimit, clearDraft]);
   const isLimit = orderType === "Limit";
   const invalidLimit = isLimit && (!supportsLimit || !/^\d{1,9}(\.\d{1,2})?$/.test(limitPrice) || Number(limitPrice) <= 0);
   const unitPrice = isLimit ? Number(limitPrice) : price;
   const approxReq = Number((qtyNum * unitPrice).toFixed(2));
-  const trigger = slType === "PRICE" ? Number(slValue)
+  const trailing = slEnabled && trailMode && tab === "SELL" && supportsLimit;
+  const trigger = slType === "PRICE" ? (trailing ? price - Number(slValue) : Number(slValue))
     : price * (1 + (tab === "BUY" ? 1 : -1) * Number(slValue) / 100);
   const triggerPrice = Number(trigger.toFixed(2));
-  const invalidTrigger = slEnabled && (!(Number(slValue) > 0) || !Number.isFinite(triggerPrice) || triggerPrice <= 0);
+  const invalidTrigger = slEnabled && (!(Number(slValue) > 0) || !Number.isFinite(triggerPrice) || triggerPrice <= 0 || (trailing && (triggerPrice >= price || !/^\d{1,9}(\.\d{1,2})?$/.test(slValue))));
   const [StockChange, setStockChange] = useState<number>(0);
   const [StockChangePercent, setStockChangePercent] = useState<number>(0);
 
@@ -111,7 +125,7 @@ export default function OrderPanel({
 
   useEffect(() => {
     pendingKeyRef.current = null;
-  }, [symbol, tab, qty, mode, orderType, limitPrice, slEnabled, slType, slValue]);
+  }, [symbol, tab, qty, mode, orderType, limitPrice, slEnabled, slType, slValue, trailing]);
 
   async function submitManualOrder(side: "BUY" | "SELL") {
     if (!user || !token || inFlightRef.current) return;
@@ -145,6 +159,7 @@ export default function OrderPanel({
         ...(isLimit ? { order_type: "LIMIT", limit_price: unitPrice } : {}),
         sl_enabled: slEnabled,
         sl_price: slEnabled ? triggerPrice : 0,
+        ...(trailing ? { trailing: { unit: slType === "PRICE" ? "INR" : "PERCENT", value: Number(slValue) } } : {}),
         product_type: mode,
         idempotency_key: idempotencyKey,
       };
@@ -173,7 +188,7 @@ export default function OrderPanel({
 
       const backendStatus = String(data.status || "PENDING").toUpperCase();
       if (backendStatus === "EXECUTED" || backendStatus === "PENDING") {
-        setOrderFeedback({ type: "success", text: isLimit ? `Limit order placed at ₹${unitPrice.toFixed(2)} · Manage in Orders` : "Order placed" });
+        setOrderFeedback({ type: "success", text: trailing && data.sl_price ? `Trailing stop placed at ₹${Number(data.sl_price).toFixed(2)} · Manage in Orders` : isLimit ? `Limit order placed at ₹${unitPrice.toFixed(2)} · Manage in Orders` : "Order placed" });
       } else {
         setOrderFeedback({ type: "error", text: `Order ${backendStatus}` });
       }
@@ -301,6 +316,7 @@ export default function OrderPanel({
   };
 
   let warning = inSheet ? "Market prices can change before execution." : "Market order might be subject to price fluctuation";
+  if (trailing) warning = "The stop rises with new highs and never moves down. Fill price may vary.";
   if (isLimit) {
     const duration = mode === "Delivery" ? "Until filled or cancelled" : "Weekdays until 15:15 IST";
     warning = `${tab === "BUY" ? "Buy at or below" : "Sell at or above"} ₹${unitPrice.toFixed(2)} · ${duration}`;
@@ -431,7 +447,7 @@ export default function OrderPanel({
           <button
             className={isBuy ? "active buy" : ""}
             disabled={loading}
-            onClick={() => { setOrderFeedback(null); setTab("BUY"); onBuySellChange?.("BUY"); }}
+            onClick={() => { setOrderFeedback(null); setTrailMode(false); setTab("BUY"); onBuySellChange?.("BUY"); }}
           >
             BUY
           </button>
@@ -471,6 +487,7 @@ export default function OrderPanel({
                 aria-label={type === "Stop" ? "Stop loss" : type}
                 onClick={() => {
                   setOrderFeedback(null);
+                  setTrailMode(false);
                   setSlEnabled(type === "Stop");
                   setOrderType(type === "Limit" ? "Limit" : "Market");
                   if (type === "Limit" && !limitPrice && price > 0) setLimitPrice(price.toFixed(2));
@@ -578,14 +595,22 @@ export default function OrderPanel({
 
       {/* ── STOPLOSS INPUT ── */}
       {slEnabled && (
-        <div className="op-field sl-field">
+        <>
+          {!isBuy && supportsLimit && <div className="op-group" style={{alignSelf:"center", margin:"8px auto 0", width:"fit-content"}} role="group" aria-label="Stop loss type">
+            {["Fixed", "Trailing"].map((label, i) => (
+              <button key={label} type="button" aria-pressed={trailing === !!i}
+                className={trailing === !!i ? "selected" : ""}
+                onClick={() => { setTrailMode(!!i); setSlValue(""); }}>{label}</button>
+            ))}
+          </div>}
+          <div className="op-field sl-field">
           <div className="type">
-            <div className="Qty">SL Trigger</div>
+            <div className="Qty">{trailing ? "Trail distance" : "SL Trigger"}</div>
             <button type="button" aria-label="Switch trigger units"
               className="sl-toggle"
               onClick={() => setSlType(slType === "PRICE" ? "PERCENT" : "PRICE")}
             >
-              {slType === "PRICE" ? "Price" : "%"} ⇋
+              {slType === "PRICE" ? (trailing ? "₹" : "Price") : "%"} ⇋
             </button>
           </div>
           <div className="input-wrapper">
@@ -593,8 +618,8 @@ export default function OrderPanel({
               type="number"
               value={slValue}
               inputMode="decimal"
-              aria-label={slType === "PRICE" ? "Trigger price" : "Trigger percentage"}
-              placeholder={slType === "PRICE" ? "Trigger Price" : "Percentage %"}
+              aria-label={trailing ? "Trail distance" : slType === "PRICE" ? "Trigger price" : "Trigger percentage"}
+              placeholder={trailing ? "Distance" : slType === "PRICE" ? "Trigger Price" : "Percentage %"}
               className="qty-input"
               onChange={(e) => {
                 if (Number(e.target.value) < 0) return;
@@ -603,11 +628,12 @@ export default function OrderPanel({
             />
             {!invalidTrigger && (
               <div className="sl-hint">
-                {isBuy ? "Buy at or above" : "Sell at or below"} ₹{triggerPrice.toFixed(2)}
+                {trailing ? "Initial stop" : isBuy ? "Buy at or above" : "Sell at or below"} ₹{triggerPrice.toFixed(2)}
               </div>
             )}
           </div>
-        </div>
+          </div>
+        </>
       )}
 
       {/* ── FOOTER ── */}

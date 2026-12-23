@@ -1,0 +1,640 @@
+{
+  "AD": {
+    "params": {},
+    "columns": []
+  },
+  "ADOSC": {
+    "params": {
+      "short_period": 12,
+      "long_period": 26
+    },
+    "columns": []
+  },
+  "ADX": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "ADXR": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "AO": {
+    "params": {},
+    "columns": []
+  },
+  "APO": {
+    "params": {
+      "short_period": 12,
+      "long_period": 26
+    },
+    "columns": []
+  },
+  "AROON": {
+    "params": {
+      "period": 14
+    },
+    "columns": [
+      "Down",
+      "Up"
+    ]
+  },
+  "AROONOSC": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "ATR": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "AVGPRICE": {
+    "params": {},
+    "columns": []
+  },
+  "BOP": {
+    "params": {},
+    "columns": []
+  },
+  "CCI": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "CMO": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "CVI": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "DECAY": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "DEMA": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "DI": {
+    "params": {
+      "period": 14
+    },
+    "columns": [
+      "+DI",
+      "-DI"
+    ]
+  },
+  "DM": {
+    "params": {
+      "period": 14
+    },
+    "columns": [
+      "+DM",
+      "-DM"
+    ]
+  },
+  "DPO": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "DX": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "EDECAY": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "EMV": {
+    "params": {},
+    "columns": []
+  },
+  "FISHER": {
+    "params": {
+      "period": 14
+    },
+    "columns": [
+      "Fisher",
+      "Signal"
+    ]
+  },
+  "FOSC": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "HMA": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "KAMA": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "KVO": {
+    "params": {
+      "short_period": 12,
+      "long_period": 26
+    },
+    "columns": []
+  },
+  "LAG": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "LINREG": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "LINREGINTERCEPT": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "LINREGSLOPE": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "MARKETFI": {
+    "params": {},
+    "columns": []
+  },
+  "MASS": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "MAX": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "MD": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "MEDPRICE": {
+    "params": {},
+    "columns": []
+  },
+  "MFI": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "MIN": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "MOM": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "MSW": {
+    "params": {
+      "period": 14
+    },
+    "columns": [
+      "Sine",
+      "Lead"
+    ]
+  },
+  "NATR": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "NVI": {
+    "params": {},
+    "columns": []
+  },
+  "OBV": {
+    "params": {},
+    "columns": []
+  },
+  "PPO": {
+    "params": {
+      "short_period": 12,
+      "long_period": 26
+    },
+    "columns": []
+  },
+  "PSAR": {
+    "params": {
+      "accel_step": 0.02,
+      "accel_max": 0.2
+    },
+    "columns": []
+  },
+  "PVI": {
+    "params": {},
+    "columns": []
+  },
+  "QSTICK": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "ROC": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "ROCR": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "STDDEV": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "STDERR": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "STOCH": {
+    "params": {
+      "kperiod": 14,
+      "kslow": 3,
+      "dperiod": 3
+    },
+    "columns": [
+      "%K",
+      "%D"
+    ]
+  },
+  "STOCHRSI": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "SUM": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "TEMA": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "TR": {
+    "params": {},
+    "columns": []
+  },
+  "TRIMA": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "TRIX": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "TSF": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "TYPPRICE": {
+    "params": {},
+    "columns": []
+  },
+  "ULTOSC": {
+    "params": {
+      "short_period": 7,
+      "medium_period": 14,
+      "long_period": 28
+    },
+    "columns": []
+  },
+  "VAR": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "VHF": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "VIDYA": {
+    "params": {
+      "short_period": 12,
+      "long_period": 26,
+      "alpha": 0.2
+    },
+    "columns": []
+  },
+  "VOLATILITY": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "VOSC": {
+    "params": {
+      "short_period": 12,
+      "long_period": 26
+    },
+    "columns": []
+  },
+  "VWMA": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "WAD": {
+    "params": {},
+    "columns": []
+  },
+  "WCPRICE": {
+    "params": {},
+    "columns": []
+  },
+  "WILDERS": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "WILLR": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "WMA": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "ZLEMA": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "ABANDS": {
+    "params": {
+      "period": 14
+    },
+    "columns": [
+      "Upper",
+      "Lower",
+      "Middle"
+    ]
+  },
+  "ALMA": {
+    "params": {
+      "period": 14,
+      "offset": 0.85,
+      "sigma": 6
+    },
+    "columns": []
+  },
+  "CE": {
+    "params": {
+      "period": 14,
+      "coef": 3
+    },
+    "columns": [
+      "High",
+      "Low"
+    ]
+  },
+  "CMF": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "DC": {
+    "params": {
+      "period": 20
+    },
+    "columns": [
+      "Upper",
+      "Middle",
+      "Lower"
+    ]
+  },
+  "FI": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "KC": {
+    "params": {
+      "period": 20,
+      "multiple": 2
+    },
+    "columns": [
+      "Lower",
+      "Middle",
+      "Upper"
+    ]
+  },
+  "KST": {
+    "params": {
+      "roc1": 10,
+      "roc2": 15,
+      "roc3": 20,
+      "roc4": 30,
+      "ma1": 10,
+      "ma2": 10,
+      "ma3": 10,
+      "ma4": 15
+    },
+    "columns": [
+      "KST",
+      "Signal"
+    ]
+  },
+  "PBANDS": {
+    "params": {
+      "period": 14
+    },
+    "columns": [
+      "Lower",
+      "Upper"
+    ]
+  },
+  "PFE": {
+    "params": {
+      "period": 14,
+      "ema_period": 5
+    },
+    "columns": []
+  },
+  "POSC": {
+    "params": {
+      "period": 14,
+      "ema_period": 5
+    },
+    "columns": []
+  },
+  "RMI": {
+    "params": {
+      "period": 14,
+      "lookback_period": 5
+    },
+    "columns": []
+  },
+  "RMTA": {
+    "params": {
+      "period": 14,
+      "beta": 0.5
+    },
+    "columns": []
+  },
+  "RVI": {
+    "params": {
+      "sma_period": 10,
+      "stddev_period": 14
+    },
+    "columns": []
+  },
+  "SMI": {
+    "params": {
+      "q_period": 13,
+      "r_period": 25,
+      "s_period": 2
+    },
+    "columns": []
+  },
+  "TSI": {
+    "params": {
+      "y_period": 25,
+      "z_period": 13
+    },
+    "columns": []
+  },
+  "VWAP": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "BANDWIDTH": {
+    "params": {
+      "period": 20,
+      "stddev": 2
+    },
+    "columns": []
+  },
+  "PERCENTB": {
+    "params": {
+      "period": 20,
+      "stddev": 2
+    },
+    "columns": []
+  },
+  "ZSCORE": {
+    "params": {
+      "period": 20
+    },
+    "columns": []
+  },
+  "ENVELOPE": {
+    "params": {
+      "period": 20,
+      "percent": 2
+    },
+    "columns": [
+      "Lower",
+      "Upper"
+    ]
+  },
+  "DISPARITY": {
+    "params": {
+      "period": 14
+    },
+    "columns": []
+  },
+  "LOGRETURN": {
+    "params": {
+      "period": 1
+    },
+    "columns": []
+  },
+  "RANGE": {
+    "params": {},
+    "columns": []
+  },
+  "BODY": {
+    "params": {},
+    "columns": []
+  },
+  "RELATIVEVOLUME": {
+    "params": {
+      "period": 20
+    },
+    "columns": []
+  }
+}
