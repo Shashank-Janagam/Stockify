@@ -1,6 +1,7 @@
 // Stock page timestamps already represent IST wall time in UTC fields.
 const minute = 60000;
 const day = 1440 * minute;
+export const IST_OFFSET_MS = 5.5 * 3600 * 1000;
 export const intervals = ["1m","2m","3m","5m","10m","15m","30m","1h","2h","4h","1d","1wk","1mo"] as const;
 export type Interval = typeof intervals[number];
 
@@ -21,6 +22,110 @@ export function sourceInterval(range:string, interval:Interval) {
 }
 
 type Bar = { x:number; o:number; h:number; l:number; c:number; volume?:number; v?:number };
+
+function parseTickUtcMs(rawTimestamp?: string | number | Date | null, fallbackNow?: number): number {
+  if (rawTimestamp == null) return fallbackNow ?? NaN;
+  const ms = typeof rawTimestamp === "number" ? rawTimestamp : new Date(rawTimestamp).getTime();
+  if (!Number.isFinite(ms) || ms <= 0) return NaN;
+  return ms < 1e11 ? ms * 1000 : ms;
+}
+
+function isNseSession(shiftedMs: number): boolean {
+  const d = new Date(shiftedMs);
+  const dow = d.getUTCDay();
+  const mins = d.getUTCHours() * 60 + d.getUTCMinutes();
+  return dow !== 0 && dow !== 6 && mins >= 555 && mins <= 930;
+}
+
+export function isLiveSessionTimestamp(rawTimestamp?: string | number | Date | null, nowMs = Date.now()): boolean {
+  const utcMs = parseTickUtcMs(rawTimestamp);
+  if (!Number.isFinite(utcMs)) return false;
+  const shiftedMs = utcMs + IST_OFFSET_MS;
+  const todayIstDay = Math.floor((nowMs + IST_OFFSET_MS) / day);
+  return Math.floor(shiftedMs / day) === todayIstDay && isNseSession(shiftedMs);
+}
+
+export function applyLiveTick(
+  prev: Bar[],
+  price: number,
+  rawTimestamp?: string | number | Date | null,
+  nowMs = Date.now()
+): Bar[] {
+  if (!Number.isFinite(price) || price <= 0) return prev;
+  const utcMs = parseTickUtcMs(rawTimestamp, nowMs);
+  if (!Number.isFinite(utcMs)) return prev;
+
+  const shiftedMs = utcMs + IST_OFFSET_MS;
+  const tickBucket = Math.floor(shiftedMs / minute) * minute;
+  const tickDay = Math.floor(tickBucket / day);
+  const inSession = isNseSession(tickBucket);
+
+  if (!prev || prev.length === 0) {
+    return [{ x: tickBucket, o: price, h: price, l: price, c: price }];
+  }
+
+  const lastIdx = prev.length - 1;
+  const last = prev[lastIdx];
+  const lastBucket = Math.floor(last.x / minute) * minute;
+  const lastDay = Math.floor(lastBucket / day);
+
+  if (tickDay > lastDay) {
+    return inSession ? [{ x: tickBucket, o: price, h: price, l: price, c: price }] : prev;
+  }
+  if (tickDay < lastDay) return prev;
+
+  if (tickBucket > lastBucket) {
+    return inSession ? [...prev, { x: tickBucket, o: price, h: price, l: price, c: price }] : prev;
+  }
+  if (tickBucket < lastBucket) return prev;
+
+  const nextH = Math.max(last.h, price);
+  const nextL = Math.min(last.l, price);
+  if (last.c === price && last.h === nextH && last.l === nextL) return prev;
+
+  const updated = prev.slice();
+  updated[lastIdx] = { ...last, c: price, h: nextH, l: nextL };
+  return updated;
+}
+
+export function mergeLiveBars(prev: Bar[], incoming: Bar[]): Bar[] {
+  const sortedIncoming = [...new Map(
+    (incoming || []).map(bar => [Math.floor(bar.x / minute) * minute, bar])
+  ).values()].sort((a, b) => a.x - b.x);
+  if (!sortedIncoming.length) return prev;
+  if (!prev || !prev.length) return sortedIncoming;
+
+  const prevLast = prev[prev.length - 1];
+  const incLast = sortedIncoming[sortedIncoming.length - 1];
+  const prevLastBucket = Math.floor(prevLast.x / minute) * minute;
+  const incLastBucket = Math.floor(incLast.x / minute) * minute;
+  const prevDay = Math.floor(prevLastBucket / day);
+  const incDay = Math.floor(incLastBucket / day);
+
+  if (incDay > prevDay) return sortedIncoming;
+  if (prevDay > incDay) return isNseSession(prevLastBucket) ? prev : sortedIncoming;
+
+  const byMinute = new Map<number, Bar>();
+  for (const bar of sortedIncoming) {
+    byMinute.set(Math.floor(bar.x / minute) * minute, bar);
+  }
+  for (const bar of prev) {
+    const key = Math.floor(bar.x / minute) * minute;
+    const existing = byMinute.get(key);
+    if (!existing) {
+      if (isNseSession(key)) byMinute.set(key, bar);
+    } else if (key === prevLastBucket && key === incLastBucket) {
+      byMinute.set(key, {
+        ...existing,
+        c: bar.c,
+        h: Math.max(existing.h, bar.h),
+        l: Math.min(existing.l, bar.l),
+      });
+    }
+  }
+  return [...byMinute.values()].sort((a, b) => a.x - b.x);
+}
+
 function bucket(x:number, interval:Interval) {
   const midnight = Math.floor(x/day)*day;
   const date = new Date(x);

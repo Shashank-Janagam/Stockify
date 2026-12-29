@@ -63,7 +63,7 @@ def start_algo_session(config: RunnableConfig, strategy: str, symbol: str = None
         strategy: The name of the saved PaperBull strategy to run.
         symbol: The stock symbol (e.g. 'RELIANCE'). If not provided, it will be automatically inferred from the strategy's saved tickers.
         capital: The amount of money to allocate to this bot. If not provided, it will be automatically inferred from the strategy's saved capital.
-        mode: 'upstox' (live market feed, default) or 'simulate' (paper trading on port 8765). Default is 'upstox'.
+        mode: Live market feed mode (always uses 'upstox' internally).
     """
     uid = _uid_from_config(config)
     if not uid:
@@ -110,7 +110,7 @@ def start_algo_session(config: RunnableConfig, strategy: str, symbol: str = None
                 "strategyName": strategy,
                 "userId": uid,
                 "allocatedCapital": capital,
-                "mode": mode
+                "mode": "upstox"
             },
             timeout=10
         )

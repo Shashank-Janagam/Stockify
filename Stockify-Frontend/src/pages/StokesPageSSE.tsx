@@ -1,7 +1,16 @@
 import MarketDepth from "../components/stocks/MarketDepth";
 import ChartDropdown from "../components/charts/ChartDropdown";
 import OrderWindowHandle from "../components/stocks/OrderWindowHandle";
-import { aggregateBars, availableIntervals, sourceInterval, type Interval } from "../components/charts/stockIntervals";
+import {
+  aggregateBars,
+  applyLiveTick,
+  availableIntervals,
+  isLiveSessionTimestamp,
+  IST_OFFSET_MS,
+  mergeLiveBars,
+  sourceInterval,
+  type Interval,
+} from "../components/charts/stockIntervals";
 import StockIndicators from "../components/charts/StockIndicators";
 import { useEffect, useState, useContext, useMemo, useRef } from "react";
 import { useParams } from "react-router-dom";
@@ -708,10 +717,10 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
         if (Array.isArray(candles) && candles.length > 0) {
           const shifted = candles.map((d) => ({
             ...d,
-            x: d.x + 5.5 * 3600 * 1000,
+            x: d.x + IST_OFFSET_MS,
           }));
 
-          setData(shifted);
+          setData((prev) => mergeLiveBars(prev, shifted));
           const last = shifted[shifted.length - 1];
           if (last) {
             setPrice((prev) => prev ?? last.c);
@@ -773,18 +782,17 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
       }
 
       if (matchedIndexData && matchedIndexData.price != null) {
-        const { price: newPrice, change: newChange, percent: newPercent, high, low, open, prev_close } = matchedIndexData;
+        const { price: newPrice, change: newChange, percent: newPercent, high, low, open, prev_close, timestamp: tickTimestamp } = matchedIndexData;
         setLoading(false);
         setPrice(newPrice);
         if (newChange != null) setChange(newChange);
         if (newPercent != null) setPercent(newPercent);
         if (prev_close != null) setBaseline((b) => b ?? prev_close);
+        if (isLiveSessionTimestamp(tickTimestamp)) {
+          setMarketState((prev) => (prev === "REGULAR" ? prev : "REGULAR"));
+        }
 
-        setData(prev => {
-          if (!prev.length) return prev;
-          const last = prev[prev.length - 1];
-          return [...prev.slice(0,-1), {...last, c:newPrice, h:Math.max(last.h,newPrice), l:Math.min(last.l,newPrice)}];
-        });
+        setData((prev) => applyLiveTick(prev, newPrice, tickTimestamp));
 
         setQuote((prev) =>
           prev
@@ -816,24 +824,15 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
     if (!isSymbolMatch) return;
 
     if (lastMessage.type === "TICK_PRICE") {
-      const { price: newPrice, change: newChange, percent: newPercent, high, low, open, prev_close } = lastMessage.data || {};
+      const { price: newPrice, change: newChange, percent: newPercent, high, low, open, prev_close, timestamp: tickTimestamp } = lastMessage.data || {};
       if (newPrice != null) {
         setLoading(false);
         setPrice(newPrice);
+        if (isLiveSessionTimestamp(tickTimestamp)) {
+          setMarketState((prev) => (prev === "REGULAR" ? prev : "REGULAR"));
+        }
 
-        setData((prev) => {
-          if (!prev || prev.length === 0) return [{ x: Date.now(), o: newPrice, h: newPrice, l: newPrice, c: newPrice }];
-          const updated = [...prev];
-          const lastIdx = updated.length - 1;
-          const lastCandle = updated[lastIdx];
-          updated[lastIdx] = {
-            ...lastCandle,
-            c: newPrice,
-            h: Math.max(lastCandle.h, newPrice),
-            l: Math.min(lastCandle.l, newPrice),
-          };
-          return updated;
-        });
+        setData((prev) => applyLiveTick(prev, newPrice, tickTimestamp));
       }
       if (newChange != null) setChange(newChange);
       if (newPercent != null) setPercent(newPercent);
@@ -867,16 +866,16 @@ export default function StockPageSSE({ onLoginClick }: { onLoginClick: () => voi
       }
     } else if (lastMessage.type === "STOCK_UPDATE") {
       const { candles, quote: newQuote } = lastMessage.data || {};
-      if (candles) {
+      if (Array.isArray(candles) && candles.length > 0) {
         const shifted = candles.map((d: any) => ({
           ...d,
-          x: d.x + 5.5 * 3600 * 1000,
+          x: d.x + IST_OFFSET_MS,
         }));
 
-        setData(shifted);
+        setData((prev) => mergeLiveBars(prev, shifted));
         const last = shifted[shifted.length - 1];
         if (last && newQuote?.regularMarketPrice == null) {
-          setPrice(last.y || last.c);
+          setPrice((prev) => prev ?? (last.y || last.c));
         }
         setLoading(false);
       }

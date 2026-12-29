@@ -5,10 +5,9 @@ import logo from "../../assets/logos/paperbull.png";
 import { AuthContext } from "../../auth/AuthProvider";
 import { useContext, useEffect, useRef, useState } from "react";
 import type { User } from "firebase/auth";
-import { ClipboardList, Headset, Moon, Sun, Search, KeyRound, LogOut, Settings, Wallet } from "lucide-react";
+import { ClipboardList, Headset, Moon, Phone, Sun, Search, KeyRound, LogOut, Settings, Wallet } from "lucide-react";
 
-import { useTaara } from "../aegis/TaaraProvider";
-import { TaaraIcon } from "../aegis/TaaraVoice";
+import { useAssistantCall } from "../aegis/AssistantCallProvider";
 import { useTheme } from "../../context/ThemeContext";
 import SearchOverlay from "./SearchOverlay";
 import { ArrowLeft, ChartNoAxesCombined, Layers, Menu, Newspaper, PieChart, Sparkles, X } from "lucide-react";
@@ -27,7 +26,7 @@ interface NavbarProps {
 
 
 const NavBar = ({ onLoginClick }: NavbarProps) => {
-  const taara = useTaara();
+  const assistantCall = useAssistantCall();
   const navigate = useNavigate();
   const location = useLocation();
   const { user, loading, logout, isGoogleOnlyUser } = useContext(AuthContext);
@@ -183,9 +182,20 @@ const NavBar = ({ onLoginClick }: NavbarProps) => {
           )}
 
           {user && (
-            <button type="button" className="taara-launch" title="Talk to Taara"
-              aria-label="Talk to Taara" onClick={() => { setMenuOpen(false); taara.open(); }}>
-              <TaaraIcon /><span className="taara-name">Taara</span>
+            <button
+              type="button"
+              className="assistant-launch"
+              title="Call assistant"
+              aria-label="Call assistant"
+              aria-pressed={assistantCall.active}
+              onClick={() => {
+                setMenuOpen(false);
+                if (assistantCall.active) assistantCall.close();
+                else assistantCall.open();
+              }}
+            >
+              <Phone size={14} aria-hidden="true" />
+              <span className="assistant-launch-label">Call assistant</span>
             </button>
           )}
           <button type="button" className="pb-theme-toggle" title={themeLabel} aria-label={themeLabel} onClick={toggle}>

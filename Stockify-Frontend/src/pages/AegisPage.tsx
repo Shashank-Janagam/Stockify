@@ -19,8 +19,7 @@ import { persistStrategy } from '../components/studio/strategyPersistence';
 import { StrategyDraftCard } from "../components/studio/StrategyDraftCard";
 import { ApplyChanges } from "../components/agents/AgentSettings";
 import { CreateAgentCard } from "../components/agents/CreateAgentCard";
-import { useTaara } from "../components/aegis/TaaraProvider";
-import { DEFAULT_VOICE, DEFAULT_VOICE_PERSONA, TaaraIcon, TaaraVoiceSelect, VOICE_PERSONAS, type VoicePersonaId } from "../components/aegis/TaaraVoice";
+import { useAssistantCall } from "../components/aegis/AssistantCallProvider";
 import { AgentDashboardCard } from "../components/agents/AgentDashboardCard";
 import { AgentActivityCard } from "../components/agents/AgentActivityCard";
 import { AgentWorkspaceView } from "../components/agents/AgentWorkspaceView";
@@ -29,7 +28,7 @@ import SearchOverlay from "../components/layout/SearchOverlay";
 import AegisShareActions from "./AegisShareActions";
 import AegisHistory, { type ConvMeta, type ChatChanges } from "./AegisHistory";
 import { Trash2 } from "lucide-react";
-import { ArrowUp, Check, ChevronDown, Copy, Ellipsis, FileText, LayoutGrid, Mic, Moon, PanelLeft, Plus, Search, Share, SlidersHorizontal, Square, SquarePen, Sun, ThumbsDown, ThumbsUp, Volume2, X } from "lucide-react";
+import { ArrowUp, Check, ChevronDown, Copy, Ellipsis, FileText, LayoutGrid, Mic, Moon, PanelLeft, Phone, Plus, Search, Share, SlidersHorizontal, Square, SquarePen, Sun, ThumbsDown, ThumbsUp, Volume2, X } from "lucide-react";
 import "../Styles/AegisChat.css";
 
 const HOST = import.meta.env.VITE_HOST_ADDRESS || "";
@@ -2312,10 +2311,7 @@ export default function AegisPage() {
     }
   });
   const [showPreferencesModal, setShowPreferencesModal] = useState(false);
-  const taara = useTaara();
-  const [draftVoice, setDraftVoice] = useState(taara.voice);
-  const [draftPersona, setDraftPersona] = useState<VoicePersonaId>(taara.persona);
-  const [draftVoiceInstructions, setDraftVoiceInstructions] = useState(taara.voiceInstructions);
+  const assistantCall = useAssistantCall();
   const [draftPreferences, setDraftPreferences] = useState<AegisPreferences>(preferences);
 
   useEffect(() => {
@@ -2345,9 +2341,6 @@ export default function AegisPage() {
   }, [prefStorageKey, user?.uid]);
 
   const savePreferences = (next: AegisPreferences) => {
-    taara.setVoice(draftVoice);
-    taara.setPersona(draftPersona);
-    taara.setVoiceInstructions(draftVoiceInstructions);
     setPreferences(next);
     setDraftPreferences(next);
     try {
@@ -2358,14 +2351,7 @@ export default function AegisPage() {
         method: "PUT",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          aegis: next,
-          taara: {
-            voice: draftVoice,
-            persona: draftPersona,
-            voiceInstructions: draftVoiceInstructions.slice(0, 600),
-          },
-        }),
+        body: JSON.stringify({ aegis: next }),
       }).catch(() => { /* ignore */ });
     }
     setShowPreferencesModal(false);
@@ -2761,9 +2747,6 @@ export default function AegisPage() {
   const openPreferences = () => {
     closeDrawer();
     setMenu(null);
-    setDraftVoice(taara.voice);
-    setDraftPersona(taara.persona);
-    setDraftVoiceInstructions(taara.voiceInstructions);
     setDraftPreferences(preferences);
     setShowPreferencesModal(true);
   };
@@ -3028,35 +3011,6 @@ export default function AegisPage() {
               </div>
 
               <div className="aegis-pref-body">
-                <TaaraVoiceSelect value={draftVoice} onChange={setDraftVoice} />
-                <div className="aegis-pref-group">
-                  <label className="aegis-pref-label">Voice Behavior</label>
-                  <div className="aegis-pref-options">
-                    {VOICE_PERSONAS.map((opt) => (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        className={`aegis-pref-opt${draftPersona === opt.id ? " active" : ""}`}
-                        onClick={() => setDraftPersona(opt.id)}
-                      >
-                        <span className="aegis-pref-opt-title">{opt.title}</span>
-                        <span className="aegis-pref-opt-desc">{opt.desc}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="aegis-pref-group">
-                  <label className="aegis-pref-label" htmlFor="aegis-voice-inst">Voice Instructions</label>
-                  <textarea
-                    id="aegis-voice-inst"
-                    className="aegis-pref-textarea"
-                    rows={2}
-                    maxLength={600}
-                    placeholder="e.g., Speak simply like a mentor, reply in Hinglish/Telugu, keep answers under 2 sentences..."
-                    value={draftVoiceInstructions}
-                    onChange={(e) => setDraftVoiceInstructions(e.target.value)}
-                  />
-                </div>
                 <div className="aegis-pref-group">
                   <label className="aegis-pref-label">Working Mode</label>
                   <div className="aegis-pref-options">
@@ -3131,7 +3085,7 @@ export default function AegisPage() {
                 <button
                   type="button"
                   className="aegis-pref-btn-secondary"
-                  onClick={() => { setDraftVoice(DEFAULT_VOICE); setDraftPersona(DEFAULT_VOICE_PERSONA); setDraftVoiceInstructions(""); setDraftPreferences(DEFAULT_PREFERENCES); }}
+                  onClick={() => setDraftPreferences(DEFAULT_PREFERENCES)}
                 >
                   Reset
                 </button>
@@ -3322,12 +3276,13 @@ export default function AegisPage() {
               {Recognition && !streaming && input.trim() && !listening && <button title="Dictate" onClick={dictate}><Mic /></button>}
               {!streaming && (!input.trim() || listening) ?
                 <button
-                  className="ac-send taara-launch"
-                  title="Talk to Taara"
-                  aria-label="Talk to Taara"
-                  onClick={() => { stopDictation(); taara.open(activeConvId); }}
+                  type="button"
+                  className="ac-send assistant-launch-icon"
+                  title="Call assistant"
+                  aria-label="Call assistant"
+                  onClick={() => { stopDictation(); assistantCall.open(activeConvId); }}
                 >
-                  <TaaraIcon />
+                  <Phone size={17} aria-hidden="true" />
                 </button> :
                 <button className="ac-send" disabled={!streaming && (!input.trim() || isLoadingConv)}
                   onClick={streaming ? handleStop : () => handleSend()} title={streaming ? "Stop" : "Send"}>

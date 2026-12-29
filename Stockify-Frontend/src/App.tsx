@@ -1,6 +1,6 @@
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { useState, useEffect, useContext } from "react";
-import { TaaraProvider } from "./components/aegis/TaaraProvider";
+import { AssistantCallProvider } from "./components/aegis/AssistantCallProvider";
 import NavBar from "./components/layout/Navbar.tsx";
 import LoginModal from "./components/auth/LoginModule.tsx";
 import CookieConsent from "./components/layout/CookieConsent.tsx";
@@ -100,7 +100,7 @@ const PaperBull = () => {
   return (
     <WebSocketProvider>
       <ExploreSSEProvider> {/* 🔥 PERSISTENT SSE */}
-        <TaaraProvider key={user?.uid ?? "guest"} uid={user?.uid}>
+        <AssistantCallProvider key={user?.uid ?? "guest"} uid={user?.uid}>
         <RouteTitleManager />
 
         <CookieConsent />
@@ -236,7 +236,7 @@ const PaperBull = () => {
           </Routes>
         </div>
         <Footer />
-        </TaaraProvider>
+        </AssistantCallProvider>
       </ExploreSSEProvider>
     </WebSocketProvider>
   );

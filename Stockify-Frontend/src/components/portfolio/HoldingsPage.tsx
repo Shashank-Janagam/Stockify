@@ -125,8 +125,13 @@ const HoldingsPage: React.FC = () => {
             <div className="hp-sum-block">
               <span className="hp-sum-label">Current Value</span>
               <span className={`hp-sum-val ${profit ? "hp-profit" : "hp-loss"}`}>
-                {fmt(summary.currentValue)}{(summary.missingPriceCount ?? 0) > 0 && <small> · Partial valuation · {summary.missingPriceCount} awaiting prices</small>}
+                {fmt(summary.currentValue)}
               </span>
+              {(summary.missingPriceCount ?? 0) > 0 && (
+                <span style={{ fontSize: 11, fontWeight: 500, color: "var(--pb-muted, #94a3b8)", marginTop: 4 }}>
+                  Partial valuation · {summary.missingPriceCount} awaiting {summary.missingPriceCount === 1 ? "price" : "prices"}
+                </span>
+              )}
             </div>
             <div className="hp-sum-divider" />
             <div className="hp-sum-block">
