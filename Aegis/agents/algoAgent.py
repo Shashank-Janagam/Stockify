@@ -46,7 +46,7 @@ To compare to price: NEVER use `"value": "price"`. Use `{"indicator": "Close"}`.
 - `stop_loss_type`: "fixed" or "trailing"
 - `timeframe`: e.g. "1D", "15m"
 
-When a strategy is saved, Aegis maps this schema to the frontend format (`buyDsl`, `sellDsl`, `tickers`). When a session is started, it passes this saved config to the Algo backend which spins up a live websocket feed (port 4141) or a simulator (port 8765) to evaluate the conditions in real-time.
+When a strategy is saved, Aegis maps this schema to the frontend format (`buyDsl`, `sellDsl`, `tickers`). When a session is started, it passes this saved config to the Algo backend which connects to the live websocket feed (port 4141) to evaluate the conditions in real-time.
 
 ## Tools
 - get_active_algo_sessions: List all currently running algorithmic trading sessions and their PnL.

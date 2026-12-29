@@ -2,7 +2,7 @@
 import os
 import re
 import socket
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 import psycopg
 import sqlglot
@@ -135,11 +135,21 @@ def execute(uid, compiled):
     kwargs = {}
     # Force IPv4 when host resolves to both IPv4 & IPv6 (Docker bridge networks often lack IPv6 routing)
     try:
-        host = urlparse(dsn).hostname
+        parsed = urlparse(dsn)
+        host = parsed.hostname
+        query = parse_qs(parsed.query)
         if host:
             ipv4_infos = socket.getaddrinfo(host, None, socket.AF_INET, socket.SOCK_STREAM)
             if ipv4_infos:
                 kwargs["hostaddr"] = ipv4_infos[0][4][0]
+                kwargs["host"] = host
+        # If sslrootcert is a Windows path copied into a Linux container, use the container CA bundle
+        cert_vals = query.get("sslrootcert")
+        if cert_vals and cert_vals[0] and cert_vals[0] != "system" and not os.path.exists(cert_vals[0]):
+            if os.path.exists("/etc/ssl/certs/ca-certificates.crt"):
+                kwargs["sslrootcert"] = "/etc/ssl/certs/ca-certificates.crt"
+            else:
+                kwargs["sslrootcert"] = "system"
     except OSError:
         pass
     with psycopg.connect(dsn, connect_timeout=3,

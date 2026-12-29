@@ -163,7 +163,13 @@ function handleMessage(data) {
       const ltpData = marketFF?.ltpc || feedData.ltpc;
       const ohlc = marketFF?.marketOHLC;
       const daily = ohlc?.ohlc?.find(bar => bar.interval === "1d");
-      const timestamp = new Date(Number(parsed.currentTs) || Date.now()).toISOString();
+      const rawCurrentTs = Number(parsed.currentTs) || Date.now();
+      const depthTimestamp = new Date(rawCurrentTs).toISOString();
+      const lttMs = Number(ltpData?.ltt);
+      // proto3 omits default enum 0 ("initial_feed") in toObject() without defaults: true.
+      const isInitialFeed = decoded.type === 0 || parsed.type === "initial_feed";
+      const tickTs = isInitialFeed && lttMs > 1e11 ? lttMs : rawCurrentTs;
+      const timestamp = new Date(tickTs).toISOString();
 
       const ltp = ltpData?.ltp;
       const cp = ltpData?.cp;
@@ -183,7 +189,7 @@ function handleMessage(data) {
         close: daily?.close || null,
         timestamp,
         volume: marketFF?.vtt == null ? null : Number(marketFF.vtt),
-        depth: marketDepth(marketFF, timestamp),
+        depth: marketDepth(marketFF, depthTimestamp),
       };
 
       publishTick(instrumentKey, tickPayload).catch((err) => {

@@ -3,8 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { updateProfile } from "firebase/auth";
 import { browserSupportsWebAuthn, startRegistration } from "@simplewebauthn/browser";
 import { Bell, ChevronDown, Fingerprint, LogOut, Pencil, Trash2, X } from "lucide-react";
-import { useTaara } from "../components/aegis/TaaraProvider";
-import { TaaraVoiceSelect } from "../components/aegis/TaaraVoice";
 import { AuthContext } from "../auth/AuthProvider";
 import {
   isPushSupported,
@@ -61,7 +59,6 @@ async function request(path: string, method = "GET", body?: unknown) {
 }
 
 export default function Settings() {
-  const taara = useTaara();
   const { user, logout } = useContext(AuthContext);
   const navigate = useNavigate();
   const [profile, setProfile] = useState<Profile>();
@@ -178,7 +175,6 @@ export default function Settings() {
           <button className="text-btn" disabled={!!busy} onClick={() => open("name")}><Pencil className="icon"/>Edit profile</button>
         </div>
       </section>
-      <TaaraVoiceSelect value={taara.voice} onChange={taara.setVoice} />
       {loadError && <p role="alert">{loadError} <button className="inline-link" disabled={!!busy} onClick={() => {setLoadError(""); setRetry(retry+1);}}>Retry</button></p>}
       {!action && error && <p role="alert">{error}</p>}
       {!profile && !loadError && <p className="empty" role="status">Loading settings…</p>}

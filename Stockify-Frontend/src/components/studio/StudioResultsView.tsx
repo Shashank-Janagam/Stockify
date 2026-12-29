@@ -15,6 +15,19 @@ interface StudioResultsViewProps {
   onDeployLive?: (selectedTicker: string) => void;
   extraActions?: React.ReactNode;
   embedded?: boolean;
+  stockNames?: Record<string, string>;
+}
+
+const INDEX_NAMES: Record<string, string> = {
+  '^NSEI': 'NIFTY 50',
+  '^NSEBANK': 'BANK NIFTY',
+  '^CNXIT': 'NIFTY IT',
+  '^BSESN': 'SENSEX',
+  '^CNXFIN': 'FINNIFTY',
+};
+
+function cleanStockSymbol(sym?: string) {
+  return (sym || '').replace(/^\^/, '').replace(/\.(NS|BO)$/i, '');
 }
 
 function computeWinRate(tradeLog: any[]): string | null {
@@ -39,7 +52,10 @@ export const StudioResultsView: React.FC<StudioResultsViewProps> = ({
   onDeployLive,
   extraActions,
   embedded = false,
+  stockNames = {},
 }) => {
+  const getDisplayName = (sym?: string) =>
+    sym ? (stockNames[sym] || INDEX_NAMES[sym] || cleanStockSymbol(sym)) : '';
   const { theme } = useTheme();
   const stockReports = results?.stock_reports || [];
   const [selectedChartTicker, setSelectedChartTicker] = useState<string>(
@@ -211,8 +227,7 @@ export const StudioResultsView: React.FC<StudioResultsViewProps> = ({
           <div className="studio-unified-perf-half">
             <div className="studio-unified-perf-header">
               Individual Summary:{' '}
-              {activeReport?.ticker?.replace('.NS', '').replace('.BO', '').replace('^', '') ||
-                'N/A'}
+              {getDisplayName(activeReport?.ticker) || 'N/A'}
             </div>
             <div className="studio-unified-perf-grid">
               <div className="studio-u-stat">
@@ -296,10 +311,11 @@ export const StudioResultsView: React.FC<StudioResultsViewProps> = ({
                   >
                     <StockLogo
                       symbol={r.ticker}
+                      name={getDisplayName(r.ticker)}
                       fallbackToAvatar
                       style={{ width: '14px', height: '14px', borderRadius: '50%' }}
                     />
-                    {r.ticker.replace('.NS', '').replace('.BO', '').replace('^', '')}
+                    {getDisplayName(r.ticker)}
                   </button>
                 ))}
               </div>
@@ -321,7 +337,7 @@ export const StudioResultsView: React.FC<StudioResultsViewProps> = ({
                 {activeReport?.ticker && (
                   <span className="studio-equity-subtitle">
                     {' '}
-                    vs {activeReport.ticker}
+                    vs {getDisplayName(activeReport.ticker)}
                     {lblParts.length > 0 ? ': ' + lblParts.join(', ') : ''}
                   </span>
                 )}

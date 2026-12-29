@@ -485,12 +485,9 @@ class TradingSession:
 
 
 # --- MODE CONFIGURATION ---
-# "simulate" -> connects to ws://localhost:8765  (paper trading simulator)
-# "upstox"   -> connects to ws://localhost:4141  (live Upstox data feed)
+# Live market data feed (set UPSTOX_WS_URL in deployment, e.g. ws://upstox-backend:4141).
 DATA_SOURCE_URLS = {
-    "simulate": "ws://localhost:8765",
-    # Set UPSTOX_WS_URL in deployment (for Docker: ws://upstox-backend:4141).
-    "upstox":   os.getenv("UPSTOX_WS_URL", "ws://localhost:4141"),
+    "upstox": os.getenv("UPSTOX_WS_URL", "ws://localhost:4141"),
 }
 
 
@@ -621,7 +618,6 @@ async def connect_data_feed(session_id, symbol, visual_indicators=None, user_id=
         async for data in _tick_iterator():
             # --- Symbol matching ---
             # Redis ticks: { "type": "LIVE_TICK", "symbol": "RELIANCE", "ltp": ..., ... }
-            # Simulate WS: { "symbol": "RELIANCE", "ltp": ..., ... }
             tick_symbol_raw = data.get('symbol', '')
             tick_symbol = tick_symbol_raw.upper().replace('.NS', '')
             target_symbol = symbol.upper().replace('.NS', '')
@@ -866,11 +862,9 @@ async def websocket_endpoint(websocket: WebSocket):
                     strategy_name = data.get("strategyName")
                     user_id = principal
                     allocated_capital = data.get("allocatedCapital", 0)
-                    data_mode = data.get("mode", "simulate")
+                    data_mode = "upstox"
                     # Explicit session ID sent from sidebar card (rejoin path)
                     explicit_session_id = data.get("sessionId")
-                    if data_mode not in ("simulate", "upstox"):
-                        data_mode = "simulate"
                         
                     if symbols:
                         symbol = symbols[0].replace('.NS', '').upper()

@@ -22,6 +22,18 @@ const ALGO_WS_URL = import.meta.env.VITE_ALGO_WS_URL ||
     : `${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${window.location.hostname}:8000/live`); // local: ws://localhost:8000/live
 
 
+const INDEX_NAMES: Record<string, string> = {
+  '^NSEI': 'NIFTY 50',
+  '^NSEBANK': 'BANK NIFTY',
+  '^CNXIT': 'NIFTY IT',
+  '^BSESN': 'SENSEX',
+  '^CNXFIN': 'FINNIFTY',
+};
+
+function cleanStockSymbol(sym?: string) {
+  return (sym || '').replace(/^\^/, '').replace(/\.(NS|BO)$/i, '');
+}
+
 type StudioBar = { x: number; y: number; indicators: Record<string, number>; preview?: boolean; historical?: boolean };
 
 function nextBarLabel(start: number, interval: string) {
@@ -125,7 +137,7 @@ function chartSeries(keys: string[], bars: StudioBar[]) {
   });
 }
 
-const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userId, buyDsl, sellDsl, allocatedCapital, mode, stopLossPct, stopLossType, sessionId }: { symbol: string, indicatorSeries: any[], onClose: () => void, strategyName?: string, userId?: string, buyDsl?: string, sellDsl?: string, allocatedCapital?: number, mode?: 'simulate' | 'upstox', stopLossPct: number, stopLossType: string, sessionId?: string }) => {
+const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userId, buyDsl, sellDsl, allocatedCapital, mode, stopLossPct, stopLossType, sessionId }: { symbol: string, indicatorSeries: any[], onClose: () => void, strategyName?: string, userId?: string, buyDsl?: string, sellDsl?: string, allocatedCapital?: number, mode?: 'upstox', stopLossPct: number, stopLossType: string, sessionId?: string }) => {
   const HOST = import.meta.env.VITE_HOST_ADDRESS || "";
   const [bars, setBars] = useState<StudioBar[]>([]);
   const [confirmedIndicators, setConfirmedIndicators] = useState<Record<string, number>>({});
@@ -198,8 +210,8 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
       ws.onopen = () => {
         setConnection(n => n + 1);
         if (!isActive) return;
-        const activeMode = mode || 'simulate';
-        console.log(`[LiveStudioGraph] Connecting | Symbol: ${symbol} | Mode: ${activeMode.toUpperCase()}`);
+        const activeMode = 'upstox';
+        console.log(`[LiveStudioGraph] Connecting | Symbol: ${symbol} | Mode: LIVE`);
         ws.send(JSON.stringify({
           action: "subscribe",
           symbols: [symbol],
@@ -410,7 +422,7 @@ const LiveStudioGraph = ({ symbol, indicatorSeries, onClose, strategyName, userI
   };
   const sessionOpen = Math.floor(((marketSpeed && lastTick ? lastTick : Date.now()) + 330 * 60000) / 86400000)
     * 86400000 + 225 * 60000;
-  const simulated = !!marketSpeed || mode === "simulate";
+  const simulated = !!marketSpeed;
   useEffect(() => {
     setIntraday([]);
     if (!symbol || simulated || !connection) return;
@@ -720,6 +732,8 @@ export default function PaperBullStudio() {
   const navigate = useNavigate();
 
   const [tickers, setTickers] = useState<string[]>(['^BSESN', '^NSEI']);
+  const [stockNames, setStockNames] = useState<Record<string, string>>({});
+  const fetchedStockNamesRef = useRef<Set<string>>(new Set());
   const [searchInput, setSearchInput] = useState('');
   const [suggestions, setSuggestions] = useState<any[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -767,9 +781,18 @@ export default function PaperBullStudio() {
   const [isDeploying, setIsDeploying] = useState(false);
   const [algoCapital, setAlgoCapital] = useState<string>('50000');
   const [userBalance, setUserBalance] = useState<number>(0);
-  // "simulate" = paper trading sim (ws://localhost:8765)
-  // "upstox"   = live Upstox feed  (ws://localhost:4141)
-  const [dataMode, setDataMode] = useState<'simulate' | 'upstox'>('simulate');
+  // Always deploy strategies on the live market feed.
+
+  const getDisplayStockName = (sym?: string) => {
+    if (!sym) return '';
+    return stockNames[sym] || INDEX_NAMES[sym] || cleanStockSymbol(sym);
+  };
+
+  const isMountedRef = useRef(true);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => { isMountedRef.current = false; };
+  }, []);
 
   useEffect(() => {
     const fetchBalance = async () => {
@@ -911,6 +934,32 @@ export default function PaperBullStudio() {
 }`);
   const [isRunning, setIsRunning] = useState(false);
   const [results, setResults] = useState<any>(null);
+
+  useEffect(() => {
+    if (!HOST) return;
+    const candidates = new Set<string>([
+      ...tickers,
+      ...(selectedChartTicker ? [selectedChartTicker] : []),
+      ...(results?.stock_reports || []).map((r: any) => r?.ticker).filter(Boolean),
+      ...activeSessions.map((s: any) => s?.symbol).filter(Boolean),
+    ]);
+    candidates.forEach((sym) => {
+      if (!sym || INDEX_NAMES[sym] || fetchedStockNamesRef.current.has(sym)) return;
+      fetchedStockNamesRef.current.add(sym);
+      fetch(`${HOST}/api/stocks/${encodeURIComponent(sym)}/quote`, { credentials: 'include' })
+        .then(r => (r.ok ? r.json() : null))
+        .then(d => {
+          if (!isMountedRef.current || !d) return;
+          const name = d?.longName || d?.shortName || d?.companyName || d?.name || null;
+          if (name) {
+            setStockNames(prev => (prev[sym] === name ? prev : { ...prev, [sym]: name }));
+          }
+        })
+        .catch(() => {
+          fetchedStockNamesRef.current.delete(sym);
+        });
+    });
+  }, [HOST, tickers, selectedChartTicker, results, activeSessions]);
 
   useEffect(() => {
     if (results?.stock_reports) {
@@ -1149,7 +1198,14 @@ export default function PaperBullStudio() {
     }
   };
 
-  const handleSelectSuggestion = (sym: string) => {
+  const handleSelectSuggestion = (sym: string, name?: string) => {
+    const cleanSym = sym.trim().toUpperCase();
+    const resolvedSym = (!cleanSym.endsWith('.NS') && !cleanSym.endsWith('.BO') && !cleanSym.startsWith('^'))
+      ? `${cleanSym}.NS`
+      : cleanSym;
+    if (name) {
+      setStockNames(prev => ({ ...prev, [resolvedSym]: name, [cleanSym]: name }));
+    }
     handleToggleTicker(sym);
     setSearchInput('');
     setShowSuggestions(false);
@@ -1442,15 +1498,19 @@ export default function PaperBullStudio() {
               </button>
               {showSuggestions && suggestions.length > 0 && (
                 <div className="absolute top-full left-0 right-0 mt-1 bg-white rounded-xl border border-slate-200 shadow-lg z-50 max-h-48 overflow-y-auto">
-                  {suggestions.map((s: any, idx: number) => (
-                    <div key={idx} onClick={() => handleSelectSuggestion(s.symbol || s.ticker)} className="px-3 py-2 hover:bg-slate-50 cursor-pointer flex justify-between items-center border-b border-slate-100 last:border-0">
-                      <div className="flex items-center gap-2">
-                        <StockLogo symbol={s.symbol || s.ticker} fallbackToAvatar style={{ width: '20px', height: '20px', borderRadius: '50%' }} />
-                        <span className="font-semibold text-slate-800 text-sm">{s.symbol || s.ticker}</span>
+                  {suggestions.map((s: any, idx: number) => {
+                    const sym = s.symbol || s.ticker;
+                    const displayName = s.name || s.shortname || INDEX_NAMES[sym] || cleanStockSymbol(sym);
+                    return (
+                    <div key={idx} onClick={() => handleSelectSuggestion(sym, s.name || s.shortname)} className="px-3 py-2 hover:bg-slate-50 cursor-pointer flex justify-between items-center border-b border-slate-100 last:border-0">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <StockLogo symbol={sym} name={displayName} fallbackToAvatar style={{ width: '20px', height: '20px', borderRadius: '50%' }} />
+                        <span className="font-semibold text-slate-800 text-sm truncate">{displayName}</span>
                       </div>
-                      <span className="text-[10px] text-slate-500 truncate max-w-[150px] text-right">{s.name || s.shortname}</span>
+                      <span className="text-[10px] text-slate-500 shrink-0 ml-2 text-right">{cleanStockSymbol(sym)}</span>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -1487,8 +1547,8 @@ export default function PaperBullStudio() {
               <div className="flex flex-wrap gap-2">
                 {tickers.map(t => (
                   <div key={t} className="flex items-center gap-2 px-3 py-1.5 bg-white border border-slate-200 rounded-lg shadow-sm pr-2">
-                    <StockLogo symbol={t} fallbackToAvatar style={{ width: '16px', height: '16px', borderRadius: '50%' }} />
-                    <span className="text-xs font-bold text-slate-800">{t.replace('^', '')}</span>
+                    <StockLogo symbol={t} name={getDisplayStockName(t)} fallbackToAvatar style={{ width: '16px', height: '16px', borderRadius: '50%' }} />
+                    <span className="text-xs font-bold text-slate-800">{getDisplayStockName(t)}</span>
                     <button onClick={() => handleRemoveTicker(t)} className="ml-1 w-4 h-4 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-400"><i className="fa-solid fa-xmark text-[10px]"></i></button>
                   </div>
                 ))}
@@ -1550,14 +1610,8 @@ export default function PaperBullStudio() {
         {!isLoadingSessions && activeSessions.length > 0 && (() => {
           // Small inline component so each card can independently fetch company name
           const SessionCard = ({ session, onJoin }: { session: any; onJoin: () => void }) => {
-            const [companyName, setCompanyName] = React.useState<string>(session.symbol);
-            React.useEffect(() => {
-              const encoded = encodeURIComponent(session.symbol);
-              fetch(`${HOST}/api/stocks/${encoded}/quote`, { credentials: 'include' })
-                .then(r => r.ok ? r.json() : null)
-                .then(d => { if (d?.name) setCompanyName(d.name); })
-                .catch(() => { });
-            }, [session.symbol]);
+            const companyName = getDisplayStockName(session.symbol);
+            const shortSym = cleanStockSymbol(session.symbol);
 
             const pnlPositive = session.live_pnl >= 0;
             const sessionIdShort = session.session_id || `SESSION-${Math.random()}`;
@@ -1602,9 +1656,9 @@ export default function PaperBullStudio() {
                           {companyName}
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 1 }}>
-                          <span style={{ fontSize: 9, color: 'var(--pb-muted, #94a3b8)', fontWeight: 600, letterSpacing: '0.03em' }}>{session.symbol}</span>
-                          <span style={{ fontSize: 8, fontWeight: 600, color: session.mode === 'upstox' ? 'var(--pb-positive, #10b981)' : 'var(--pb-positive, #6366f1)', background: session.mode === 'upstox' ? 'var(--pb-positive-bg, #ecfdf5)' : 'var(--pb-positive-bg, #eef2ff)', padding: '0px 5px', borderRadius: 99, letterSpacing: '0.04em', textTransform: 'uppercase' }}>
-                            {session.mode}
+                          <span style={{ fontSize: 9, color: 'var(--pb-muted, #94a3b8)', fontWeight: 600, letterSpacing: '0.03em' }}>{shortSym}</span>
+                          <span style={{ fontSize: 8, fontWeight: 600, color: 'var(--pb-positive, #10b981)', background: 'var(--pb-positive-bg, #ecfdf5)', padding: '0px 5px', borderRadius: 99, letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+                            LIVE
                           </span>
                         </div>
                       </div>
@@ -1817,15 +1871,19 @@ export default function PaperBullStudio() {
                   <button className="studio-search-btn" onClick={() => handleToggleTicker(searchInput)}>Search</button>
                   {showSuggestions && suggestions.length > 0 && (
                     <div className="studio-search-suggestions">
-                      {suggestions.map((s: any, idx: number) => (
-                        <div key={idx} className="studio-search-suggestion-item" onClick={() => handleSelectSuggestion(s.symbol || s.ticker)}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <StockLogo symbol={s.symbol || s.ticker} fallbackToAvatar style={{ width: '18px', height: '18px', borderRadius: '50%', flexShrink: 0 }} />
-                            <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--s-text)' }}>{s.symbol || s.ticker}</span>
+                      {suggestions.map((s: any, idx: number) => {
+                        const sym = s.symbol || s.ticker;
+                        const displayName = s.name || s.shortname || INDEX_NAMES[sym] || cleanStockSymbol(sym);
+                        return (
+                        <div key={idx} className="studio-search-suggestion-item" onClick={() => handleSelectSuggestion(sym, s.name || s.shortname)}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                            <StockLogo symbol={sym} name={displayName} fallbackToAvatar style={{ width: '18px', height: '18px', borderRadius: '50%', flexShrink: 0 }} />
+                            <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--s-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{displayName}</span>
                           </div>
-                          <span style={{ fontSize: '10px', color: 'var(--s-text-muted)', textAlign: 'right', maxWidth: '150px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.name || s.shortname}</span>
+                          <span style={{ fontSize: '10px', color: 'var(--s-text-muted)', textAlign: 'right', flexShrink: 0, marginLeft: '8px' }}>{cleanStockSymbol(sym)}</span>
                         </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -1864,8 +1922,8 @@ export default function PaperBullStudio() {
                   <div className="studio-chips-wrap">
                     {tickers.map(t => (
                       <div key={t} className="studio-chip">
-                        <StockLogo symbol={t} fallbackToAvatar style={{ width: '14px', height: '14px', borderRadius: '50%' }} />
-                        {t.replace('^', '').replace('.NS', '').replace('.BO', '')}
+                        <StockLogo symbol={t} name={getDisplayStockName(t)} fallbackToAvatar style={{ width: '14px', height: '14px', borderRadius: '50%' }} />
+                        {getDisplayStockName(t)}
                         <button className="studio-chip-close" onClick={() => handleRemoveTicker(t)}>x</button>
                       </div>
                     ))}
@@ -1977,6 +2035,7 @@ export default function PaperBullStudio() {
                 results={results}
                 isRunning={isRunning}
                 onRunAgain={handleRunOnChart}
+                stockNames={stockNames}
                 onDeployLive={(ticker) => {
                   if (ticker) setSelectedChartTicker(ticker);
                   setShowDeployModal(true);
@@ -2008,7 +2067,7 @@ export default function PaperBullStudio() {
                 buyDsl={deployed?.buyDsl}
                 sellDsl={deployed?.sellDsl}
                 allocatedCapital={Number(joinedSession.allocated_capital)}
-                mode={joinedSession.mode as 'simulate' | 'upstox'}
+                mode="upstox"
                 stopLossPct={Number(joinedSession.sl_pct) || 0}
                 stopLossType={joinedSession.sl_type || 'fixed'}
                 sessionId={joinedSession.session_id}
@@ -2120,40 +2179,79 @@ export default function PaperBullStudio() {
 
       {showDeployModal && (() => {
         const isValid = Number(algoCapital) > 0 && Number(algoCapital) <= userBalance;
-        const balanceAfter = userBalance;
 
-        const parseDslLabel = (dsl: string) => {
+        const formatIndicatorRef = (ref: any): string => {
+          if (ref == null) return '';
+          if (typeof ref !== 'object') return String(ref);
+          const name = ref.indicator || ref.name || 'Ind';
+          const p = ref.params;
+          if (p && typeof p === 'object') {
+            const vals = Object.entries(p)
+              .filter(([, v]) => v !== undefined && v !== null && v !== '')
+              .map(([k, v]) => (k === 'period' ? String(v) : `${k}=${v}`));
+            return vals.length ? `${name}(${vals.join(', ')})` : name;
+          }
+          return name;
+        };
+
+        const formatConditionNode = (node: any): string => {
+          if (!node || typeof node !== 'object') return 'Custom Logic';
+          if (Array.isArray(node.conditions)) {
+            const parts = node.conditions.map(formatConditionNode).filter(Boolean);
+            const op = (node.operator || 'AND').toUpperCase();
+            if (!parts.length) return 'Custom Logic';
+            return parts.length === 1 ? parts[0] : `(${parts.join(` ${op} `)})`;
+          }
+          const left = node.left?.name ? formatIndicatorRef(node.left) : formatIndicatorRef(node);
+          const cmp = node.comparison || node.op || '';
+          const right = typeof node.value === 'object' && node.value !== null
+            ? formatIndicatorRef(node.value)
+            : (node.value ?? node.right_value ?? '');
+          return `${left} ${cmp} ${right}`.trim();
+        };
+
+        const parseDslView = (dsl: string): { operator: string; lines: string[] } => {
           try {
             const p = JSON.parse(dsl);
-            const c = p.conditions?.[0];
-            if (!c) return 'Custom Logic';
-            const left = c.indicator || c.left?.name || 'Ind';
-            const params = c.params?.period ? `(${c.params.period})` : '';
-            const op = c.comparison || c.op || '';
-            const right = typeof c.value === 'object' && c.value !== null
-              ? `${c.value.indicator || ''}(${c.value.params?.period || ''})`
-              : (c.value ?? c.right_value ?? '');
-            return `${left}${params} ${op} ${right}`;
-          } catch { return 'Custom Logic'; }
+            if (!p || typeof p !== 'object') return { operator: 'AND', lines: ['Custom Logic'] };
+            if (Array.isArray(p.conditions) && p.conditions.length > 0) {
+              return {
+                operator: String(p.operator || 'AND').toUpperCase(),
+                lines: p.conditions.map(formatConditionNode).filter(Boolean),
+              };
+            }
+            return { operator: '', lines: [formatConditionNode(p)] };
+          } catch {
+            return { operator: '', lines: [dsl?.trim() || 'Custom Logic'] };
+          }
+        };
+
+        const collectIndicators = (node: any, out: Set<string>) => {
+          if (!node || typeof node !== 'object') return;
+          if (Array.isArray(node.conditions)) {
+            node.conditions.forEach((child: any) => collectIndicators(child, out));
+            return;
+          }
+          if (node.indicator) out.add(formatIndicatorRef(node));
+          if (node.left?.name) out.add(formatIndicatorRef(node.left));
+          if (typeof node.value === 'object' && node.value?.indicator) out.add(formatIndicatorRef(node.value));
         };
 
         const getIndicators = () => {
-          try {
-            const inds = new Set<string>();
-            for (const dsl of [buyDsl, sellDsl]) {
-              if (!dsl) continue;
-              const p = JSON.parse(dsl);
-              (p.conditions || []).forEach((c: any) => {
-                if (c.indicator) { const per = c.params?.period; inds.add(c.indicator + (per ? `(${per})` : '')); }
-                if (c.left?.name) inds.add(c.left.name);
-                if (typeof c.value === 'object' && c.value?.indicator) inds.add(c.value.indicator);
-              });
-            }
-            return Array.from(inds);
-          } catch { return []; }
+          const inds = new Set<string>();
+          for (const dsl of [buyDsl, sellDsl]) {
+            if (!dsl) continue;
+            try { collectIndicators(JSON.parse(dsl), inds); } catch { /* ignore */ }
+          }
+          return Array.from(inds);
         };
 
         const inds = getIndicators();
+        const buyView = parseDslView(buyDsl);
+        const sellView = parseDslView(sellDsl);
+        const slLabel = stopLossType && stopLossType !== 'none'
+          ? `${stopLossPct}% (${stopLossType})`
+          : 'None';
 
         return (
           <div
@@ -2163,12 +2261,13 @@ export default function PaperBullStudio() {
             <div
               onClick={e => e.stopPropagation()}
               style={{
-                width: 460,
+                width: 480,
                 maxWidth: '95vw',
+                maxHeight: '90vh',
+                overflowY: 'auto',
                 background: 'var(--pb-surface, #ffffff)',
                 border: '1px solid var(--pb-line, #e2e8f0)',
                 borderRadius: 16,
-                overflow: 'hidden',
                 boxShadow: '0 20px 60px rgba(15,23,42,0.12)',
                 fontFamily: 'inherit',
               }}
@@ -2184,8 +2283,7 @@ export default function PaperBullStudio() {
                       ● LIVE DEPLOYMENT
                     </div>
                     <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--pb-ink, #0f172a)', letterSpacing: '-0.4px' }}>
-                      {(selectedChartTicker || tickers[0] || 'Select Stock').replace('.NS', '')}
-                      <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--pb-muted, #94a3b8)', marginLeft: 8 }}>.NS</span>
+                      {getDisplayStockName(selectedChartTicker || tickers[0]) || 'Select Stock'}
                     </div>
                     <div style={{ fontSize: 12, color: 'var(--pb-muted, #64748b)', marginTop: 2 }}>{strategyName || 'Custom Strategy'}</div>
                   </div>
@@ -2205,79 +2303,50 @@ export default function PaperBullStudio() {
                 </div>
               </div>
 
-              {/* Conditions */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 0, borderBottom: '1px solid var(--pb-line, #e2e8f0)' }}>
-                <div style={{ padding: '12px 24px', borderRight: '1px solid var(--pb-line, #e2e8f0)' }}>
-                  <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--pb-positive, #16a34a)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 5 }}>Buy Signal</div>
-                  <div style={{ fontSize: 12, color: 'var(--pb-body, #334155)', fontFamily: "'JetBrains Mono', 'Courier New', monospace", overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {parseDslLabel(buyDsl)}
+              {/* All Conditions */}
+              <div style={{ padding: '12px 24px', borderBottom: '1px solid var(--pb-line, #e2e8f0)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+                    <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--pb-positive, #16a34a)', letterSpacing: '1px', textTransform: 'uppercase' }}>Buy Conditions</span>
+                    {buyView.lines.length > 1 && buyView.operator && (
+                      <span style={{ fontSize: 9, fontWeight: 700, color: 'var(--pb-muted, #94a3b8)', background: 'var(--pb-hover, #f1f5f9)', border: '1px solid var(--pb-line, #e2e8f0)', borderRadius: 4, padding: '1px 5px' }}>{buyView.operator}</span>
+                    )}
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    {buyView.lines.map((line, i) => (
+                      <div key={i} style={{ fontSize: 12, color: 'var(--pb-body, #334155)', fontFamily: "'JetBrains Mono', 'Courier New', monospace", background: 'var(--pb-soft, #f8fafc)', border: '1px solid var(--pb-line, #e2e8f0)', borderRadius: 6, padding: '6px 9px', overflowWrap: 'anywhere' }}>
+                        {line}
+                      </div>
+                    ))}
                   </div>
                 </div>
-                <div style={{ padding: '12px 24px' }}>
-                  <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--pb-negative, #dc2626)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 5 }}>Sell Signal</div>
-                  <div style={{ fontSize: 12, color: 'var(--pb-body, #334155)', fontFamily: "'JetBrains Mono', 'Courier New', monospace", overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {parseDslLabel(sellDsl)}
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
+                    <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--pb-negative, #dc2626)', letterSpacing: '1px', textTransform: 'uppercase' }}>Sell Conditions</span>
+                    {sellView.lines.length > 1 && sellView.operator && (
+                      <span style={{ fontSize: 9, fontWeight: 700, color: 'var(--pb-muted, #94a3b8)', background: 'var(--pb-hover, #f1f5f9)', border: '1px solid var(--pb-line, #e2e8f0)', borderRadius: 4, padding: '1px 5px' }}>{sellView.operator}</span>
+                    )}
                   </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    {sellView.lines.map((line, i) => (
+                      <div key={i} style={{ fontSize: 12, color: 'var(--pb-body, #334155)', fontFamily: "'JetBrains Mono', 'Courier New', monospace", background: 'var(--pb-soft, #f8fafc)', border: '1px solid var(--pb-line, #e2e8f0)', borderRadius: 6, padding: '6px 9px', overflowWrap: 'anywhere' }}>
+                        {line}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: 11, color: 'var(--pb-muted, #64748b)' }}>
+                  <span>Timeframe: <strong style={{ color: 'var(--pb-ink, #0f172a)' }}>{timeframe}</strong></span>
+                  <span>Stop-Loss: <strong style={{ color: 'var(--pb-ink, #0f172a)' }}>{slLabel}</strong></span>
                 </div>
               </div>
 
               {/* Balance row */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 0, borderBottom: '1px solid var(--pb-line, #e2e8f0)' }}>
-                <div style={{ padding: '14px 24px', borderRight: '1px solid var(--pb-line, #e2e8f0)' }}>
-                  <div style={{ fontSize: 10, fontWeight: 600, color: 'var(--pb-muted, #94a3b8)', textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: 4 }}>Available</div>
-                  <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--pb-ink, #0f172a)', fontVariantNumeric: 'tabular-nums' }}>
-                    ₹{userBalance.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
-                  </div>
+              <div style={{ padding: '14px 24px', borderBottom: '1px solid var(--pb-line, #e2e8f0)' }}>
+                <div style={{ fontSize: 10, fontWeight: 600, color: 'var(--pb-muted, #94a3b8)', textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: 4 }}>Available</div>
+                <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--pb-ink, #0f172a)', fontVariantNumeric: 'tabular-nums' }}>
+                  ₹{userBalance.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
                 </div>
-                <div style={{ padding: '14px 24px' }}>
-                  <div style={{ fontSize: 10, fontWeight: 600, color: 'var(--pb-muted, #94a3b8)', textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: 4 }}>After Deploy</div>
-                  <div style={{ fontSize: 18, fontWeight: 700, color: isValid ? 'var(--pb-amber, #d97706)' : '#cbd5e1', fontVariantNumeric: 'tabular-nums' }}>
-                    {isValid ? `₹${balanceAfter.toLocaleString('en-IN', { maximumFractionDigits: 0 })}` : '—'}
-                  </div>
-                </div>
-              </div>
-
-              {/* Data Source Mode Toggle */}
-              <div style={{ padding: '14px 24px 0' }}>
-                <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--pb-muted, #64748b)', textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: 8 }}>Data Source</div>
-                <div style={{ display: 'flex', gap: 0, background: 'var(--pb-hover, #f1f5f9)', borderRadius: 8, padding: 3, border: '1px solid var(--pb-line, #e2e8f0)' }}>
-                  <button
-                    id="mode-toggle-simulate"
-                    onClick={() => setDataMode('simulate')}
-                    style={{
-                      flex: 1, padding: '7px 12px', fontSize: 12, fontWeight: 600, borderRadius: 6,
-                      border: 'none', cursor: 'pointer', transition: 'all 0.15s',
-                      background: dataMode === 'simulate' ? 'var(--pb-surface, #ffffff)' : 'transparent',
-                      color: dataMode === 'simulate' ? 'var(--pb-blue, #3b82f6)' : 'var(--pb-muted, #64748b)',
-                      boxShadow: dataMode === 'simulate' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
-                    }}
-                  >
-                    🎮 Simulate
-                  </button>
-                  <button
-                    id="mode-toggle-upstox"
-                    onClick={() => setDataMode('upstox')}
-                    style={{
-                      flex: 1, padding: '7px 12px', fontSize: 12, fontWeight: 600, borderRadius: 6,
-                      border: 'none', cursor: 'pointer', transition: 'all 0.15s',
-                      background: dataMode === 'upstox' ? 'var(--pb-surface, #ffffff)' : 'transparent',
-                      color: dataMode === 'upstox' ? 'var(--pb-positive, #10b981)' : 'var(--pb-muted, #64748b)',
-                      boxShadow: dataMode === 'upstox' ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
-                    }}
-                  >
-                    📡 Upstox Live
-                  </button>
-                </div>
-                {dataMode === 'upstox' && (
-                  <div style={{ marginTop: 6, fontSize: 11, color: 'var(--pb-positive, #10b981)', fontWeight: 500 }}>
-                    ✓ Connects to real-time Upstox feed (port 4141). Make sure websocket.js is running.
-                  </div>
-                )}
-                {dataMode === 'simulate' && (
-                  <div style={{ marginTop: 6, fontSize: 11, color: 'var(--pb-blue, #3b82f6)', fontWeight: 500 }}>
-                    ✓ Connects to paper trading simulator (port 8765).
-                  </div>
-                )}
               </div>
 
               {/* Capital input */}
@@ -2337,7 +2406,7 @@ export default function PaperBullStudio() {
                             symbol: selectedChartTicker || tickers[0],
                             strategy_name: strategyName,
                             allocated_capital: algoCapital,
-                            mode: dataMode,
+                            mode: 'upstox',
                             sl_pct: stopLossPct,
                             sl_type: stopLossType
                           });

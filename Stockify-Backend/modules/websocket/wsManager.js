@@ -501,6 +501,7 @@ export  class WebSocketManager {
             low:        upstoxTick.low,
             open:       upstoxTick.open,
             prev_close: upstoxTick.prev_close,
+            timestamp:  upstoxTick.timestamp ?? null,
           },
         }));
       } catch (err) {
@@ -558,6 +559,7 @@ export  class WebSocketManager {
                 low:        q.regularMarketDayLow ?? q.regularMarketPrice,
                 open:       q.regularMarketOpen ?? q.regularMarketPrice,
                 prev_close: q.regularMarketPreviousClose,
+                timestamp:  q.regularMarketTime ?? null,
               },
             }));
           }
@@ -579,6 +581,7 @@ export  class WebSocketManager {
                 low:        q.regularMarketDayLow ?? q.regularMarketPrice,
                 open:       q.regularMarketOpen ?? q.regularMarketPrice,
                 prev_close: q.regularMarketPreviousClose,
+                timestamp:  q.regularMarketTime ?? null,
               },
             }));
           }
@@ -610,6 +613,7 @@ export  class WebSocketManager {
                   low:        q.regularMarketDayLow ?? q.regularMarketPrice,
                   open:       q.regularMarketOpen ?? q.regularMarketPrice,
                   prev_close: q.regularMarketPreviousClose,
+                  timestamp:  q.regularMarketTime ?? null,
                 },
               }));
             }
@@ -803,6 +807,11 @@ export  class WebSocketManager {
           price:   tick?.price  ?? null,
           change:  tick?.change ?? 0,
           percent: tick?.percent ?? 0,
+          high:    tick?.high ?? null,
+          low:     tick?.low ?? null,
+          open:    tick?.open ?? null,
+          prev_close: tick?.prev_close ?? null,
+          timestamp: tick?.timestamp ?? null,
         };
       });
       this.lastIndicesData = mapped;
